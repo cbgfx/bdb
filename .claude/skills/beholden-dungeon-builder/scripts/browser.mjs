@@ -1,0 +1,48 @@
+// Drives a real Chrome/Edge/Chromium through its debugging port. No packages needed (Node 22+).
+import{spawn}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';import{pathToFileURL}from'node:url';
+export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function findBrowser(){
+ const h=os.homedir(),c=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',path.join(h,'AppData/Local/Google/Chrome/Application/chrome.exe'),'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'];
+ for(const d of['.cache/ms-playwright','Library/Caches/ms-playwright','AppData/Local/ms-playwright']){const p=path.join(h,d);if(fs.existsSync(p))for(const v of fs.readdirSync(p))if(/^chromium-/.test(v))c.push(path.join(p,v,'chrome-linux/chrome'),path.join(p,v,'chrome-win/chrome.exe'),path.join(p,v,'chrome-win64/chrome.exe'))}
+ const b=c.find(f=>f&&fs.existsSync(f));if(!b)throw Error('No Chrome, Edge or Chromium found. Set CHROME_PATH.');return b;
+}
+async function attach(t){
+ const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});let id=0;const w=new Map(),errors=[],requests=[];
+ ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){w.get(d.id)?.(d);w.delete(d.id)}else if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Runtime.consoleAPICalled'&&/error|warn/.test(d.params.type))errors.push(d.params.args.map(a=>a.value).join(' '));else if(d.method==='Network.requestWillBeSent')requests.push(d.params.request.url)};
+ const send=(method,params={})=>new Promise(r=>{w.set(++id,r);ws.send(JSON.stringify({id,method,params}))});for(const m of['Runtime','Page','Network'])await send(m+'.enable');
+ const ev=async e=>{const r=await send('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true,userGesture:true});if(r.error)throw Error(r.error.message);if(r.result.exceptionDetails)throw Error(e.slice(0,200)+' -> '+(r.result.exceptionDetails.exception?.description||r.result.exceptionDetails.text));return r.result.result.value};
+ return{send,ev,errors,requests};
+}
+/* open a built dungeon. Returns d, the driver handed to test.mjs files. */
+export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={}){
+ const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));
+ const ch=spawn(findBrowser(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+prof,`--window-size=${width},${height}`,'--disable-popup-blocking','--no-first-run','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:'ignore'});
+ let port;for(let i=0;i<80&&!port;i++){await sleep(250);try{port=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}if(!port)throw Error('Browser did not start');
+ const pages=async()=>(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(t=>t.type==='page');
+ const first=(await pages())[0],p=await attach(first);await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+ if(shots)fs.mkdirSync(shots,{recursive:true});const url=pathToFileURL(path.resolve(file)).href;
+ const settle=async()=>{for(let i=0;i<160;i++){await sleep(400);try{if(await p.ev(ready))return;const m=await p.ev(`$('ts').textContent`);if(/could not start/.test(m))throw Error('FATAL '+m)}catch(e){if(/FATAL/.test(e.message))throw e}}throw Error('Dungeon never became ready: '+p.errors.join('\n'))};
+ const k=()=>p.ev(`(()=>{const b=$('hit').getBoundingClientRect();return[b.left,b.top,b.width/W]})()`);
+ const mouse=async(type,x,y)=>{const[a,b,s]=await k();await p.send('Input.dispatchMouseEvent',{type,x:a+x*s,y:b+y*s,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1})};
+ const where=async id=>{const o=await p.ev(`(()=>{const o=(room.hits?.()||[]).filter(Boolean).find(o=>String(o.id)===${JSON.stringify(String(id))});return o&&[o.x,o.y]})()`);if(!o)throw Error('Nothing interactive called '+id);return o};
+ let bad=0,dm=null;const results=[];
+ const d={
+  ev:p.ev,errors:p.errors,requests:p.requests,sleep,
+  state:()=>p.ev('JSON.parse(JSON.stringify(S))'),
+  check(name,ok,info=''){if(!ok)bad++;results.push({name,ok:!!ok});console.log((ok?'PASS  ':'FAIL  ')+name+(ok||info===''?'':'   '+info));return!!ok},
+  async tapAt(x,y){await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y);await sleep(80)},
+  async tap(id){await d.tapAt(...await where(id))},                             // real mouse click on a hits() object
+  async drag(id,dx,dy=0){const[x,y]=await where(id);await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);for(let i=1;i<=8;i++)await mouse('mouseMoved',x+dx*i/8,y+dy*i/8);await mouse('mouseReleased',x+dx,y+dy);await sleep(80)},
+  async key(key,shift=false){const code='Key'+key.toUpperCase();for(const type of['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:shift?key.toUpperCase():key,code,modifiers:shift?8:0,windowsVirtualKeyCode:key.toUpperCase().charCodeAt(0)});await sleep(120)},
+  async shot(name){const r=await p.send('Page.captureScreenshot',{format:'png'});const f=path.join(shots||'.',name+'.png');fs.writeFileSync(f,Buffer.from(r.result.data,'base64'));return f},
+  async reload(){await p.send('Page.reload');await sleep(600);await settle();dm=null;await p.ev('begin()');await sleep(1800)},
+  async openDM(){await d.key('d',true);await sleep(900);const t=(await pages()).find(t=>t.id!==first.id);if(!t)return false;dm=await attach(t);return true},
+  async dm(cmd){if(!dm)throw Error('Call openDM first');const ok=await dm.ev(`(()=>{const b=document.querySelector('[data-c="${cmd}"]');b?.click();return!!b})()`);if(!ok)throw Error('No DM button '+cmd);await sleep(80)},  // clicks the real button
+  dmText:()=>dm.ev('document.body.innerText'),dmEv:e=>dm.ev(e),
+  async dmShot(name){await dm.send('Emulation.setDeviceMetricsOverride',{width:900,height:1100,deviceScaleFactor:1,mobile:false});await sleep(200);const r=await dm.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(shots||'.',name+'.png'),Buffer.from(r.result.data,'base64'))},
+  playerText:()=>p.ev('document.body.innerText'),
+  get failed(){return bad},results,
+  async close(){try{ch.kill()}catch{}await sleep(700);for(let i=0;i<5;i++){try{fs.rmSync(prof,{recursive:true,force:true});break}catch{await sleep(500)}}}
+ };
+ await p.send('Page.navigate',{url});try{await settle()}catch(e){await d.close();throw e}return d;
+}

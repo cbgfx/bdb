@@ -1,0 +1,38 @@
+# Growing the library
+
+## Why old dungeons stay safe
+The build copies the engine and library into each HTML file, so changing this skill cannot affect a finished one. Rebuilding from source does pick up changes, so `release.mjs` keeps numbered, read-only copies (`releases/<id>-v1.html`, `-v2`...) and never overwrites them.
+
+## Adding something a dungeon invented
+1. Add it when it is good and likely to be wanted again, with the user's agreement. A one-off centrepiece can stay in its own dungeon.
+2. Move the code from the dungeon to the right file: `library/architecture.js`, `props.js` or `mechanisms.js`, or `EFFECTS` in `engine/light.js`. Draw around 0,0, turn fixed values into options with sensible defaults, and add a one-line comment.
+3. **Add; do not alter.** Functions marked `[golden]` must keep their defaults and the exact order of their random numbers. If one needs a different look, add an option that is off by default, or a new name.
+4. Add its name to `examples/gallery/dungeon.js`, run `node scripts/gallery.mjs`, and look at the image.
+5. Run `node scripts/all.mjs`. Everything must pass.
+6. If it was a new kind of interaction, add it to `mechanics.md`.
+7. Raise `VERSION` (1.1.0 for additions, 2.0.0 if dungeon sources must change) and note it in `CHANGELOG.md`.
+
+## Keeping an outstanding dungeon as a reference
+Copy its source and test to `examples/<name>/v1.0/`, and its best screenshot to `references/images/`. Later revisions get their own version folder. Keep only those that raise the bar or show something new. Never edit `examples/shadow-temple/v1.0-golden/`.
+
+## Importing images
+Put PNG, WebP or JPG files in `<dungeon>/assets/`. `throne.png` becomes `art(L,'throne',x,y,width)`, in `paint` or in a sprite.
+- Prefer top-down, transparent, evenly lit images at about 120 pixels per square. Larger ones mostly inflate the file.
+- Relief is guessed from brightness. For important pieces add `throne_height.png`: same shape, white high, black low.
+- `ink:3` adds an outline to match the house style. Keep to one source style per dungeon.
+- For a full painted background, try `art(L,'map',960,540,1920,1080,{shadow:false,relief:.5,height:140})`, then put live sprites, lights and effects over it. Light painted into the image cannot move, so choose flat lighting.
+- Aim for under 15 MB in total.
+
+**Licences.** Record every image in `assets/CREDITS.md`: name, author, source link, licence. The build warns if the file is missing. As checked in December 2026:
+- Poly Haven and ambientCG: CC0, free to embed and share.
+- 2-Minute Tabletop: fine at a home table. Public sharing is unclear, and it bars use in products containing AI-generated content.
+- Forgotten Adventures: its summary bars redistributing unmodified assets and embedding them in software. The full agreement could not be opened; check it before use.
+
+The user's dungeons are for their own table for now. Before sharing one publicly, recheck every image in it. Maps the user supplies as style references show the look to aim for; do not embed or trace them.
+
+## Custom effects
+In the dungeon's `library.js`:
+```js
+EFFECTS.aurora=`float f=fb(uv*vec2(3.,9.)+t*.1);c=mix(c1,c2,f)*f*smoothstep(0.,.3,uv.y);a=0.;`;
+```
+Then `effect('aurora',x,y,w,h,{c1,c2})` in `draw`. Keep `fb` calls to five or fewer for large areas, and check the frame rate.

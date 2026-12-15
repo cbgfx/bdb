@@ -1,0 +1,71 @@
+/* ============================================================================
+   LIGHT  (engine/light.js): WebGL material-aware lighting.
+   Lighting maths is verbatim from the golden reference. Added: sprite rotation,
+   sprite alpha, a configurable ambient colour, and a registry of shader effects.
+   ========================================================================== */
+const NL=32;                                    // lights per frame (shader cost grows with this)
+const gl=$('gl').getContext('webgl',{alpha:false,antialias:true});
+const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
+const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform float glow,amb,alpha;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
+float h(vec2 o){return texture2D(M,uv+o*px).r;}
+void main(){if(w.x<clip.x||w.x>clip.z||w.y<clip.y||w.y>clip.w)discard;
+vec4 a=texture2D(A,uv);if(a.a<.004)discard;vec3 m=texture2D(M,uv).rgb;
+vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+vec2(h(vec2(5,0))-h(vec2(-5,0)),h(vec2(0,5))-h(vec2(0,-5)))*1.4;
+g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
+vec3 n=normalize(vec3(-g,1.));vec3 L=ambc*amb*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
+for(int i=0;i<${NL};i++){if(LR[i]<1.)continue;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);float f=max(0.,1.-l/LR[i]);f*=f;d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*m.g;}
+vec3 c=a.rgb*L+sp*.55*a.a+a.rgb*m.b*glow;c=c/(1.+max(max(c.r,c.g),c.b)*.22)*1.16;
+float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,0.),a.a)*alpha;}`;
+
+/* Shader effects. Each body sets `c` (light) and `a` (cover; 0 = purely additive).
+   Available: uv 0..1 in the quad, w world position, size quad size, t seconds,
+   c1 c2 c3 colours, k free parameter, and noise: ns() value, fb() fractal.
+   Add new ones from a dungeon with EFFECTS.name = `...glsl...`. */
+const EFFECTS={
+ veil:`float x=abs(uv.x-.5)*2.;vec2 q=vec2(x*1.6,uv.y*9.);float f=fb(q+vec2(t*.12,-t*.35)+fb(q*1.7+t*.2)*1.6);float v=pow(1.-abs(f*2.-1.),5.);float e=smoothstep(1.,.55,x)*smoothstep(0.,.03,uv.y)*smoothstep(1.,.97,uv.y);float core=pow(max(0.,1.-x),3.);c=(c1*(.5+f)+c2*v*1.25+c3*core*(.35+.35*f))*e;a=e*.92;`,
+ mist:`float f=fb(w/260.+vec2(t*.03,t*.018))*fb(w/120.-vec2(t*.04,0.));f=smoothstep(.16,.55,f);vec2 d=uv*2.-1.;float e=smoothstep(1.,.72,abs(d.x))*smoothstep(1.,.8,abs(d.y));c=c1*f*e*.5;a=f*e*.2;`,
+ water:`vec2 q=w/90.;vec2 o=vec2(fb(q+t*.11),fb(q+7.3-t*.09));float f=fb(q*1.3+o*1.9);float v=pow(1.-abs(fb(q*2.2+o*2.4+t*.06)*2.-1.),9.);float v2=pow(1.-abs(fb(q*1.1-o*1.7-t*.05)*2.-1.),12.);c=c1*(.45+f*.8)+c2*v*.55+c3*v2*.5;a=k;`,
+ lava:`vec2 q=w/110.;vec2 o=vec2(fb(q+t*.05),fb(q+5.-t*.04));float f=fb(q*1.6+o*2.2);float v=smoothstep(.62,.36,f);float s=.85+.15*sin(t*1.7+f*20.);c=mix(c1,c2*s,v)+c3*pow(v,5.)*s;a=1.;`,
+ portal:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float f=fb(vec2(sin(g),cos(g))*1.6+r*4.-t*.7);float v=pow(1.-abs(sin(g*3.+r*9.-t*2.2+f*5.)),4.);float e=smoothstep(1.,.86,r);c=(c1*(.4+f)+c2*v*(1.-r*.5)+c3*pow(max(0.,1.-r),2.5)*1.5)*e;a=e*.95;`,
+ shield:`vec2 d=uv*2.-1.;float r=length(d);vec2 q=uv*size/22.;q.x+=mod(floor(q.y),2.)*.5;vec2 u=fract(q)-.5;float hx=smoothstep(.36,.5,max(abs(u.x),abs(u.y)));float e=smoothstep(1.,.97,r);float rim=smoothstep(.72,1.,r)*e;c=(c2*rim*(.8+.2*sin(t*3.))+c1*hx*(.35+.4*fb(uv*6.+t*.4)))*e;a=.1*e;`,
+ rays:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float v=.5+.5*sin(g*9.+t*.5)*sin(g*5.-t*.33);c=c1*pow(max(0.,1.-r),1.6)*(.35+v);a=0.;`,
+ caustics:`vec2 q=w/70.;float v=pow(1.-abs(fb(q+vec2(fb(q+t*.2),fb(q-t*.17))*1.8)*2.-1.),10.);vec2 d=uv*2.-1.;c=c1*v*smoothstep(1.,.5,length(d));a=0.;`
+};
+const fxShader=b=>`precision highp float;varying vec2 uv,w;uniform sampler2D A;uniform float t,amt,k;uniform vec2 size;uniform vec3 c1,c2,c3;
+float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+17.;a*=.5;}return s;}
+void main(){vec3 c=vec3(0.);float a=0.;${b}float mk=texture2D(A,uv).a;gl_FragColor=vec4(c*amt*mk,a*min(amt,1.)*mk);}`;
+
+function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
+/* upload a painted layer, then free its canvases */
+const sprite=L=>{const s={a:tex(L.a.canvas),m:tex(L.m.canvas),w:L.a.canvas.width,h:L.a.canvas.height};L.a.canvas.width=L.m.canvas.width=0;return s};
+const freeSprite=s=>{gl.deleteTexture(s.a);gl.deleteTexture(s.m)};
+let P1,PX={},WHITE;
+function setupGL(){
+ P1=prog(FS);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
+}
+const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
+/* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
+function draw(s,x,y,w,h,o={}){
+ if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
+ gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
+function put(s,x,y,o={}){
+ if(typeof s==='string')s=IMG[s];const k=(o.scale??1)/Q,w=s.w*k,h=s.h*k;
+ if(o.shadow){const m=o.shadow===true?1:o.shadow,a=w*1.3*m,b=h*1.3*m;draw(IMG._shadow,x-a/2+3,y-b/2+w*.07,a,b,{glow:0,alpha:o.alpha??1,rot:o.rot})}
+ draw(s,x-w/2,y-h/2,w,h,o);
+}
+/* shader effect. o: amt, c1 c2 c3 ([r,g,b] 0..1), k, rot, mask (IMG name or sprite whose alpha shapes it) */
+function effect(name,x,y,w,h,o={}){
+ const e=PX[name]||(PX[name]=prog(fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
+ gl.useProgram(e.p);bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
+ gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
+let LPa=[],LCa=[],LRa=[],overBudget=false;
+function light(x,y,z,r,c,k=1){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r)}
+function beginLit(amb,ambc){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}gl.useProgram(P1.p);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[]}

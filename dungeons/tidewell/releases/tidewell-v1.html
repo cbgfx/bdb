@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Tidewell</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;font-family:"Palatino Linotype",Palatino,Georgia,serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fx{mix-blend-mode:screen;pointer-events:none}
+#grid{pointer-events:none}
+#hit{touch-action:none}
+.shake{animation:shake .6s}
+@keyframes shake{15%{margin:-7px 0 0 9px}30%{margin:8px 0 0 -10px}45%{margin:-6px 0 0 -7px}60%{margin:5px 0 0 6px}80%{margin:-2px 0 0 3px}}
+#say{position:absolute;left:50%;bottom:118px;translate:-50% 0;padding:12px 60px;font-size:27px;font-style:italic;letter-spacing:.5px;white-space:nowrap;background:linear-gradient(90deg,transparent,#09060ee8 18%,#09060ee8 82%,transparent);opacity:0;transition:opacity .5s;pointer-events:none}
+#say.on{opacity:1}
+#tools{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:4}
+#tools.on{opacity:.9}
+#tools button{font:15px Georgia,serif;color:#eadfc8;background:#17111ddd;border:1px solid #7b6445;border-radius:4px;padding:7px 13px;cursor:pointer}
+#tools button:hover{background:#3a2a44}
+#clue{position:absolute;inset:0;display:grid;place-items:center;background:#040206b8;opacity:0;pointer-events:none;transition:opacity .35s;cursor:pointer}
+#clue.on{opacity:1;pointer-events:auto}
+#clue>div{width:880px;padding:62px 84px 48px;text-align:center;color:#d9cbb0;font-size:35px;line-height:1.42;border:3px solid #0d0a10;border-radius:10px;
+ background:radial-gradient(ellipse at 30% 15%,#6a6172,#463f4e 55%,#2b2632);box-shadow:inset 0 0 0 7px #7d6440,inset 0 0 0 10px #17111b,inset 0 0 90px #0009,0 30px 90px #000;text-shadow:0 -2px 1px #0c0910,0 1px 0 #fff3}
+#clue.parchment>div{color:#3a2413;background:radial-gradient(ellipse at 35% 20%,#f0ddb0,#d9bd84 60%,#a8824c);border-color:#4a2f18;border-radius:3px;box-shadow:inset 0 0 70px #6b421c99,0 30px 90px #000;text-shadow:none;font-style:italic}
+#clue.metal>div{color:#2a1a0a;background:linear-gradient(160deg,#d9ac62,#a87638 45%,#c79750 70%,#7a5224);box-shadow:inset 0 0 0 6px #5d3e1a,inset 0 0 60px #3a220a99,0 30px 90px #000;text-shadow:0 1px 0 #ffe2a866;font-weight:bold}
+#clue p{margin:0 0 26px;text-wrap:balance}
+#clue small{font-size:17px;letter-spacing:2px;opacity:.6}
+#fade{position:absolute;inset:0;background:#050407;opacity:0;transition:opacity .7s;pointer-events:none}
+#fade.on{opacity:1}
+/* the living dungeon shows through, too blurred to give anything away */
+#title{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,#0a0610c9 20%,#05040766 62%,#050407d9);backdrop-filter:blur(16px) brightness(.8);display:grid;place-content:center;justify-items:center;z-index:9;transition:opacity 1.6s;text-align:center;cursor:pointer}
+#title.off{opacity:0;pointer-events:none}
+#tt{margin:0 4vw;font-size:min(5vw,84px);font-weight:normal;letter-spacing:.12em;color:#d8bd86;text-shadow:0 2px 3px #000,0 0 44px var(--accent,#8d54d8)}
+#ts{font-size:min(1.7vw,28px);font-style:italic;color:#cdbfd6;text-shadow:0 1px 4px #000;margin:1.2vh 0 6vh;min-height:1.2em}
+#go{font-size:min(1.6vw,26px);letter-spacing:.2em;opacity:0;transition:opacity .6s;border:1px solid #7b6445;padding:.6em 1.6em;border-radius:4px;background:#1a1222}
+.ready #go{opacity:1}
+#keys{margin-top:8vh;font-size:min(1.25vw,20px);line-height:2.1;color:#cbbfa8;text-shadow:0 1px 3px #000}
+#keys b{display:inline-block;min-width:1.9em;padding:.05em .55em;border:1px solid #7b6445;border-radius:4px;background:#1a1222;color:#eadfc8;font-family:Georgia,serif}
+#keys .dm{color:#e2c48d;font-size:1.12em}
+:root{--accent:#2fa6c8}
+
+</style>
+<!-- stylesheet text for the DM window; inert on this page -->
+<script type="text/plain" id="dmcss">
+body{margin:0;padding:22px 26px 40px;background:#16121a;color:#e8dcc6;font:16px/1.5 Georgia,serif}
+h1{font-size:22px;margin:0 0 2px;color:#e2c48d}
+h2{font-size:15px;letter-spacing:1.5px;text-transform:uppercase;color:#b99be0;margin:20px 0 8px;border-bottom:1px solid #443650;padding-bottom:4px}
+button{font:15px Georgia,serif;color:#e8dcc6;background:#2b2233;border:1px solid #7b6445;border-radius:4px;padding:7px 12px;margin:0 6px 6px 0;cursor:pointer}
+button:hover{background:#46355a}button.on{background:#7a5a24;border-color:#f0c878}.danger{border-color:#a3483c}
+table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid #2c2433}td button{margin:0 4px 0 0;padding:4px 10px}
+.ok{color:#8fe0a0}.no{color:#f0a080}.log{font-size:15px;border-left:3px solid #a3483c;padding:2px 0 2px 10px;margin:0 0 8px}.log b{color:#ffd98a}small{color:#9a8ca6}
+</script>
+</head>
+<body>
+<div id="stage">
+ <canvas id="gl"></canvas><canvas id="grid"></canvas><canvas id="fx"></canvas><canvas id="hit" width="1" height="1"></canvas>
+ <div id="nums"></div><div id="say" aria-live="polite"></div>
+ <div id="clue"><div></div></div><div id="fade"></div>
+</div>
+<div id="tools"><button id="bGrid">Grid</button><button id="bFull">Fullscreen</button></div>
+<div id="title"><h1 id="tt"></h1><div id="ts"></div><div id="go">ENTER</div>
+ <div id="keys"><span class="dm"><b>Shift</b> + <b>D</b> &nbsp;opens the DM screen. Drag it to your own monitor.</span><br><b>F</b> fullscreen (press this last) &nbsp;&nbsp; <b>G</b> grid</div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* Built with Beholden Dungeon Builder 1.0.0 */
+/* ============================================================================
+   PAINTER  (engine/paint.js)
+   Primitives are verbatim from the Shadow Temple v1.0 golden reference.
+   Every shape is painted twice, on a layer L = {a, m}:
+     L.a = colour
+     L.m = material:  red = height, green = shine, blue = self-glow
+   The lighting engine turns height into relief, so anything without a material
+   pass looks like a flat sticker. mat(height, shine, glow) builds the colour.
+   World units: 1920 x 1080. One 5-ft square = 60 units. Q = pixels per unit.
+   ========================================================================== */
+const W=1920,H=1080,Q=2;
+let seed=7;const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rr=(a,b)=>a+R()*(b-a), pick=a=>a[R()*a.length|0], TAU=Math.PI*2, INK='#0f0b12';
+const mat=(h,s=0,e=0)=>`rgb(${h},${s},${e})`;
+const rgb=(c,k=1)=>`rgb(${c.map(v=>Math.max(0,Math.min(255,v*k))|0).join()})`;
+function layer(w,h){const mk=()=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d');x.scale(Q,Q);x.lineJoin=x.lineCap='round';return x};return{a:mk(),m:mk()}}
+function smooth(pts){const p=new Path2D(),n=pts.length,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=mid(pts[n-1],pts[0]);p.moveTo(...s);for(let i=0;i<n;i++)p.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%n]));p.closePath();return p}
+function slab(x,y,w,h,j=1.6,c=5){ // hand-cut stone outline
+ const k=()=>rr(-j,j),q=Math.min(c,w/3,h/3);
+ return smooth([[x+q+k(),y+k()],[x+w/2,y+k()],[x+w-q+k(),y+k()],[x+w+k(),y+q],[x+w+k(),y+h/2],[x+w+k(),y+h-q],[x+w-q,y+h+k()],[x+w/2,y+h+k()],[x+q,y+h+k()],[x+k(),y+h-q],[x+k(),y+h/2],[x+k(),y+q]].map(p=>p));
+}
+const circle=(x,y,r)=>{const p=new Path2D();p.arc(x,y,r,0,TAU);return p};
+const box=(x,y,w,h,r=0)=>{const p=new Path2D();p.roundRect(x,y,w,h,r);return p};
+const line=(...pts)=>{const p=new Path2D();pts.forEach((v,i)=>i?p.lineTo(...v):p.moveTo(...v));return p};
+const fill=(L,p,c,m)=>{if(c){L.a.fillStyle=c;L.a.fill(p)}if(m){L.m.fillStyle=m;L.m.fill(p)}};
+const ink=(L,p,w=2,c=INK,m)=>{if(c){L.a.strokeStyle=c;L.a.lineWidth=w;L.a.stroke(p)}if(m){L.m.strokeStyle=m;L.m.lineWidth=w;L.m.stroke(p)}};
+function crack(L,x,y,len,ang=R()*TAU,w=1.6){
+ const pts=[[x,y]];for(let d=0;d<len;d+=7){ang+=rr(-.65,.65);x+=Math.cos(ang)*7;y+=Math.sin(ang)*7;pts.push([x,y]);if(R()<.13&&len>24)crack(L,x,y,len*.4,ang+pick([-1,1]),w*.7)}
+ const p=line(...pts);L.a.save();L.a.translate(1,1.2);ink(L,p,w*.8,'#ffffff30');L.a.restore();ink(L,p,w,'#120d15d0',mat(70));
+}
+/* painted stone: base wash, blotches, speckle, lit edge, ink outline */
+function stone(L,p,x,y,w,h,base,o={}){
+ const k=rr(.8,1.16),{a,m}=L,top=o.top||140;
+ fill(L,p,rgb(base,k),mat(top-34,o.shine||18));
+ a.save();a.clip(p);m.save();m.clip(p);
+ for(let i=0;i<5;i++){const bx=x+R()*w,by=y+R()*h,br=rr(.25,.6)*Math.max(w,h),g=a.createRadialGradient(bx,by,0,bx,by,br),d=R()<.5;g.addColorStop(0,d?'#1d142440':'#ffe9cf2e');g.addColorStop(1,d?'#1d142400':'#ffe9cf00');a.fillStyle=g;a.fillRect(x-4,y-4,w+8,h+8)}
+ const n=w*h/70;for(let i=0;i<n;i++){a.fillStyle=R()<.55?'#150f1a3d':'#fff2dc26';a.fillRect(x+R()*w,y+R()*h,rr(.6,2.4),rr(.5,1.6))}
+ for(let i=0;i<(o.hatch??w*h/900);i++){const hx=x+R()*w,hy=y+R()*h,l=rr(4,13);ink(L,line([hx,hy],[hx+l,hy+rr(-2,2)]),.9,'#140e1a66')}
+ const gx=m.createRadialGradient(x+w/2,y+h/2,Math.min(w,h)*.12,x+w/2,y+h/2,Math.max(w,h)*.62);gx.addColorStop(0,mat(top,o.shine||18));gx.addColorStop(1,mat(top-16,o.shine||18));m.fillStyle=gx;m.fillRect(x-3,y-3,w+6,h+6);
+ ink(L,p,7,null,mat(top-30,10));ink(L,p,3.4,null,mat(top-58,4));
+ a.translate(1.7,1.9);ink(L,p,2.2,'#fff0d23c');a.translate(-3.6,-4);ink(L,p,3,'#0c081050');
+ a.restore();m.restore();
+ ink(L,p,o.ink||2.1);
+}
+
+/* ---- helpers added for reuse ------------------------------------------- */
+const reseed=n=>{seed=n};                       // same seed = same artwork, every load
+const both=(L,f)=>{f(L.a);f(L.m)};
+/* run fn with both layers moved/rotated/scaled, so props are drawn around 0,0 */
+function at(L,x,y,fn,rot=0,sc=1){both(L,c=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);if(sc!==1)c.scale(sc,sc)});fn(L);both(L,c=>c.restore())}
+function clipTo(L,path,fn){both(L,c=>{c.save();c.clip(path)});fn(L);both(L,c=>c.restore())}
+const poly=pts=>{const p=line(...pts);p.closePath();return p};
+const ngon=(n,r,a=0,ry=r)=>Array.from({length:n},(_,i)=>{const t=a+i/n*TAU;return[Math.cos(t)*r,Math.sin(t)*ry]});
+const lerp=(a,b,k)=>a+(b-a)*k, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+/* soft painted contact shadow (baked, colour layer only) */
+const dropShadow=(L,p,b=16)=>{L.a.save();L.a.shadowColor='#000d';L.a.shadowBlur=b*Q;L.a.shadowOffsetY=6*Q;L.a.shadowOffsetX=2*Q;fill(L,p,'#0a060c');L.a.restore()};
+/* groove cut into stone, with a lit lower lip */
+const engrave=(L,p,w)=>{L.a.save();L.a.translate(1.4,1.5);ink(L,p,w*.8,'#fff0d82e');L.a.restore();ink(L,p,w,'#1a1120b8',mat(84,10))};
+/* metal bar, rail or ring with a highlight */
+function metal(L,p,w,hi=190,tone=TONE.bronze,lit='#ffdc9a9c'){ink(L,p,w+3.5,INK,mat(hi-70));ink(L,p,w,rgb(tone,.8),mat(hi,200));L.a.save();L.a.translate(-.8,-.9);ink(L,p,w*.34,lit);L.a.restore()}
+const bronze=(L,p,w,hi)=>metal(L,p,w,hi);
+const iron=(L,p,w,hi)=>metal(L,p,w,hi,TONE.iron,'#dfe6f59c');
+/* painted wood: base wash, grain, knots, edge light, ink outline. Grain follows the long side. */
+function wood(L,p,x,y,w,h,base,o={}){
+ const k=rr(.85,1.14),{a,m}=L,top=o.top||150,long=w>=h;
+ fill(L,p,rgb(base,k),mat(top,o.shine||34));
+ clipTo(L,p,()=>{
+  const n=(long?h:w)/2.6;
+  for(let i=0;i<n;i++){const u=R(),c=R()<.62?'#1c0f0a4d':'#ffdfb026',s=R()*.5,e=s+rr(.25,.7),f=q=>long?[x+w*q,y+h*u+Math.sin(q*9+u*40)*1.1]:[x+w*u+Math.sin(q*9+u*40)*1.1,y+h*q];ink(L,line(f(s),f((s+e)/2),f(e)),rr(.6,1.5),c)}
+  if(R()<(o.knots??.3)){const kx=x+w*rr(.2,.8),ky=y+h*rr(.3,.7);for(const r of[4,2.4])ink(L,smooth(ngon(7,r*(long?1.7:1),0,r*(long?1:1.7)).map(v=>[v[0]+kx,v[1]+ky])),.9,'#1c0f0a88')}
+  ink(L,p,5,null,mat(top-26,10));ink(L,p,2.4,null,mat(top-52,4));
+  both(L,c=>c.save());a.translate(1.5,1.7);ink(L,p,2,'#ffe6bd4a');a.translate(-3.1,-3.5);ink(L,p,2.6,'#0c060850');both(L,c=>c.restore());
+ });
+ ink(L,p,o.ink||2.1);
+}
+/* woven cloth: fill, threads, ink */
+function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.clip(p);for(let i=0;i<n;i++)ink(L,line([x+R()*w,y+R()*h],[x+R()*w,y+R()*h]),.35,R()<.5?'#0004':'#ffd9b022');L.a.restore()}
+
+/* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
+const PROPS={};
+function place(L,name,x,y,o={}){const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
+
+/* ---- palettes: extend or pass your own arrays ---------------------------- */
+const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,107,98]],wall:[[178,158,130],[164,146,124],[188,166,134],[154,140,124]],rock:[[78,66,62],[68,60,62],[86,72,64]],bronze:[166,116,58],iron:[112,116,130],gold:[214,166,70],silver:[176,184,200],
+ wood:[[134,88,50],[122,78,44],[146,98,58],[112,72,42]],darkwood:[[86,56,38],[76,50,34],[94,62,42]],
+ teal:[[92,118,122],[82,108,114],[102,126,126],[76,100,110]],obsidian:[[52,48,62],[44,42,56],[60,54,70]],sand:[[176,150,108],[164,138,98],[186,162,120]],ice:[[150,184,206],[136,170,196],[168,200,216]],moss:[[92,104,70],[80,94,62],[104,112,80]]};
+
+/* ============================================================================
+   ART  (engine/art.js): imported images, embedded by the build script.
+   Put files in <dungeon>/assets/. crate.png becomes art(L,'crate',x,y,w,h).
+   Optional crate_height.png (grey, same shape) gives real relief; without it,
+   relief is estimated from the image's own brightness.
+   ========================================================================== */
+const ART={};
+async function loadArt(src){await Promise.all(Object.entries(src).map(async([k,u])=>{const i=new Image();i.src=u;await i.decode();ART[k]=i}))}
+/* draw centred on x,y. o: rot, height (base, 170), relief (0..1), shine, glow, shadow (true|blur), ink (outline width) */
+function art(L,name,x,y,w,h,o={}){
+ const im=ART[name];if(!im)throw Error('No image called '+name);h=h||w*im.height/im.width;
+ const pw=Math.ceil(w*Q),ph=Math.ceil(h*Q),cv=()=>{const c=document.createElement('canvas');c.width=pw;c.height=ph;return c.getContext('2d',{willReadFrequently:true})};
+ const m=cv(),hm=ART[name+'_height'],base=o.height??170,rel=o.relief??.35;
+ m.drawImage(im,0,0,pw,ph);const d=m.getImageData(0,0,pw,ph),p=d.data;let H2=null;
+ if(hm){const q=cv();q.drawImage(hm,0,0,pw,ph);H2=q.getImageData(0,0,pw,ph).data}
+ for(let i=0;i<p.length;i+=4){const v=H2?H2[i]:base+((p[i]*.3+p[i+1]*.59+p[i+2]*.11)-128)*rel;p[i]=clamp(v,0,255);p[i+1]=o.shine??30;p[i+2]=o.glow??0}
+ m.putImageData(d,0,0);
+ at(L,x,y,()=>{
+  L.a.save();if(o.shadow!==false){L.a.shadowColor='#000d';L.a.shadowBlur=(o.shadow>1?o.shadow:14)*Q;L.a.shadowOffsetX=2*Q;L.a.shadowOffsetY=6*Q}
+  L.a.drawImage(im,-w/2,-h/2,w,h);L.a.restore();L.m.drawImage(m.canvas,-w/2,-h/2,w,h);
+ },o.rot||0);
+ if(o.ink){const s=cv();for(let i=0;i<12;i++){const a=i/12*TAU;s.drawImage(im,Math.cos(a)*o.ink*Q*.5,Math.sin(a)*o.ink*Q*.5,pw,ph)}s.globalCompositeOperation='source-in';s.fillStyle=INK;s.fillRect(0,0,pw,ph);s.globalCompositeOperation='destination-out';s.drawImage(im,0,0,pw,ph);at(L,x,y,()=>L.a.drawImage(s.canvas,-w/2,-h/2,w,h),o.rot||0)}
+}
+
+/* ============================================================================
+   ARCHITECTURE  (library/architecture.js): ground, walls, stairs, pits.
+   Paint order that works: boulders -> floors -> engravings/tracks -> walls -> props.
+   [golden] = same strokes as the Shadow Temple v1.0 reference.
+   ========================================================================== */
+
+/* [golden] craggy rock filling everything outside the rooms */
+function boulders(L,o={}){
+ const x0=o.x0??-40,x1=o.x1??W+50,tones=o.tones||TONE.rock;
+ fill(L,box(0,0,W,H),o.gap||'#0b080c',mat(20));
+ const list=[];for(let y=-30;y<H+60;y+=52)for(let x=x0;x<x1;x+=62)list.push([x+rr(-24,24),y+rr(-20,20),rr(30,64)]);
+ list.sort((p,q)=>p[2]-q[2]+rr(-14,14));
+ for(const[x,y,r]of list){
+  const n=13,ph=R()*TAU,sx=rr(1,1.4),pts=Array.from({length:n},(_,i)=>{const t=ph+i/n*TAU,k=r*rr(.78,1.2);return[x+Math.cos(t)*k*sx,y+Math.sin(t)*k]}),p=smooth(pts);
+  L.a.save();L.a.shadowColor='#000';L.a.shadowBlur=26;L.a.shadowOffsetY=10;fill(L,p,'#000');L.a.restore();
+  stone(L,p,x-r*1.5,y-r*1.2,r*3,r*2.4,pick(tones),{top:128,ink:3,hatch:r/4,shine:70});
+  const{a,m}=L;m.save();m.clip(p);const g=m.createRadialGradient(x-r*.1,y-r*.15,r*.1,x,y,r*1.25);g.addColorStop(0,mat(175,80));g.addColorStop(.6,mat(135,55));g.addColorStop(1,mat(45,10));m.fillStyle=g;m.fillRect(x-r*2,y-r*2,r*4,r*4);m.restore();
+  a.save();a.clip(p);// chiselled facets: a lit and a shaded side on each plane
+  for(let i=0;i<7;i++){const t=R()*TAU,d=r*rr(.15,.75),fx=x+Math.cos(t)*d*sx,fy=y+Math.sin(t)*d,q=r*rr(.22,.5),f=line(...Array.from({length:5},(_,k)=>{const u=t+k/5*TAU;return[fx+Math.cos(u)*q*rr(.7,1.3),fy+Math.sin(u)*q*rr(.6,1.1)]}));f.closePath();
+   const up=Math.sin(t)<.1;a.fillStyle=up?'#ffe8cc1c':'#0a060c4a';a.fill(f);m.save();m.clip(p);m.globalAlpha=.5;m.fillStyle=mat(up?190:105,60);m.fill(f);m.restore();ink(L,f,1.5,'#0f0b1280')}
+  for(let i=0;i<4;i++)crack(L,x+rr(-r,r)*.7,y+rr(-r,r)*.7,r*rr(.5,1),undefined,2);a.restore();
+ }
+}
+
+/* [golden] large flagstones in mixed sizes, aligned to the 60-unit grid.
+   path = Path2D of the room; area x,y,w,h should cover it in multiples of 120 */
+function flagstones(L,path,o={}){
+ const X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??W),Y1=Y0+(o.h??H),tone=o.tone||TONE.floor;
+ clipTo(L,path,()=>{
+  fill(L,box(0,0,W,H),o.grout||'#1a141c',mat(80));
+  for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120){
+   const t=R();let c=t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
+   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
+  }
+ });
+}
+
+/* small rounded cobbles: streets, cellars, kitchens */
+function cobbles(L,path,o={}){
+ const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??W),Y1=Y0+(o.h??H),tone=o.tone||TONE.floor;
+ clipTo(L,path,()=>{fill(L,box(0,0,W,H),o.grout||'#17131a',mat(70));let row=0;
+  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});
+}
+
+/* wooden boards. dir 'h' or 'v' */
+function planks(L,path,o={}){
+ const X0=o.x??0,Y0=o.y??0,w=o.w??W,h=o.h??H,b=o.board||30,tone=o.tone||TONE.wood,hor=(o.dir||'h')==='h';
+ clipTo(L,path,()=>{fill(L,box(0,0,W,H),'#140b08',mat(90));const M=hor?h:w,N=hor?w:h;
+  for(let i=0;i<M;i+=b){let s=-rr(0,160);while(s<N){const l=rr(150,290),q=hor?[X0+s+1,Y0+i+1,l-2,b-2]:[X0+i+1,Y0+s+1,b-2,l-2];wood(L,slab(...q,.7,2),...q,pick(tone),{top:rr(140,148),ink:1.8});
+   for(const e of[7,l-7])for(const u of[.28,.72]){const X=hor?X0+s+e:X0+i+b*u,Y=hor?Y0+i+b*u:Y0+s+e;fill(L,circle(X,Y,1.7),'#1a0f0a',mat(90,120))}s+=l}}});
+}
+
+/* ring of cut blocks: pool rims, plinths, circular floors. r0 inner, r1 outer, n blocks */
+function ringTiles(L,cx,cy,r0,r1,n,o={}){
+ const tone=o.tone||TONE.floor,off=o.offset||0;
+ for(let i=0;i<n;i++){const a=off+(i+.04)/n*TAU,b=off+(i+.96)/n*TAU,j=()=>rr(-1.2,1.2),arc=(r,s,e)=>Array.from({length:5},(_,k)=>{const t=lerp(s,e,k/4);return[cx+Math.cos(t)*r+j(),cy+Math.sin(t)*r+j()]});
+  const pts=[...arc(r1-1,a,b),...arc(r0+1,b,a)],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+  stone(L,poly(pts),x,y,Math.max(...xs)-x,Math.max(...ys)-y,pick(tone),{top:o.top||145,ink:2.2,hatch:o.hatch??3,shine:o.shine})}
+}
+
+/* [golden at r=322] engraved ritual circle */
+function ritualCircle(L,cx,cy,r=322){
+ const k=r/322;[322,312,262,172,164].forEach((q,i)=>engrave(L,circle(cx,cy,q*k),i%2?1.6:3.2));
+ for(let i=0;i<48;i++){const t=i/48*TAU,l=(i%4?298:276)*k;engrave(L,line([cx+Math.cos(t)*l,cy+Math.sin(t)*l],[cx+Math.cos(t)*312*k,cy+Math.sin(t)*312*k]),i%4?1.6:2.8)}
+ for(const o of[0,TAU/8])engrave(L,line(...Array.from({length:5},(_,i)=>{const t=o+i*TAU/4;return[cx+Math.cos(t)*262*k,cy+Math.sin(t)*262*k]})),2);
+}
+
+/* [golden] steps climbing away into darkness. x,y = top-left of the nearest step. Rotate with at(). */
+function stairs(L,x,y,w=116,n=5,base=[104,94,96]){
+ for(let i=0;i<n;i++){const Y=y-i*24;stone(L,slab(x,Y,w,23),x,Y,w,23,base.map(v=>v*(1-i*.17)),{top:130-i*18})}
+ const top=y-n*24+28,g=L.a.createLinearGradient(0,y+8,0,top);g.addColorStop(0,'#05030800');g.addColorStop(1,'#050308f5');L.a.fillStyle=g;L.a.fillRect(x-4,top,w+8,y+12-top);
+}
+
+/* spiral stair descending into a round shaft */
+function spiralStair(L,cx,cy,r,n=18,base=[112,116,120]){
+ fill(L,circle(cx,cy,r),'#050408',mat(10));
+ for(let i=n;i--;){const a=i/n*TAU*.94-TAU/4,b=a+TAU/n*.92,k=1-i/n,pts=[[cx+Math.cos(a)*r*.2,cy+Math.sin(a)*r*.2],[cx+Math.cos(a)*r*.97,cy+Math.sin(a)*r*.97],[cx+Math.cos((a+b)/2)*r*.98,cy+Math.sin((a+b)/2)*r*.98],[cx+Math.cos(b)*r*.97,cy+Math.sin(b)*r*.97],[cx+Math.cos(b)*r*.2,cy+Math.sin(b)*r*.2]],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+  stone(L,poly(pts),x,y,Math.max(...xs)-x,Math.max(...ys)-y,base.map(v=>v*(.12+.88*k)),{top:40+95*k,ink:2.4,hatch:2})}
+ stone(L,circle(cx,cy,r*.22),cx-r*.22,cy-r*.22,r*.44,r*.44,base,{top:150});
+ L.a.save();L.a.clip(circle(cx,cy,r));L.a.shadowColor='#000';L.a.shadowBlur=30*Q;ink(L,circle(cx,cy,r+6),12,'#050307');L.a.restore();
+}
+
+/* dark drop with shaded lip: chasms, shafts, sunken pits */
+function pit(L,path,o={}){
+ fill(L,path,o.color||'#060409',mat(o.depth??8));clipTo(L,path,()=>{L.a.shadowColor=o.rim||'#6a5a66';L.a.shadowBlur=26*Q;L.a.shadowOffsetY=0;ink(L,path,4,'#1a141c')});ink(L,path,4,INK,mat(60));
+}
+
+/* [golden] block walls along axis-aligned runs. Each run is a list of points walked with the room on the RIGHT hand. */
+function walls(L,runs,o={}){
+ const T=o.thick||42,bands=[],tone=o.tone||TONE.wall;
+ for(const run of runs)for(let i=0;i<run.length-1;i++){
+  let[x,y]=run[i],[X,Y]=run[i+1],dx=Math.sign(X-x),dy=Math.sign(Y-y),len=Math.abs(X-x)+Math.abs(Y-y);
+  if(i<run.length-2){const n=run[i+2],c=dx*Math.sign(n[1]-Y)-dy*Math.sign(n[0]-X);len+=c>0?T:-T}
+  bands.push([x,y,dx,dy,len]);
+ }
+ const rect=(b,o,t,s=0,l=b[4])=>{const[x,y,dx,dy]=b,ax=x+dx*s+dy*o,ay=y+dy*s-dx*o,bx=x+dx*(s+l)+dy*(o+t),by=y+dy*(s+l)-dx*(o+t);return[Math.min(ax,bx),Math.min(ay,by),Math.abs(ax-bx),Math.abs(ay-by)]};
+ const sh=new Path2D();bands.forEach(b=>sh.rect(...rect(b,0,T)));wallShade(L,sh);
+ for(const b of bands)for(const[o,t]of[[1,15],[17,24]]){let s=0;while(s<b[4]-1){let l=o>1?rr(26,44):rr(18,30);if(b[4]-s-l<14)l=b[4]-s;const q=rect(b,o,t,s+.8,l-1.6);stone(L,slab(...q,1.1,4),...q,pick(tone).map(v=>v*(o>1?.82:1.08)),{top:o>1?225:205,ink:2,hatch:2,shine:26});s+=l}}
+}
+/* deep painted shadow where floor meets wall */
+function wallShade(L,sh){
+ for(const[bl,al]of[[58,.75],[26,.8],[9,.8]]){L.a.save();L.a.shadowColor=`rgba(8,4,12,${al})`;L.a.shadowBlur=bl*Q;L.a.shadowOffsetY=5*Q;fill(L,sh,'#0a060c');L.a.restore()}
+ ink(L,sh,9,INK,mat(60));fill(L,sh,INK,mat(150));
+}
+
+/* block walls along ANY polyline: diagonals, octagons, curves sampled into points.
+   Walk with the room on the RIGHT. closed joins last to first. quoins sets a corner stone at each bend.
+   style 'stone' (default) or 'timber' */
+function wallPath(L,pts,o={}){
+ const n=pts.length,segs=[],T=42,tone=o.tone||(o.style==='timber'?TONE.darkwood:TONE.wall);
+ for(let i=0;i<(o.closed?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],d=Math.atan2(b[1]-a[1],b[0]-a[0]);segs.push({a,b,d,l:Math.hypot(b[0]-a[0],b[1]-a[1])})}
+ const turn=(p,q)=>{let t=q.d-p.d;while(t>Math.PI)t-=TAU;while(t<-Math.PI)t+=TAU;return t};
+ segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?T*Math.tan(turn(p,s)/2):0;s.e1=q?T*Math.tan(turn(s,q)/2):0});
+ const sh=new Path2D();for(const s of segs){const c=Math.cos(s.d),n=Math.sin(s.d),P=(u,v)=>[s.a[0]+c*u+n*v,s.a[1]+n*u-c*v];sh.addPath(poly([P(0,0),P(s.l,0),P(s.l+s.e1,T),P(-s.e0,T)]))}
+ wallShade(L,sh);
+ for(const s of segs)at(L,s.a[0],s.a[1],()=>{
+  if(o.style==='timber'){for(const[v,t]of[[2,18],[21,20]])wood(L,slab(0,-v-t,s.l,t,.8,2),0,-v-t,s.l,t,pick(tone),{top:v>2?220:200,ink:2.4});return}
+  for(const[v,t]of[[1,15],[17,24]]){const k=(v+t/2)/T,x0=-Math.max(s.e0,-99)*k,x1=s.l+s.e1*k;let u=x0;while(u<x1-1){let l=v>1?rr(26,44):rr(18,30);if(x1-u-l<14)l=x1-u;const q=[u+.8,-v-t,l-1.6,t];stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26});u+=l}}
+ },s.d);
+ if(o.quoins||o.style==='timber')segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]);if(!p||Math.abs(turn(p,s))<.2)return;const m=p.d+turn(p,s)/2;at(L,s.a[0]+Math.sin(m)*T*.52,s.a[1]-Math.cos(m)*T*.52,()=>{const q=[-25,-25,50,50];dropShadow(L,slab(...q),8);if(o.style==='timber'){wood(L,circle(0,0,23),-23,-23,46,46,[168,122,76],{top:238,ink:3});for(const r of[16,10,5])ink(L,smooth(ngon(9,r,R()).map(p=>[p[0]+rr(-1,1),p[1]+rr(-1,1)])),1.1,'#3a221466')}else stone(L,slab(...q,1.6,7),...q,pick(tone),{top:240,ink:2.8,hatch:4})},m)});
+}
+
+/* sunken rail that a puzzle piece slides along. [golden at default values] stops = x offsets of the sockets */
+function slideTrack(L,cx,y,o={}){
+ const hw=o.half||232,stops=o.stops||[-180,0,180],g=box(cx-hw,y-30,hw*2,60,30);
+ L.a.save();L.a.shadowColor='#000a';L.a.shadowBlur=18*Q;fill(L,g,'#1c1520',mat(70));L.a.restore();
+ L.a.save();L.a.clip(g);L.m.save();L.m.clip(g);
+ for(let x=cx-hw;x<cx+hw;x+=29)stone(L,slab(x+1,y-29,27,58,1,3),x+1,y-29,27,58,[74,65,76],{top:104,ink:1.8});
+ L.a.shadowColor='#000';L.a.shadowBlur=20*Q;L.a.shadowOffsetY=6*Q;ink(L,g,12,'#0a060c');L.a.restore();L.m.restore();
+ fill(L,box(cx-hw+10,y-3,hw*2-20,6,3),'#0a070c',mat(40));
+ bronze(L,g,6);
+ for(const s of stops){const x=cx+s;fill(L,circle(x,y,47),'#2a212e',mat(96));for(let i=0;i<8;i++){const t=i/8*TAU+.39;ink(L,line([x+Math.cos(t)*28,y+Math.sin(t)*28],[x+Math.cos(t)*45,y+Math.sin(t)*45]),1.8,'#100b13',mat(60))}ink(L,circle(x,y,27),2,'#100b13',mat(60));fill(L,circle(x,y,9),'#0d090f',mat(40));bronze(L,circle(x,y,47),4.5)}
+}
+
+/* ============================================================================
+   MECHANISMS  (library/mechanisms.js): puzzle pieces, doors, magic, as PROPS.
+   Things that MOVE or GLOW should be sprites, not baked into the map:
+     sprites:{ lever:()=>spriteLayer(90,90,L=>PROPS.leverArm(L,{})) }
+     draw(){ put('lever', x, y, {rot, glow, shadow:true}) }
+   Painted self-glow is the blue material channel; put(...,{glow}) scales it live.
+   ========================================================================== */
+
+/* ---- glyphs: Path2D symbols about 46 units across, centred on 0,0 ---------- */
+const GLYPHS={
+ /* [golden] */ sun(){const p=new Path2D(),q=(t,r)=>[Math.cos(t)*r,Math.sin(t)*r];p.arc(0,0,9,0,TAU);p.closePath();for(let k=0;k<8;k++){const t=k*TAU/8;p.moveTo(...q(t-.17,13));p.lineTo(...q(t,k%2?20:24));p.lineTo(...q(t+.17,13));p.closePath()}return p},
+ /* [golden] */ moon(){const p=new Path2D();p.moveTo(6,-21);p.bezierCurveTo(-27,-19,-27,19,6,21);p.bezierCurveTo(-10,12,-10,-12,6,-21);p.closePath();p.moveTo(14,-7);p.lineTo(16,-2);p.lineTo(21,0);p.lineTo(16,2);p.lineTo(14,7);p.lineTo(12,2);p.lineTo(7,0);p.lineTo(12,-2);p.closePath();return p},
+ /* [golden] */ flame(){const p=new Path2D();p.moveTo(2,-25);p.bezierCurveTo(6,-12,19,-7,15,8);p.bezierCurveTo(13,19,4,22,0,22);p.bezierCurveTo(-10,22,-18,13,-14,1);p.bezierCurveTo(-12,-4,-9,-5,-8,-11);p.bezierCurveTo(-4,-7,-4,-4,-4,-1);p.bezierCurveTo(2,-8,3,-15,2,-25);p.closePath();p.moveTo(1,17);p.bezierCurveTo(8,14,8,7,2,1);p.bezierCurveTo(2,8,-6,9,-5,13);p.bezierCurveTo(-4,16,-2,17,1,17);p.closePath();return p},
+ /* [golden] */ frost(){const p=new Path2D();for(let k=0;k<6;k++){const t=k*TAU/6,q=(r,o)=>[Math.cos(t)*r-Math.sin(t)*o,Math.sin(t)*r+Math.cos(t)*o];for(const s of[[[0,-1.7],[23,-1.7],[23,1.7],[0,1.7]],[[11,0],[17,7.5],[19.5,5.5],[14,-1]],[[11,0],[17,-7.5],[19.5,-5.5],[14,1]]]){s.forEach((v,n)=>n?p.lineTo(...q(...v)):p.moveTo(...q(...v)));p.closePath()}}return p},
+ star(){return poly(Array.from({length:10},(_,i)=>{const t=i/10*TAU-TAU/4,r=i%2?9:23;return[Math.cos(t)*r,Math.sin(t)*r]}))},
+ eye(){const p=new Path2D();p.moveTo(-23,0);p.quadraticCurveTo(0,-23,23,0);p.quadraticCurveTo(0,23,-23,0);p.closePath();p.moveTo(8,0);p.arc(0,0,8,0,TAU,true);p.closePath();p.moveTo(3.5,0);p.arc(0,0,3.5,0,TAU);p.closePath();return p},
+ wave(){const p=new Path2D();for(const y of[-11,1,13]){p.moveTo(-22,y);p.bezierCurveTo(-13,y-13,-9,y-13,0,y-3);p.bezierCurveTo(9,y+5,13,y+5,22,y-5);p.lineTo(22,y);p.bezierCurveTo(13,y+11,9,y+11,0,y+3);p.bezierCurveTo(-9,y-6,-13,y-6,-22,y+5);p.closePath()}return p},
+ bolt(){return poly([[6,-24],[-13,4],[-2,4],[-7,24],[14,-6],[3,-6]])},
+ skull(){const p=smooth([[-15,-12],[0,-22],[15,-12],[16,2],[9,9],[8,19],[-8,19],[-9,9],[-16,2]]);for(const x of[-6.5,6.5]){p.moveTo(x+4.4,-1);p.arc(x,-1,4.4,0,TAU,true);p.closePath()}p.moveTo(0,5);p.lineTo(-2.5,10);p.lineTo(2.5,10);p.closePath();return p}
+};
+/* glowing inlaid symbol */
+function glyphInlay(L,name,color,sc=1){const g=GLYPHS[name]();at(L,0,0,()=>{ink(L,g,5,INK,mat(130));fill(L,g,rgb(color.map(v=>v*.82+40)),mat(225,120,255))},0,sc)}
+
+/* ---- puzzle pieces ------------------------------------------------------------ */
+/* [golden] bronze-bound seal pillar. sprite size 128. color [0..255] */
+PROPS.sealPillar=(L,o)=>{const c=o.color||[200,160,90];
+ stone(L,circle(0,0,55),-55,-55,110,110,o.stone||[120,106,112],{top:150,ink:3.4});
+ for(let k=0;k<12;k++){const t=k/12*TAU;ink(L,line([Math.cos(t)*41,Math.sin(t)*41],[Math.cos(t)*54,Math.sin(t)*54]),2.2,INK,mat(70))}
+ for(let k=0;k<4;k++)at(L,0,0,()=>{const b=box(36,-8,21,16,3);fill(L,b,rgb(TONE.bronze,.85),mat(215,200));ink(L,b,2.4);ink(L,line([39,-5],[54,-5]),1.5,'#ffdc9a88')},k*TAU/4+TAU/8);
+ bronze(L,circle(0,0,40),7,225);
+ stone(L,circle(0,0,34),-34,-34,68,68,[70,60,76],{top:196,ink:2.4,hatch:4,shine:80});
+ ink(L,circle(0,0,30.5),2.6,rgb(c,.8),mat(170,40,190));
+ if(o.glyph)glyphInlay(L,o.glyph,c,1.02)};
+/* [golden] one leaf of a banded bronze door. Paint with layer(64,52), not centred */
+function doorLeaf(tone=TONE.bronze){const L=layer(64,52),b=box(1,4,62,44,3);fill(L,b,rgb(tone,.62),mat(160,150));
+ L.a.save();L.a.clip(b);for(let i=0;i<90;i++)ink(L,line([R()*64,R()*52],[R()*64,R()*52]),.4,R()<.5?'#0005':'#ffd99a33');L.a.restore();
+ const bar=(p,w,h)=>tone===TONE.bronze?bronze(L,p,w,h):iron(L,p,w,h);
+ for(const y of[10,26,42])bar(line([4,y],[60,y]),4,200);for(const x of[8,32,56]){bar(line([x,6],[x,46]),3,190);for(const y of[10,26,42]){fill(L,circle(x,y,3.6),tone===TONE.bronze?'#e0ad62':'#c4c9d6',mat(240,220));ink(L,circle(x,y,3.6),1.3)}}
+ ink(L,b,3.4);return L}
+/* double door that slides into the walls. k = 0 closed .. 1 open. w = opening width (120 default) */
+function slidingDoors(img,cx,y,k,o={}){const w=(o.w||120)/2,q=k*w,clip=o.clip||[cx-w,y-72,cx+w,y+128],s={glow:0,clip};draw(img,cx-w-2-q,y,w+4,52,s);draw(img,cx-2+q,y,w+4,52,s)}
+PROPS.leverBase=(L,o)=>{const b=slab(-20,-32,40,64,1.2,6);dropShadow(L,b,12);stone(L,b,-20,-32,40,64,o.color||[112,104,112],{top:165,ink:2.8});fill(L,box(-5,-24,10,48,5),'#0b080c',mat(60));bronze(L,box(-7,-26,14,52,7),3.5,215)};
+/* lever arm: pivot at 0,0, handle pointing up. Sprite 110 x 110; swing it with rot, or slide y */
+PROPS.leverArm=(L,o)=>{iron(L,line([0,0],[0,-34]),7,225);const k=o.color||[168,44,40];fill(L,circle(0,-38,10),rgb(k),mat(240,220,o.glow||30));ink(L,circle(0,-38,10),2.6);fill(L,circle(-3,-41,3),'#ffffffb0');fill(L,circle(0,0,7),rgb(TONE.bronze),mat(225,200));ink(L,circle(0,0,7),2.2)};
+/* valve or ship's wheel. Sprite 120; spin with rot */
+PROPS.valve=(L,o)=>{const t=o.tone||TONE.bronze,r=40;for(let i=0;i<6;i++){const a=i/6*TAU;metal(L,line([0,0],[Math.cos(a)*r,Math.sin(a)*r]),6,205,t);fill(L,circle(Math.cos(a)*(r+9),Math.sin(a)*(r+9),5.5),rgb(t,1.1),mat(235,210));ink(L,circle(Math.cos(a)*(r+9),Math.sin(a)*(r+9),5.5),2)}metal(L,circle(0,0,r),9,225,t);fill(L,circle(0,0,12),rgb(t,.9),mat(240,220));ink(L,circle(0,0,12),2.6);if(o.color){fill(L,circle(0,0,6),rgb(o.color),mat(245,200,220));ink(L,circle(0,0,6),1.6)}};
+/* cog. o: r, teeth, tone. Mesh two by matching r/teeth and turning them opposite ways */
+PROPS.gear=(L,o)=>{const r=o.r||44,n=o.teeth||12,t=o.tone||TONE.bronze,d=6,p=poly(Array.from({length:n*4},(_,i)=>{const a=(i+.5)/(n*4)*TAU,q=i%4<2?r+d:r-d;return[Math.cos(a)*q,Math.sin(a)*q]}));fill(L,p,rgb(t,.8),mat(205,190));clipTo(L,p,()=>{for(let i=0;i<60;i++)ink(L,line([rr(-r,r),rr(-r,r)],[rr(-r,r),rr(-r,r)]),.4,R()<.5?'#0005':'#ffe0a033')});ink(L,p,2.8);for(let i=0;i<5;i++){const a=i/5*TAU,x=Math.cos(a)*r*.52,y=Math.sin(a)*r*.52;fill(L,circle(x,y,r*.19),'#0b080c',mat(60));ink(L,circle(x,y,r*.19),2)}metal(L,circle(0,0,r*.8),3,225,t);fill(L,circle(0,0,r*.2),rgb(t,1.1),mat(240,220));ink(L,circle(0,0,r*.2),2.4)};
+PROPS.pressurePlate=(L,o)=>{const s=o.size||56,h=s/2;fill(L,box(-h-3,-h-3,s+6,s+6,4),'#0b080c',mat(60));const q=[-h,-h,s,s];stone(L,slab(...q,.8,5),...q,o.color||[128,116,118],{top:158,ink:2.4});engrave(L,box(-h+7,-h+7,s-14,s-14,3),2);if(o.glyph)glyphInlay(L,o.glyph,o.glyphColor||[120,200,220],s/72)};
+/* upright faceted crystal in a bronze mount. Sprite 110 x 130. color [0..255] */
+PROPS.crystal=(L,o)=>{const c=o.color||[90,170,255];if(o.mount!==false){stone(L,circle(0,12,36),-36,-24,72,72,[96,86,98],{top:150,ink:3});bronze(L,circle(0,12,27),6,215);for(let i=0;i<8;i++){const a=i/8*TAU;fill(L,circle(Math.cos(a)*33,12+Math.sin(a)*33,2.8),'#e0ad62',mat(230,220))}}
+ const T=[0,-50],B=[0,26],P=[[-17,2],[-9,-14],[9,-14],[17,2],[8,17],[-8,17]];const f=(pts,k,h)=>{const p=poly(pts);fill(L,p,rgb(c.map(v=>v*k+(k>1?60*(k-1):0))),mat(h,230,150+k*70));ink(L,p,1.3,'#ffffff55')};
+ f([T,P[0],P[1]],.62,170);f([T,P[1],P[2]],1.25,235);f([T,P[2],P[3]],.85,205);f([P[0],P[1],B,P[5]],.5,180);f([P[1],P[2],P[4],B],.95,215);f([P[2],P[3],P[4]],.7,195);f([P[0],P[5],B],.42,160);
+ ink(L,poly([T,P[3],P[4],B,P[5],P[0]]),2.6);ink(L,line([-3,-36],[-6,-12]),2.4,'#ffffffb0')};
+/* tilting mirror on a round pedestal; the glass lies along the horizontal axis. Sprite 120 */
+PROPS.mirror=(L,o)=>{stone(L,circle(0,0,38),-38,-38,76,76,o.stone||[104,112,118],{top:150,ink:3});bronze(L,circle(0,0,32),4.5,205);for(let i=0;i<8;i++){const a=i/8*TAU;ink(L,line([Math.cos(a)*24,Math.sin(a)*24],[Math.cos(a)*29,Math.sin(a)*29]),2,'#140e16',mat(100))}
+ const b=box(-46,-9,92,18,7);fill(L,b,rgb(TONE.bronze,.8),mat(225,200));ink(L,b,3);const g=box(-40,-5,80,10,3);const s=L.a.createLinearGradient(-40,0,40,0);s.addColorStop(0,'#7fb4cc');s.addColorStop(.35,'#f2fdff');s.addColorStop(.55,'#a8d4e4');s.addColorStop(.8,'#eafaff');s.addColorStop(1,'#6ea2bc');L.a.fillStyle=s;L.a.fill(g);fill(L,g,null,mat(240,255,60));ink(L,g,1.8);for(const x of[-43,43]){fill(L,circle(x,0,6),'#e0ad62',mat(245,220));ink(L,circle(x,0,6),1.8)}};
+/* iron bowl of coals. Add flame(x,y,p,t,dt,1.6) and a light */
+PROPS.brazier=(L,o)=>{for(let i=0;i<3;i++){const a=i/3*TAU+.5;iron(L,line([Math.cos(a)*18,Math.sin(a)*18],[Math.cos(a)*34,Math.sin(a)*34]),6,170)}dropShadow(L,circle(0,0,26),14);fill(L,circle(0,0,26),'#1a1418',mat(170,120));iron(L,circle(0,0,24),6,225);clipTo(L,circle(0,0,20),()=>{for(let i=0;i<26;i++){const x=rr(-18,18),y=rr(-18,18),r=rr(3,6),p=smooth(ngon(6,r,R()).map(v=>[v[0]+x,v[1]+y])),h=R()<.6;fill(L,p,h?rgb(o.coal||[255,120,40]):'#2a1c1c',mat(150,0,h?230:20));ink(L,p,1.2)}})};
+/* arch ring for a portal. Put effect('portal',x-r,y-r,2r,2r) inside it */
+PROPS.portalRing=(L,o)=>{const r=o.r||78;ringTiles(L,0,0,r,r+26,14,{tone:o.tone||[[104,94,112],[92,84,104]],top:205});bronze(L,circle(0,0,r),5,225);const c=o.color||[170,110,255];for(let i=0;i<7;i++){const a=i/7*TAU-TAU/4;at(L,Math.cos(a)*(r+13),Math.sin(a)*(r+13),()=>{const p=poly([[0,-9],[7,0],[0,9],[-7,0]]);ink(L,p,4);fill(L,p,rgb(c),mat(235,200,230))},a)}};
+/* run of pipe through points, with flanges */
+function pipe(L,pts,o={}){const t=o.tone||TONE.bronze,w=o.w||12,p=line(...pts);dropShadow(L,(()=>{const q=new Path2D();for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]],x=Math.min(a[0],b[0])-w/2,y=Math.min(a[1],b[1])-w/2;q.rect(x,y,Math.abs(a[0]-b[0])+w,Math.abs(a[1]-b[1])+w)}return q})(),8);metal(L,p,w,205,t);for(const[x,y]of pts){fill(L,circle(x,y,w*.82),rgb(t,.9),mat(225,200));ink(L,circle(x,y,w*.82),2.2);ink(L,circle(x,y,w*.45),1.4)}}
+
+/* ============================================================================
+   PROPS  (library/props.js): furniture and set dressing, painted around 0,0.
+     place(L, 'barrel', x, y, {rot, scale, ...options})
+   Add your own with PROPS.name = (L,o) => {...}. See gallery.png for how each looks.
+   [golden] = same strokes as the Shadow Temple v1.0 reference.
+   ========================================================================== */
+
+/* [golden] carved stone tablet with unreadable runes */
+PROPS.plaque=(L,o)=>{const w=o.w||232,h=o.h||50,t=box(-w/2,-h/2,w,h,5);dropShadow(L,t);stone(L,t,-w/2,-h/2,w,h,o.color||[120,108,132],{top:176,shine:50,hatch:8});bronze(L,box(-w/2+5,-h/2+5,w-10,h-10,3),3,200);
+ for(let r=0;r<(o.rows||2);r++)for(let x=-w/2+20;x<w/2-20;x+=rr(9,15)){const y=-h/2+16+r*15;ink(L,line([x,y-4],[x+rr(-3,3),y+4]),2,'#1a1120',mat(110));if(R()<.6)ink(L,line([x-3,y+rr(-4,4)],[x+5,y+rr(-4,4)]),1.6,'#1a1120',mat(110))}};
+/* [golden] stone coffin, 1 x 2 squares */
+PROPS.sarcophagus=L=>{const b=box(-33,-62,66,124,6);dropShadow(L,b,20);stone(L,b,-33,-62,66,124,[128,114,112],{top:178,ink:3});ink(L,box(-26,-55,52,110,5),2,'#1a1218',mat(120));
+ const lid=smooth([[-19,-36],[0,-50],[19,-36],[23,-10],[15,46],[0,53],[-15,46],[-23,-10]]);stone(L,lid,-27,-52,54,108,[150,134,122],{top:212,hatch:5});
+ const f=smooth([[-8,-40],[0,-45],[8,-40],[9,-29],[0,-21],[-9,-29]]);stone(L,f,-11,-46,22,26,[172,152,130],{top:235,hatch:1});
+ ink(L,line([-15,-6],[13,8]),3,'#1d141c',mat(150));ink(L,line([15,-6],[-13,8]),3,'#1d141c',mat(150));ink(L,line([0,10],[0,44]),2,'#1d141c',mat(150));
+ crack(L,-21+rr(0,30),rr(-2,38),34)};
+/* [golden at default size] fringed rug */
+PROPS.rug=(L,o)=>{const w=o.w||74,h=o.h||76,g=o.trim||'#c8954e',p=slab(-w/2,-h/2,w,h,2.5,3);dropShadow(L,p,8);cloth(L,p,-w/2,-h/2,w,h,o.color||[112,40,72],Math.round(190*w*h/5624));
+ ink(L,box(-w/2+7,-h/2+7,w-14,h-14,2),2.4,g);ink(L,smooth([[0,-h*.316],[w*.284,0],[0,h*.316],[-w*.284,0]]),2,g);fill(L,circle(0,0,6),g);ink(L,p,2.4);
+ for(let x=-w/2+4;x<w/2;x+=6){ink(L,line([x,-h/2],[x+rr(-1,1),-h/2-7]),1.4,'#b08a5a');ink(L,line([x,h/2],[x+rr(-1,1),h/2+7]),1.4,'#b08a5a')}};
+/* [golden] clay urn from above */
+PROPS.urn=(L,o)=>{const r=o.r||20,c=o.color||[150,84,52];dropShadow(L,circle(0,0,r));stone(L,circle(0,0,r),-r,-r,r*2,r*2,c,{top:190,ink:2.6,hatch:2,shine:90});fill(L,circle(0,0,r*.58),'#120b10',mat(60));ink(L,circle(0,0,r*.62),3.4,rgb(c,1.25),mat(215,110));ink(L,circle(0,0,r*.8),1.2,'#1a1014')};
+/* [golden] scatter of broken stone */
+PROPS.rubble=(L,o)=>{for(let i=0;i<(o.n||7);i++){const r=rr(4,12),x=rr(-30,30),y=rr(-20,20),p=smooth(Array.from({length:6},(_,k)=>{const t=k/6*TAU;return[x+Math.cos(t)*r*rr(.8,1.3),y+Math.sin(t)*r*rr(.7,1.1)]}));dropShadow(L,p,6);stone(L,p,x-r,y-r,r*2,r*2,pick(o.tone||TONE.floor),{top:165,hatch:0})}};
+/* [golden] cluster of candles. Add candleGlow(x,y,t) in fx */
+PROPS.candles=L=>{for(const[x,y,r]of[[0,0,7],[13,5,5.5],[-11,8,5],[4,14,4.5]]){dropShadow(L,circle(x,y,r),7);fill(L,smooth([[x-r*1.5,y],[x,y-r*1.2],[x+r*1.6,y],[x,y+r*1.5]]),'#b9a27c',mat(150));fill(L,circle(x,y,r),'#f0dcae',mat(185,40,120));ink(L,circle(x,y,r),1.8);fill(L,circle(x,y,1.8),'#fff3c0',mat(190,0,255))}};
+/* [golden] wall torch bracket. Add flame() in fx and a light */
+PROPS.torch=L=>{dropShadow(L,circle(0,0,15),12);fill(L,circle(0,0,15),rgb(TONE.bronze,.55),mat(200,160));ink(L,circle(0,0,15),2.6);bronze(L,circle(0,0,12),3.4,220);fill(L,circle(0,0,8),'#ff9a3a',mat(120,0,255))};
+/* [golden] corner cobweb; rot turns it to face the corner */
+PROPS.cobweb=L=>{for(let i=0;i<5;i++){const t=i*TAU/16;ink(L,line([0,0],[Math.cos(t)*38,Math.sin(t)*38]),.8,'#e8e0f04a')}for(const r of[14,24,34])ink(L,line(...Array.from({length:5},(_,i)=>{const t=i*TAU/16;return[Math.cos(t)*r,Math.sin(t)*r]})),.7,'#e8e0f040')};
+
+/* ---- furniture and storage ------------------------------------------------- */
+PROPS.barrel=(L,o)=>{const r=o.r||24,c=o.color||pick(TONE.wood);dropShadow(L,circle(0,0,r));fill(L,circle(0,0,r),rgb(c,.6),mat(185,40));clipTo(L,circle(0,0,r-3),()=>{const n=6;for(let i=0;i<n;i++){const w=r*2/n,q=[-r+i*w,-r,w-1,r*2];wood(L,box(...q),...q,c,{top:178,ink:1.6})}});iron(L,circle(0,0,r-2),4.5,215);ink(L,circle(0,0,r+.5),2.4);fill(L,circle(r*.35,-r*.1,3),'#140c08',mat(80))};
+/* barrel lying on its side, long axis horizontal */
+PROPS.barrelSide=(L,o)=>{const c=o.color||pick(TONE.wood),p=smooth([[-36,-18],[0,-27],[36,-18],[39,0],[36,18],[0,27],[-36,18],[-39,0]]);dropShadow(L,p);fill(L,p,rgb(c,.6),mat(150));clipTo(L,p,()=>{for(let i=0;i<7;i++){const h=54/7,q=[-40,-27+i*h,80,h-.6];wood(L,box(...q),...q,c,{top:205-Math.abs(i-3)*24,ink:1.5})}});for(const x of[-25,-9,9,25]){const h=Math.abs(x)>20?20.5:24.5;iron(L,line([x,-h],[x+2,0],[x,h]),4,215)}ink(L,p,2.8)};
+PROPS.crate=(L,o)=>{const s=o.size||50,h=s/2,c=o.color||pick(TONE.wood),b=box(-h,-h,s,s,2);dropShadow(L,b);fill(L,b,'#1a0f0a',mat(150));for(let i=0;i<4;i++){const w=(s-12)/4,q=[-h+6+i*w,-h+6,w-1,s-12];wood(L,box(...q),...q,c,{top:176,ink:1.6})}for(const q of[[-h,-h,s,8],[-h,h-8,s,8],[-h,-h,8,s],[h-8,-h,8,s]])wood(L,slab(...q,.6,2),...q,c.map(v=>v*1.12),{top:205,ink:1.9});at(L,0,0,()=>{const l=s*1.2,q=[-l/2,-4,l,8];clipTo(L,box(...q),()=>wood(L,box(...q),...q,c.map(v=>v*1.1),{top:200,ink:1.9}))},TAU/8);for(const x of[-1,1])for(const y of[-1,1])fill(L,circle(x*(h-4),y*(h-4),2),'#c9ccd6',mat(230,220))};
+PROPS.chest=(L,o)=>{const c=o.color||[128,72,40],b=box(-32,-21,64,42,5);dropShadow(L,b);for(let i=0;i<4;i++){const q=[-32,-21+i*10.5,64,10];wood(L,box(...q,2),...q,c,{top:200-Math.abs(i-1.5)*20,ink:1.8})}for(const x of[-25,0,25])bronze(L,line([x,-20],[x,20]),5,225);ink(L,b,3);const k=box(-7,12,14,13,2);fill(L,k,rgb(TONE.gold),mat(240,230));ink(L,k,2);fill(L,circle(0,18,2.2),'#140c08',mat(120))};
+/* round table; set n for plates and mugs */
+PROPS.roundTable=(L,o)=>{const r=o.r||52,c=o.color||pick(TONE.wood);dropShadow(L,circle(0,0,r),20);clipTo(L,circle(0,0,r),()=>{const n=7;for(let i=0;i<n;i++){const w=r*2/n,q=[-r,-r+i*w,r*2,w-.8];wood(L,box(...q),...q,c,{top:188,ink:1.6})}});wood(L,(()=>{const p=circle(0,0,r);p.arc(0,0,r-7,0,TAU,true);return p})(),-r,-r,r*2,r*2,c.map(v=>v*.82),{top:198,knots:0,ink:1.8});ink(L,circle(0,0,r),3);tableware(L,()=>{const t=R()*TAU,q=r*rr(.3,.68);return[Math.cos(t)*q,Math.sin(t)*q]},o.n??4)};
+PROPS.longTable=(L,o)=>{const w=o.w||180,h=o.h||60,c=o.color||pick(TONE.wood),b=box(-w/2,-h/2,w,h,4);dropShadow(L,b,20);for(let i=0;i<4;i++){const t=h/4,q=[-w/2,-h/2+i*t,w,t-.8];wood(L,slab(...q,.6,2),...q,c,{top:188,ink:1.8})}for(const s of[-1,1]){const q=[s*(w/2-9)-5,-h/2,10,h];wood(L,box(...q),...q,c.map(v=>v*.8),{top:198,ink:1.8})}ink(L,b,3);if(o.cloth){const q=[-w*.36,-h/2-5,w*.72,h+10];cloth(L,slab(...q,1.5,3),...q,o.cloth,260);ink(L,box(...q,3),2.2);ink(L,box(q[0]+6,q[1]+6,q[2]-12,q[3]-12,2),1.8,'#e0b96a')}tableware(L,()=>[rr(-w*.42,w*.42),rr(-h*.3,h*.3)],o.n??5)};
+function tableware(L,pos,n){for(let i=0;i<n;i++){const[x,y]=pos(),t=R();if(t<.45){fill(L,circle(x,y,8.5),'#d6cdb8',mat(210,90));ink(L,circle(x,y,8.5),1.6);ink(L,circle(x,y,5.6),1,'#6a5f50');fill(L,circle(x+1,y,3.6),pick(['#8a4a24','#6d7c34','#a8382c']),mat(220))}else if(t<.8){fill(L,circle(x,y,5),rgb(TONE.bronze,.9),mat(230,200));fill(L,circle(x,y,3.4),'#3a1c10',mat(190,160));ink(L,circle(x,y,5),1.5)}else{fill(L,circle(x,y,5.5),'#f0dcae',mat(225,40,110));ink(L,circle(x,y,5.5),1.5);fill(L,circle(x,y,1.8),'#fff3c0',mat(230,0,255))}}}
+PROPS.stool=(L,o)=>{const c=o.color||pick(TONE.wood);dropShadow(L,circle(0,0,14),8);wood(L,circle(0,0,14),-14,-14,28,28,c,{top:180,knots:0});ink(L,circle(0,0,9.5),1.2,'#1c0f0a88')};
+/* chair facing down (its back is at the top) */
+PROPS.chair=(L,o)=>{const c=o.color||pick(TONE.wood),b=box(-15,-13,30,29,3);dropShadow(L,b,9);for(let i=0;i<3;i++){const q=[-15+i*10,-13,9.6,29];wood(L,box(...q,1),...q,c,{top:168,ink:1.5,knots:0})}const q=[-17,-19,34,9];wood(L,slab(...q,.6,3),...q,c.map(v=>v*1.1),{top:215,ink:2.2,knots:0});ink(L,b,2)};
+/* shelf seen from above, books facing down */
+PROPS.bookshelf=(L,o)=>{const w=o.w||150,c=o.color||pick(TONE.darkwood),b=box(-w/2,-17,w,34,2);dropShadow(L,b);fill(L,b,'#120a08',mat(120));let x=-w/2+6;while(x<w/2-10){const t=rr(5,11),h=rr(17,24);if(R()<.08){x+=t;continue}const k=pick([[136,42,38],[46,74,104],[62,92,56],[150,112,52],[92,56,108],[122,74,44]]),q=box(x,13-h,t-1,h,1);fill(L,q,rgb(k,rr(.8,1.1)),mat(185,40));ink(L,q,1.3);ink(L,line([x+1.5,13-h*.72],[x+t-2.5,13-h*.72]),1.3,'#e6c47a');x+=t}for(const q of[[-w/2,-17,w,7],[-w/2,-17,6,34],[w/2-6,-17,6,34]])wood(L,box(...q),...q,c.map(v=>v*1.2),{top:215,ink:2});ink(L,b,2.6)};
+/* bed, head at the top, 1 x 2 squares */
+PROPS.bed=(L,o)=>{const b=box(-33,-58,66,116,4);dropShadow(L,b,18);wood(L,b,-33,-58,66,116,pick(TONE.wood),{top:170,ink:3});fill(L,box(-28,-50,56,102,5),'#d8ceb8',mat(185));ink(L,box(-28,-50,56,102,5),1.8);const p=smooth([[-21,-46],[0,-48],[21,-46],[23,-34],[20,-25],[0,-23],[-20,-25],[-23,-34]]);fill(L,p,'#efe7d4',mat(220));ink(L,p,1.8);const q=slab(-30,-14,60,68,2,5);cloth(L,q,-30,-14,60,68,o.color||[122,44,48],240);for(let i=0;i<5;i++)ink(L,line([rr(-26,20),rr(-6,44)],[rr(-20,26),rr(-2,50)]),1.6,'#0000004d',mat(120));ink(L,q,2.2);const f=slab(-30,-18,60,13,1.5,4);fill(L,f,'#e8dcc2',mat(205));ink(L,f,1.8);wood(L,box(-35,-62,70,9,3),-35,-62,70,9,pick(TONE.wood),{top:225,ink:2.4})};
+PROPS.sack=(L,o)=>{const p=smooth([[-17,-12],[0,-20],[17,-13],[20,5],[12,18],[-10,19],[-20,6]]);dropShadow(L,p,10);cloth(L,p,-22,-22,44,44,o.color||[158,128,84],130);const g=L.m.createRadialGradient(0,0,2,0,0,22);g.addColorStop(0,mat(205));g.addColorStop(1,mat(120));L.m.fillStyle=g;L.m.fill(p);ink(L,p,2.4);for(let i=0;i<6;i++){const t=i/6*TAU;ink(L,line([Math.cos(t)*5,Math.sin(t)*5],[Math.cos(t)*12,Math.sin(t)*12]),1.3,'#2a1a0c99')}ink(L,circle(0,0,4),2.6,'#5d3f20')};
+PROPS.bones=(L,o)=>{const bone=(x,y,r,l)=>at(L,x,y,()=>{const p=smooth([[-l,-2],[-l-4,-5],[-l-5,0],[-l-4,5],[-l,2],[l,2],[l+4,5],[l+5,0],[l+4,-5],[l,-2]]);fill(L,p,'#d8cba8',mat(185,40));ink(L,p,1.6)},r);for(let i=0;i<(o.n||5);i++)bone(rr(-22,22),rr(-14,16),R()*TAU,rr(6,13));if(o.skull!==false){const p=smooth([[-9,-6],[0,-12],[9,-6],[9,3],[5,8],[4,12],[-4,12],[-5,8],[-9,3]]);dropShadow(L,p,5);fill(L,p,'#e6dab8',mat(220,50));ink(L,p,1.9);for(const x of[-4,4]){fill(L,circle(x,0,2.6),'#140c10',mat(100))}fill(L,poly([[0,4],[-1.5,7],[1.5,7]]),'#140c10')}};
+PROPS.papers=(L,o)=>{for(let i=0;i<(o.n||4);i++)at(L,rr(-22,22),rr(-16,16),()=>{const p=slab(-9,-12,18,24,.8,1);dropShadow(L,p,3);fill(L,p,pick(['#e3d3a6','#d8c594','#ebdfba']),mat(150));ink(L,p,1.4);for(let y=-8;y<9;y+=3.4)ink(L,line([-6,y],[rr(0,6),y]),.9,'#4a351f99')},R()*TAU)};
+/* bush or fern clump */
+PROPS.bush=(L,o)=>{const r=o.r||34,c=o.color||[58,96,62];dropShadow(L,circle(0,0,r*.9),14);for(let k=3;k>0;k--){const n=6+k*4;for(let i=0;i<n;i++){const t=i/n*TAU+k*.7+rr(-.12,.12),d=r*k/3.4,x=Math.cos(t)*d,y=Math.sin(t)*d,q=r*rr(.22,.32);at(L,x,y,()=>{const p=smooth([[-q*.9,-q*.5],[0,-q*.8],[q*1.3,0],[0,q*.8],[-q*.9,q*.5]]);fill(L,p,rgb(c,rr(.7,1.1)*(1.35-k*.16)),mat(205-k*28,20));ink(L,p,1.6);ink(L,line([-q*.5,0],[q*.9,0]),.9,'#0a120c88')},t)}}};
+PROPS.mushrooms=(L,o)=>{for(let i=0;i<(o.n||5);i++){const x=rr(-20,20),y=rr(-14,14),r=rr(5,12),c=o.color||[70,190,180];dropShadow(L,circle(x,y,r),6);fill(L,circle(x,y,r),rgb(c),mat(200,60,o.glow??170));ink(L,circle(x,y,r),1.9);for(let k=0;k<5;k++){const t=k/5*TAU;fill(L,circle(x+Math.cos(t)*r*.55,y+Math.sin(t)*r*.55,r*.14),'#f2fff0',mat(210,0,220))}}};
+/* stone statue or gargoyle head, looking down. Its eyes glow through the sprite glow option when used as a sprite */
+PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8);dropShadow(L,b,16);stone(L,b,-30,-28,60,56,c.map(v=>v*.8),{top:160,ink:3});for(const s of[-1,1]){const p=smooth([[s*9,-14],[s*20,-27],[s*31,-24],[s*25,-12],[s*15,-2]]);stone(L,p,s>0?8:-32,-28,24,26,c.map(v=>v*1.05),{top:225,hatch:1,ink:2.4})}const h=smooth([[-15,-15],[0,-20],[15,-15],[19,0],[12,14],[6,25],[-6,25],[-12,14],[-19,0]]);stone(L,h,-20,-20,40,46,c,{top:215,hatch:3,ink:2.6});const e=o.eyes||'#7fe8ff';for(const s of[-1,1]){const p=poly([[s*3.5,3],[s*13,-4],[s*12,3],[s*6,6]]);ink(L,p,4,INK,mat(120));fill(L,p,e,mat(170,60,255))}ink(L,line([-5,-8],[0,-3],[5,-8]),2,'#140e16',mat(150));fill(L,smooth([[-7,13],[0,11],[7,13],[4,20],[-4,20]]),'#0d090e',mat(80))};
+
+/* ============================================================================
+   LIGHT  (engine/light.js): WebGL material-aware lighting.
+   Lighting maths is verbatim from the golden reference. Added: sprite rotation,
+   sprite alpha, a configurable ambient colour, and a registry of shader effects.
+   ========================================================================== */
+const NL=32;                                    // lights per frame (shader cost grows with this)
+const gl=$('gl').getContext('webgl',{alpha:false,antialias:true});
+const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
+const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform float glow,amb,alpha;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
+float h(vec2 o){return texture2D(M,uv+o*px).r;}
+void main(){if(w.x<clip.x||w.x>clip.z||w.y<clip.y||w.y>clip.w)discard;
+vec4 a=texture2D(A,uv);if(a.a<.004)discard;vec3 m=texture2D(M,uv).rgb;
+vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+vec2(h(vec2(5,0))-h(vec2(-5,0)),h(vec2(0,5))-h(vec2(0,-5)))*1.4;
+g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
+vec3 n=normalize(vec3(-g,1.));vec3 L=ambc*amb*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
+for(int i=0;i<${NL};i++){if(LR[i]<1.)continue;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);float f=max(0.,1.-l/LR[i]);f*=f;d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*m.g;}
+vec3 c=a.rgb*L+sp*.55*a.a+a.rgb*m.b*glow;c=c/(1.+max(max(c.r,c.g),c.b)*.22)*1.16;
+float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,0.),a.a)*alpha;}`;
+
+/* Shader effects. Each body sets `c` (light) and `a` (cover; 0 = purely additive).
+   Available: uv 0..1 in the quad, w world position, size quad size, t seconds,
+   c1 c2 c3 colours, k free parameter, and noise: ns() value, fb() fractal.
+   Add new ones from a dungeon with EFFECTS.name = `...glsl...`. */
+const EFFECTS={
+ veil:`float x=abs(uv.x-.5)*2.;vec2 q=vec2(x*1.6,uv.y*9.);float f=fb(q+vec2(t*.12,-t*.35)+fb(q*1.7+t*.2)*1.6);float v=pow(1.-abs(f*2.-1.),5.);float e=smoothstep(1.,.55,x)*smoothstep(0.,.03,uv.y)*smoothstep(1.,.97,uv.y);float core=pow(max(0.,1.-x),3.);c=(c1*(.5+f)+c2*v*1.25+c3*core*(.35+.35*f))*e;a=e*.92;`,
+ mist:`float f=fb(w/260.+vec2(t*.03,t*.018))*fb(w/120.-vec2(t*.04,0.));f=smoothstep(.16,.55,f);vec2 d=uv*2.-1.;float e=smoothstep(1.,.72,abs(d.x))*smoothstep(1.,.8,abs(d.y));c=c1*f*e*.5;a=f*e*.2;`,
+ water:`vec2 q=w/90.;vec2 o=vec2(fb(q+t*.11),fb(q+7.3-t*.09));float f=fb(q*1.3+o*1.9);float v=pow(1.-abs(fb(q*2.2+o*2.4+t*.06)*2.-1.),9.);float v2=pow(1.-abs(fb(q*1.1-o*1.7-t*.05)*2.-1.),12.);c=c1*(.45+f*.8)+c2*v*.55+c3*v2*.5;a=k;`,
+ lava:`vec2 q=w/110.;vec2 o=vec2(fb(q+t*.05),fb(q+5.-t*.04));float f=fb(q*1.6+o*2.2);float v=smoothstep(.62,.36,f);float s=.85+.15*sin(t*1.7+f*20.);c=mix(c1,c2*s,v)+c3*pow(v,5.)*s;a=1.;`,
+ portal:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float f=fb(vec2(sin(g),cos(g))*1.6+r*4.-t*.7);float v=pow(1.-abs(sin(g*3.+r*9.-t*2.2+f*5.)),4.);float e=smoothstep(1.,.86,r);c=(c1*(.4+f)+c2*v*(1.-r*.5)+c3*pow(max(0.,1.-r),2.5)*1.5)*e;a=e*.95;`,
+ shield:`vec2 d=uv*2.-1.;float r=length(d);vec2 q=uv*size/22.;q.x+=mod(floor(q.y),2.)*.5;vec2 u=fract(q)-.5;float hx=smoothstep(.36,.5,max(abs(u.x),abs(u.y)));float e=smoothstep(1.,.97,r);float rim=smoothstep(.72,1.,r)*e;c=(c2*rim*(.8+.2*sin(t*3.))+c1*hx*(.35+.4*fb(uv*6.+t*.4)))*e;a=.1*e;`,
+ rays:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float v=.5+.5*sin(g*9.+t*.5)*sin(g*5.-t*.33);c=c1*pow(max(0.,1.-r),1.6)*(.35+v);a=0.;`,
+ caustics:`vec2 q=w/70.;float v=pow(1.-abs(fb(q+vec2(fb(q+t*.2),fb(q-t*.17))*1.8)*2.-1.),10.);vec2 d=uv*2.-1.;c=c1*v*smoothstep(1.,.5,length(d));a=0.;`
+};
+const fxShader=b=>`precision highp float;varying vec2 uv,w;uniform sampler2D A;uniform float t,amt,k;uniform vec2 size;uniform vec3 c1,c2,c3;
+float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+17.;a*=.5;}return s;}
+void main(){vec3 c=vec3(0.);float a=0.;${b}float mk=texture2D(A,uv).a;gl_FragColor=vec4(c*amt*mk,a*min(amt,1.)*mk);}`;
+
+function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
+/* upload a painted layer, then free its canvases */
+const sprite=L=>{const s={a:tex(L.a.canvas),m:tex(L.m.canvas),w:L.a.canvas.width,h:L.a.canvas.height};L.a.canvas.width=L.m.canvas.width=0;return s};
+const freeSprite=s=>{gl.deleteTexture(s.a);gl.deleteTexture(s.m)};
+let P1,PX={},WHITE;
+function setupGL(){
+ P1=prog(FS);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
+}
+const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
+/* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
+function draw(s,x,y,w,h,o={}){
+ if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
+ gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
+function put(s,x,y,o={}){
+ if(typeof s==='string')s=IMG[s];const k=(o.scale??1)/Q,w=s.w*k,h=s.h*k;
+ if(o.shadow){const m=o.shadow===true?1:o.shadow,a=w*1.3*m,b=h*1.3*m;draw(IMG._shadow,x-a/2+3,y-b/2+w*.07,a,b,{glow:0,alpha:o.alpha??1,rot:o.rot})}
+ draw(s,x-w/2,y-h/2,w,h,o);
+}
+/* shader effect. o: amt, c1 c2 c3 ([r,g,b] 0..1), k, rot, mask (IMG name or sprite whose alpha shapes it) */
+function effect(name,x,y,w,h,o={}){
+ const e=PX[name]||(PX[name]=prog(fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
+ gl.useProgram(e.p);bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
+ gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
+let LPa=[],LCa=[],LRa=[],overBudget=false;
+function light(x,y,z,r,c,k=1){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r)}
+function beginLit(amb,ambc){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}gl.useProgram(P1.p);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[]}
+
+/* ============================================================================
+   FX  (engine/fx.js): additive overlay. Flames, embers, sparks, beams, glows.
+   Call these from room.fx(t,dt). Colours here are '#rrggbb' strings.
+   ========================================================================== */
+const fx=$('fx').getContext('2d');let parts=[];
+const flick=(t,p)=>.86+.08*Math.sin(t*9+p)+.06*Math.sin(t*23+p*2.1)+.05*Math.sin(t*4.1+p*3);
+const soft={};function blob(x,y,r,c,al=1){if(r<=0)return;let s=soft[c];if(!s){s=soft[c]=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,c);q.addColorStop(.35,c+'77');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(0,0,64,64)}fx.globalAlpha=Math.max(0,Math.min(1,al));fx.drawImage(s,x-r,y-r,r*2,r*2)}
+const spark=p=>{if(parts.length<1400)parts.push({vx:0,vy:0,l:1,d:1,r:2,...p})};
+/* ring of sparks; a big n reads as an explosion */
+function burst(x,y,c,n=14,o={}){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=40+Math.random()*(o.speed||(n>30?330:120)),q=o.from??30;spark({x:x+Math.cos(a)*q,y:y+Math.sin(a)*q,vx:Math.cos(a)*v,vy:Math.sin(a)*v,d:.7+Math.random()*.9,r:2+Math.random()*4,c})}}
+/* crackling energy between two points */
+function beam(x1,y1,x2,y2,c,t,al=1,o={}){const n=26,dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,j0=o.jitter??1,k0=o.width??1;for(const[w,a,j]of[[22,.16,0],[9,.4,3],[3,1,6]]){fx.globalAlpha=a*al;fx.strokeStyle=w<4?(o.core||'#fff'):c;fx.lineWidth=w*k0;fx.beginPath();for(let i=0;i<=n;i++){const k=i/n,q=Math.sin(k*Math.PI)*j*j0*(Math.sin(k*31+t*13)+Math.sin(k*17-t*19));fx.lineTo(x1+dx*k-dy/l*q,y1+dy*k+dx/l*q)}fx.stroke()}}
+/* forked lightning; a new random path every frame it is drawn */
+function lightning(x1,y1,x2,y2,c,al=1,spread=46){const go=(a,b,A,B,s)=>{if(s<5)return[[A,B]];const m=(a+A)/2+(Math.random()-.5)*s,n=(b+B)/2+(Math.random()-.5)*s;return[...go(a,b,m,n,s/2),...go(m,n,A,B,s/2)]},pts=[[x1,y1],...go(x1,y1,x2,y2,spread)];for(const[w,a,k]of[[20,.14,c],[7,.45,c],[2.4,1,'#ffffff']]){fx.globalAlpha=a*al;fx.strokeStyle=k;fx.lineWidth=w;fx.beginPath();pts.forEach((p,i)=>i?fx.lineTo(...p):fx.moveTo(...p));fx.stroke()}}
+/* torch or brazier flame with embers. p = phase, size 1 = wall torch. cols: outer, middle, core, halo */
+function flame(x,y,p,t,dt,size=1,cols=['#ff6a12','#ffb347','#fff0b8','#ff7a1e']){const f=flick(t,p)*torch*size;blob(x,y,95*f,cols[3],.34*torch);for(let i=0;i<4;i++){const q=t*(5+i)+p+i*2;blob(x+Math.sin(q)*3.2*size,y+(Math.cos(q*1.3)*3-i*3.4)*size,(19-i*3.6)*f,i<2?cols[0]:i<3?cols[1]:cols[2],.85*torch)}if(Math.random()<dt*1.6*torch)spark({x:x+(Math.random()*10-5)*size,y,vx:Math.random()*26-13,vy:-18-Math.random()*26,d:1.6+Math.random()*1.6,r:1.3+Math.random()*1.5,c:cols[1]})}
+const candleGlow=(x,y,t)=>blob(x,y+4,34*flick(t,x),'#ffb04a',.4*torch);
+/* drifting motes over an area: dust, snow, spores, ash. rate is per second */
+function motes(x,y,w,h,dt,o={}){if(Math.random()<dt*(o.rate||6))spark({x:x+Math.random()*w,y:y+Math.random()*h,vx:(o.vx||0)+(Math.random()-.5)*(o.spread||14),vy:(o.vy||0)+(Math.random()-.5)*(o.spread||14),d:o.life||4,r:(o.r||1.4)*(.6+Math.random()),c:o.c||'#ffe0b0'})}
+/* expanding ring: ripples and shockwaves */
+const rings=[];const ripple=(x,y,c,o={})=>rings.push({x,y,c,r:o.from||8,v:o.speed||140,l:1,d:o.life||1.1,w:o.width||4});
+function drawParts(dt){
+ for(const p of parts){p.l-=dt/p.d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*1.4;p.vy*=1-dt*.8;blob(p.x,p.y,p.r*3,p.c,p.l)}parts=parts.filter(p=>p.l>0);
+ for(let i=rings.length;i--;){const q=rings[i];q.l-=dt/q.d;q.r+=q.v*dt;if(q.l<=0){rings.splice(i,1);continue}for(const[w,a]of[[3,.2],[1,.8]]){fx.globalAlpha=q.l*a;fx.strokeStyle=q.c;fx.lineWidth=q.w*w;fx.beginPath();fx.arc(q.x,q.y,q.r,0,TAU);fx.stroke()}}
+}
+
+/* ============================================================================
+   CORE  (engine/core.js): state, dice, persistence, input, DM window, loop.
+   A dungeon calls Dungeon({...}) once. See references/engine-api.md.
+   ========================================================================== */
+let CFG,room,S,ALL,IMG={},now=0,torch=1,gridOn=true,hoverId=null,dragging=null,started=false,ready=false;
+const anim={};                                  // transient visual values, never saved
+const die=n=>{const b=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(b);while(b[0]>=m);return b[0]%n+1};
+/* roll('3d8+2') or roll(3,8) -> {dice, mod, total, text} */
+function roll(a,n){let c=a,mod=0;if(typeof a==='string'){const m=a.replace(/\s/g,'').match(/^(\d*)d(\d+)([+-]\d+)?$/i);if(!m)throw Error('Bad dice: '+a);c=+(m[1]||1);n=+m[2];mod=+(m[3]||0)}const d=Array.from({length:c},()=>die(n)),total=d.reduce((x,y)=>x+y,0)+mod;return{dice:d,mod,total,text:`${c}d${n}${mod?(mod>0?'+':'')+mod:''} [${d.join(', ')}] = <b>${total}</b>`}}
+/* ease towards a goal, independent of frame rate */
+const approach=(v,goal,speed,dt)=>v+(goal-v)*(1-Math.exp(-dt*speed));
+
+/* ---- saved state --------------------------------------------------------- */
+const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
+function save(){try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}drawDM()}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[]};for(const r of CFG.rooms)ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+/* private note for the DM window: damage, saves, hidden events. Never shown to players. */
+function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
+
+/* ---- timers that a reset or room change always cancels -------------------- */
+const timers=new Set();
+function later(ms,fn){const id=setTimeout(()=>{timers.delete(id);fn()},ms);timers.add(id);return id}
+const cancel=id=>{clearTimeout(id);timers.delete(id)};
+const cancelAll=()=>{timers.forEach(clearTimeout);timers.clear()};
+
+/* ---- player messages and readable objects --------------------------------- */
+let sayT;function say(t){clearTimeout(sayT);$('say').classList.toggle('on',!!t);if(t){$('say').textContent=t;sayT=setTimeout(()=>$('say').classList.remove('on'),6000)}}
+/* look: 'stone' | 'parchment' | 'metal' | a class from dungeon.css */
+function showClue(lines,look='stone'){const c=$('clue');c.className='on '+look;c.firstElementChild.innerHTML=[].concat(lines).map(t=>`<p>${t}</p>`).join('')+'<small>TOUCH TO CLOSE</small>'}
+const hideClue=()=>$('clue').classList.remove('on');
+function shake(){const s=$('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
+
+/* ---- rooms ---------------------------------------------------------------- */
+function finishMap(L){const x=L.m;x.setTransform(1,0,0,1,0,0);x.filter='blur(1.6px)';x.drawImage(x.canvas,0,0);x.filter='none';return L}
+/* copy the left half of a map, flipped, onto the right half */
+function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,0,0);const c=document.createElement('canvas');c.width=W*Q/2;c.height=H*Q;c.getContext('2d').drawImage(x.canvas,0,0);x.translate(W*Q,0);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}}
+/* a moving object's artwork, painted around 0,0 */
+function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
+/* shape for effect(...,{mask}): covers the whole map by default. Returns a sprite function. */
+const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{const c=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')},a=c();a.filter=`blur(${soft}px)`;a.fillStyle='#fff';a.fill(pathFn());return{a,m:c()}};
+function paintShadow(){const L=layer(160,160),g=L.a.createRadialGradient(80,80,34,80,80,78);g.addColorStop(0,'#000d');g.addColorStop(.5,'#0007');g.addColorStop(1,'#0000');L.a.fillStyle=g;L.a.fillRect(0,0,160,160);L.m.fillStyle=mat(120);L.m.fillRect(0,0,160,160);return L}
+const buildMap=r=>{reseed(r.seed??7);const L=layer(W,H);r.paint(L);return finishMap(L)};
+const quiet=()=>{cancelAll();dragging=null;parts=[];rings.length=0;say('');hideClue();$('nums').innerHTML=''};
+function loadRoom(id){
+ quiet();hoverId=null;room=CFG.rooms.find(r=>r.id===id)||CFG.rooms[0];ALL.room=room.id;S=ALL.rooms[room.id];
+ for(const k in IMG)freeSprite(IMG[k]);IMG={};
+ IMG._map=sprite(buildMap(room));IMG._shadow=sprite(paintShadow());
+ for(const[k,f]of Object.entries(room.sprites||{})){reseed(40);IMG[k]=sprite(f())}
+ for(const k in anim)delete anim[k];room.enter?.();resize(true);save();
+}
+/* move to another room through a fade */
+let moving=false;function goTo(id){if(moving||!CFG.rooms.some(r=>r.id===id))return;moving=true;$('fade').classList.add('on');setTimeout(()=>{loadRoom(id);$('fade').classList.remove('on');moving=false},750)}
+function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
+function resetAll(){quiet();for(const r of CFG.rooms)ALL.rooms[r.id]=r.state();ALL.log=[];S=ALL.rooms[room.id];room.reset?.();save();if(room!==CFG.rooms[0])goTo(CFG.rooms[0].id)}
+
+/* ---- frame ----------------------------------------------------------------- */
+let last=0;
+function frame(ms){
+ requestAnimationFrame(frame);const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;
+ room.update?.(t,dt);room.lights?.(t);
+ gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
+ beginLit(.78+.22*torch+(anim.flash||0)*1.2,typeof room.ambient==='function'?room.ambient(t):room.ambient||[.43,.4,.52]);
+ draw(IMG._map,0,0,W,H,{glow:(room.mapGlow??1.1)*Math.max(.25,torch)});
+ room.draw?.(t,dt);
+ const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
+ room.fx?.(t,dt);drawParts(dt);
+}
+
+/* ---- presentation ------------------------------------------------------------ */
+let scale=1;
+function resize(force){scale=Math.min(innerWidth/W,innerHeight/H);$('stage').style.transform=`scale(${scale}) translate(-50%,-50%)`;const q=Math.max(1,Math.min(2,scale*devicePixelRatio)),w=Math.round(W*q),h=Math.round(H*q),n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q)}
+function drawGrid(q){const c=$('grid').getContext('2d');c.setTransform(q,0,0,q,0,0);c.clearRect(0,0,W,H);
+ if(gridOn){const g=room.grid||{},s=g.size||60,ox=(g.x||0)%s,oy=(g.y||0)%s;for(const path of[].concat(g.area?g.area():box(0,0,W,H))){c.save();c.clip(path);c.beginPath();for(let x=ox;x<=W;x+=s){c.moveTo(x,0);c.lineTo(x,H)}for(let y=oy;y<=H;y+=s){c.moveTo(0,y);c.lineTo(W,y)}c.strokeStyle=g.color||'#0000007a';c.lineWidth=1.6;c.stroke();c.restore()}}
+ c.save();room.labels?.(c);c.restore()}
+/* engraved map lettering, for room.labels(c) */
+function mapLabel(c,s,x,y,o={}){c.font=`bold ${o.size||25}px "Palatino Linotype",Georgia,serif`;c.textAlign='center';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle='#09060cd9';c.fillStyle=o.color||'#d9bd88';c.letterSpacing=(o.spacing??7)+'px';c.strokeText(s,x,y);c.fillText(s,x,y)}
+function setGrid(v){gridOn=v;resize(true);drawDM()}
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+function begin(){if(started||!ready)return;started=true;$('title').classList.add('off');room.begin?.()}
+
+/* ---- input ---------------------------------------------------------------------
+   room.hits() returns objects, later ones on top:
+     {id, x, y, r}  or  {id, x, y, w, h}   (x,y = centre)
+     click(x,y)   drag:{start(), move(dx,dy,x,y), end(dx,dy,x,y), cancel()}   cursor
+   With both click and drag, a movement under 14 units counts as a click. */
+const pt=e=>{const b=$('hit').getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+function find(x,y){const h=(room.hits?.()||[]).filter(Boolean);for(let i=h.length;i--;){const o=h[i];if(o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2)return o}return null}
+const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
+hit.onpointerdown=e=>{if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
+hit.onpointermove=e=>{if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);hoverId=o?o.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;d.o.drag?.start?.()}if(d.moved)d.o.drag?.move?.(dx,dy,x,y)};
+hit.onpointerup=e=>{const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e);if(d.moved&&d.o.drag)d.o.drag.end?.(x-d.x,y-d.y,x,y);else if(d.o.click&&find(x,y)?.id===d.id)d.o.click(x,y);cur(find(x,y))};
+hit.onpointercancel=()=>{const d=dragging;dragging=null;if(d?.moved)d.o.drag?.cancel?.()};
+$('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('title').onclick=begin;
+let idle;addEventListener('pointermove',()=>{$('tools').classList.add('on');clearTimeout(idle);idle=setTimeout(()=>$('tools').classList.remove('on'),2200)});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='enter'||k===' ')begin()});
+addEventListener('resize',resize);
+
+/* ---- DM window --------------------------------------------------------------------
+   room.dm() returns HTML. Buttons: btn('command:arg','Label',isOn) -> room.commands.command(arg) */
+let DM=null;
+const btn=(c,t,on=false,k='')=>`<button data-c="${c}" class="${on?'on':''} ${k}">${t}</button>`;
+function openDM(){
+ if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
+ DM=window.open('','_blank','popup,width=900,height=940');
+ if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
+ const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
+ d.body.innerHTML='<div id="r"></div><h2>Player screen</h2><div id="p"></div><label>Light level <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
+ d.getElementById('torch').value=torch;
+ d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
+ d.body.oninput=e=>{if(e.target.id==='torch')torch=+e.target.value};
+ drawDM();
+}
+const CORE={grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall:resetAll,room:i=>goTo(CFG.rooms[i].id)};
+function command(s){const[c,...a]=s.split(':'),f=room.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v));drawDM()}
+function drawDM(){
+ if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
+ const many=CFG.rooms.length>1;
+ g('r').innerHTML=`${many?`<div>${CFG.rooms.map((r,i)=>btn('room:'+i,r.name||r.id,r===room)).join('')}</div>`:''}<h1>${room.name||CFG.title}</h1>${room.dm?.()||''}`;
+ g('p').innerHTML=btn('grid',gridOn?'Hide grid':'Show grid')+btn('hideclue','Hide clue')+btn('reset','Reset this room',false,'danger')+(many?btn('resetall','Reset whole dungeon',false,'danger'):'');
+ g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
+}
+addEventListener('pagehide',()=>{if(DM&&!DM.closed)DM.close()});
+
+/* ---- start -------------------------------------------------------------------------- */
+function Dungeon(c){
+ CFG=c.rooms?c:{id:c.id,title:c.title,subtitle:c.subtitle,stateVersion:c.stateVersion,rooms:[{...c,id:'main',name:c.name||c.title}]};
+ $('tt').textContent=CFG.title;$('ts').textContent=CFG.subtitle||'';
+ setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();loadRoom(ALL.room);ready=true;$('title').classList.add('ready');requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
+}
+
+const ASSETS={};
+
+/* The Tidewell: turn four mirrors so moonlight touches all of them and reaches the lens. Wrong paths flood the room. */
+const OUT=[[900,1080],[900,990],[720,990],[480,750],[480,600],[390,600],[390,690],[90,690],[90,390],[390,390],[390,480],[480,480],[480,330],[720,90],[1200,90],[1440,330],[1440,480],[1530,480],[1530,390],[1830,390],[1830,690],[1530,690],[1530,600],[1440,600],[1440,750],[1200,990],[1020,990],[1020,1080]];
+const HALL=()=>poly([[900,1080],[900,990],[720,990],[480,750],[480,600],[390,600],[390,480],[480,480],[480,330],[720,90],[1200,90],[1440,330],[1440,480],[1530,480],[1530,600],[1440,600],[1440,750],[1200,990],[1020,990],[1020,1080]]);
+const POOL=[960,540,165], SRC={x:600,y:300,kind:'source'}, LENS={x:1320,y:300,kind:'lens'}, LEVER=[960,200];
+const MOON=[[760,300,'North-west'],[1160,300,'North-east'],[1160,780,'South-east'],[760,780,'South-west']];
+const EYES=[[760,150,0],[1160,150,0],[1320,780,TAU/8*3],[1160,930,TAU/2],[760,930,TAU/2],[600,780,-TAU/8*3]];
+const ANSWER=[1,3,3,1], TURN=['&#8212;','&#9586;','|','&#9585;'];         // each step turns a mirror 45 degrees
+const TORCH=[[640,192],[1280,192],[512,700],[1408,700],[868,1012],[1052,1012]], LAMPS=[[120,420],[360,660],[1800,420],[1560,660]];
+const DEPTH=['dry','ankle deep','knee deep (difficult terrain)','waist deep (difficult terrain, Small creatures swim)'];
+const NOTES=[['Light that has not knelt to every moon is light untaught.','The eyes of the drowned drink whatever is wasted.','Open the lantern, and be judged.'],
+ ['The first moon bows the light down toward the door.','The last moon sends it on at the height where it was born.','I have turned the mirrors all night. My boots are wet.']];
+
+/* follow the beam. Mirror angle a = step*45deg; a beam at angle d leaves at 2a-d; edge-on light passes by. */
+function trace(m){
+ const nodes=[SRC,LENS,...MOON.map(([x,y],i)=>({x,y,kind:'moon',i})),...EYES.map(([x,y],i)=>({x,y,kind:'eye',i}))];
+ let x=SRC.x,y=SRC.y,d=0;const pts=[[x,y]],seen=new Set();
+ for(let n=0;n<14;n++){
+  const c=Math.round(Math.cos(d*TAU/8)),s=Math.round(Math.sin(d*TAU/8));
+  const hit=nodes.map(o=>({o,f:(o.x-x)*c+(o.y-y)*s,p:Math.abs((o.x-x)*s-(o.y-y)*c)})).filter(q=>q.f>1&&q.p<20).sort((a,b)=>a.f-b.f)[0];
+  if(!hit)return{pts,end:{kind:'wall'},seen};
+  x=hit.o.x;y=hit.o.y;pts.push([x,y]);if(hit.o.kind!=='moon')return{pts,end:hit.o,seen};
+  const a=m[hit.o.i];if((d-a+8)%4!==0){d=((2*a-d)%8+8)%8;seen.add(hit.o.i)}
+ }
+ return{pts,end:{kind:'loop'},seen};
+}
+const isRight=r=>r.end.kind==='lens'&&r.seen.size===4;
+const pathLen=p=>p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+let firing=false;
+function turnMoon(i,to){if(firing||S.solved)return;S.moons[i]=to??(S.moons[i]+1)%4;ripple(MOON[i][0],MOON[i][1],'#8fe6ff',{speed:90,life:.6,width:2});save()}
+function fire(){
+ if(firing||S.solved)return;firing=true;const r=trace(S.moons);anim.shot={pts:r.pts,born:now,len:pathLen(r.pts)};say('The lantern opens.');
+ later(anim.shot.len/1100*1000+250,()=>judge(r));save();
+}
+function judge(r){
+ const[x,y]=r.pts[r.pts.length-1];
+ if(isRight(r)){S.solved=true;S.flood=0;firing=false;anim.flash=.8;burst(x,y,'#bff4ff',70);shake();say('The well drinks the moonlight. The waters fall away.');later(900,()=>ripple(960,540,'#bff4ff',{speed:260,life:2,width:7}));save();return}
+ S.tries++;anim.flash=.5;shake();burst(x,y,'#6fdcff',70,{speed:260});
+ if(r.end.kind==='source'){dmLog(`<b>Backflash at the lantern.</b> Whoever pulled the lever: ${roll('2d8').text} Radiant`);say('The light returns, furious, to its maker.')}
+ else{
+  S.flood=Math.min(3,S.flood+1);anim.eye=r.end.kind==='eye'?r.end.i:-1;anim.eyeHeat=1;for(let i=0;i<3;i++)later(i*220,()=>ripple(x,y,'#6fdcff',{speed:210,life:1.4,width:6}));
+  const c=roll('3d8');dmLog(`<b>Surge ${S.tries}:</b> the water is now ${DEPTH[S.flood]}. Each creature in the hall: DC 14 Constitution save, ${c.text} Cold, or ${Math.floor(c.total/2)} on a success`);
+  say(r.end.kind==='lens'?'The lens clouds over. This light is untaught.':'Stone eyes drink the light. The water rises.');
+ }
+ later(1100,()=>{firing=false;anim.shot=null;save()});save();
+}
+
+function paintTidewell(L){
+ boulders(L,{tones:[[58,70,80],[50,62,74],[66,78,84]],gap:'#070a0e'});
+ planks(L,box(90,390,300,300),{x:90,y:390,w:300,h:300,tone:TONE.darkwood});cobbles(L,box(1530,390,300,300),{x:1530,y:390,w:300,h:300,tone:[[104,112,112],[92,102,106]]});
+ flagstones(L,HALL(),{x:360,w:1200,tone:TONE.teal,cracks:.3,shine:60});
+ ringTiles(L,960,540,240,284,30,{tone:[[150,140,118],[138,130,112],[160,148,122]],shine:60});ritualCircle(L,960,540,360);
+ for(const[x,y]of[[960,272],[960,808],[692,540],[1228,540]])at(L,x,y,()=>{stone(L,circle(0,0,25),-25,-25,50,50,[60,70,84],{top:160,shine:70});bronze(L,circle(0,0,25),3);const g=GLYPHS.moon();ink(L,g,4);fill(L,g,'#d9c58e',mat(190,160,40))},0,.95);
+ // channel lines between mirrors, so the beam's grid is readable
+ for(const p of[line([640,300],[1280,300]),line([640,780],[1280,780]),line([760,190],[760,890]),line([1160,190],[1160,890])])engrave(L,p,3);
+ spiralStair(L,...POOL);ringTiles(L,960,540,165,205,22,{tone:[[150,160,160],[132,146,150],[164,170,164]],top:215,shine:80});bronze(L,circle(960,540,168),5,225);
+ wallPath(L,OUT,{quoins:true,tone:[[150,158,152],[134,146,144],[164,168,156],[126,138,140]]});
+ // hall
+ place(L,'plaque',960,132,{w:250,color:[96,112,124]});place(L,'leverBase',...LEVER,{color:[96,108,112]});
+ for(const[x,y,r]of EYES)place(L,'gargoyle',x,y,{rot:r,color:[104,120,124]});
+ for(const[x,y,r,color]of[[560,692,18,[70,104,120]],[534,640,13,[150,84,52]],[1362,690,20,[70,104,120]],[1392,640,14,[120,96,70]]])place(L,'urn',x,y,{r,color});
+ for(const[x,y,n]of[[540,420,6],[1382,408,7],[940,960,4],[836,940,5]])place(L,'rubble',x,y,{n,tone:TONE.teal});
+ for(const[x,y]of[[520,380],[1400,440],[1082,958],[700,868]])place(L,'mushrooms',x,y,{n:4});
+ // west: the astronomer's study
+ place(L,'rug',240,545,{w:190,h:120,color:[40,62,104]});place(L,'bookshelf',190,410,{w:170});place(L,'bookshelf',326,410,{w:80});place(L,'longTable',235,545,{w:150,h:56,n:3});place(L,'papers',250,545,{n:6});place(L,'chair',215,488);place(L,'chair',265,600,{rot:TAU/2});
+ place(L,'bed',125,626);place(L,'chest',330,668,{scale:.8});place(L,'papers',320,470,{n:3});place(L,'candles',180,540);
+ // east: the pump store
+ pipe(L,[[1560,420],[1690,420],[1690,480],[1815,480]],{w:13});place(L,'barrel',1800,560);place(L,'barrel',1796,612,{r:21});place(L,'barrel',1752,590);place(L,'barrelSide',1640,652,{rot:.15});place(L,'crate',1792,664,{size:46});place(L,'crate',1735,655,{size:40,rot:.3});place(L,'sack',1584,560);place(L,'sack',1576,520,{scale:.85});place(L,'mushrooms',1690,560,{n:6});place(L,'bones',1620,470);
+ for(const[x,y]of[...TORCH,...LAMPS])place(L,'torch',x,y);
+ for(const[x,y,q]of[[390,390,1],[1530,390,0],[1830,690,2]])place(L,'cobweb',x,y,{rot:q*TAU/4});
+}
+
+Dungeon({
+ id:'tidewell',title:'The Tidewell',subtitle:'Where the drowned keep their astronomers',name:'The Tidewell',
+ state:()=>({moons:[2,0,1,0],flood:0,tries:0,solved:false}),
+ secrets:['touch all four mirrors','DC 14','marked'],
+ seed:31,paint:paintTidewell,ambient:()=>[.3+anim.pool*.02,.42,.54],
+ sprites:{
+  moon:()=>spriteLayer(120,120,L=>PROPS.mirror(L,{}),3),lever:()=>spriteLayer(110,110,L=>PROPS.leverArm(L,{color:[60,170,200]}),4),
+  source:()=>spriteLayer(110,130,L=>PROPS.crystal(L,{color:[190,225,255]}),5),
+  lens:()=>spriteLayer(130,130,L=>{stone(L,circle(0,0,48),-48,-48,96,96,[104,116,122],{top:150,ink:3});bronze(L,circle(0,0,38),8,225);const g=L.a.createRadialGradient(-8,-10,2,0,0,32);g.addColorStop(0,'#f4feff');g.addColorStop(.4,'#69b9d6');g.addColorStop(1,'#163a58');fill(L,circle(0,0,32),g,mat(225,255,150));ink(L,circle(0,0,32),2.4);for(let i=0;i<4;i++)at(L,0,0,()=>{const b=box(36,-7,20,14,3);fill(L,b,rgb(TONE.bronze,.9),mat(225,200));ink(L,b,2.2)},i*TAU/4)},6),
+  hallMask:maskOf(()=>poly(OUT)),poolMask:maskOf(()=>circle(170,170,164),340,340,2)},
+ grid:{area:()=>[HALL(),box(90,390,300,300),box(1530,390,300,300)]},
+ enter(){firing=false;Object.assign(anim,{moon:S.moons.map(a=>a*TAU/8),flood:S.flood,pool:S.solved?0:1,flash:0,lever:0,shot:null,eye:-1,eyeHeat:0})},
+ reset(){firing=false;Object.assign(anim,{shot:null,eye:-1,eyeHeat:0})},
+ hits:()=>[{id:'plaque',x:960,y:132,w:254,h:54,click:()=>showClue(NOTES[0],'metal')},{id:'notes',x:250,y:545,w:150,h:62,click:()=>showClue(NOTES[1],'parchment')},
+  ...(S.solved?[]:[...MOON.map(([x,y],i)=>({id:'moon'+i,x,y,r:52,click:()=>turnMoon(i)})),{id:'lever',x:LEVER[0],y:LEVER[1],w:60,h:84,click:fire}])],
+ update(t,dt){
+  for(let i=0;i<4;i++){const goal=S.moons[i]*TAU/8;let d=goal-anim.moon[i];d-=Math.round(d/(TAU/2))*(TAU/2);anim.moon[i]+=d*(1-Math.exp(-dt*9))}   // a mirror looks the same after half a turn
+  anim.flood=approach(anim.flood,S.solved?0:S.flood,.9,dt);anim.pool=approach(anim.pool,S.solved?0:1,.8,dt);
+  anim.lever=approach(anim.lever,firing||S.solved?1:0,8,dt);anim.flash*=Math.exp(-dt*3);anim.eyeHeat=approach(anim.eyeHeat,0,1.2,dt);
+ },
+ lights(t){
+  TORCH.forEach(([x,y],i)=>light(x,y,74,380,[1,.62,.3],1.25*flick(t,i*5.1)*torch));LAMPS.forEach(([x,y],i)=>light(x,y,80,330,[1,.66,.34],1.5*flick(t,i*9.7)*torch));
+  light(960,540,60,430,[.15,.75,.95],(.9+.15*Math.sin(t*1.1))*anim.pool);light(960,540,90,520,[1,.82,.5],1.9*(1-anim.pool));
+  light(SRC.x,SRC.y-14,80,300,[.7,.88,1],1.2+anim.lever*1.2);light(LENS.x,LENS.y,80,320,[.5,.85,1],S.solved?2.6:.35);
+  if(anim.eye>=0)light(EYES[anim.eye][0],EYES[anim.eye][1],80,380,[.3,.85,1],3*anim.eyeHeat);
+  const p=beamPts();if(p)for(const[x,y]of p.slice(1,-1))light(x,y,70,260,[.65,.88,1],1.5);
+ },
+ draw(t){
+  if(anim.flood>.01){const f=anim.flood/3;effect('water',0,0,W,H,{mask:'hallMask',amt:Math.min(1,anim.flood)*(.3+f*.2),k:.25+f*.5,c1:[.03,.2,.28],c2:[.16,.6,.72],c3:[.4,.85,.95]})}
+  if(anim.pool>.01)effect('water',790,370,340,340,{mask:'poolMask',amt:anim.pool*.62,k:1.3,c1:[.02,.17,.28],c2:[.15,.75,.9],c3:[.6,1,1]});
+  const v=anim.pool*(1-anim.pool)*4;if(v>.03)effect('portal',800,380,320,320,{amt:v*.8,c1:[.02,.15,.22],c2:[.2,.8,.95],c3:[.7,1,1]});
+  if(S.solved)effect('rays',760,340,400,400,{amt:(1-anim.pool)*.5,c1:[1,.8,.45]});
+  put('lever',LEVER[0],LEVER[1],{rot:anim.lever*TAU/2,glow:hoverId==='lever'?1.6:.6,scale:.8});
+  put('source',SRC.x,SRC.y-10,{glow:.7+anim.lever*1.6,shadow:true});put('lens',LENS.x,LENS.y,{glow:S.solved?2.2:.45,shadow:true});
+  MOON.forEach(([x,y],i)=>put('moon',x,y,{rot:anim.moon[i],glow:hoverId==='moon'+i?1.6:.5,shadow:true}));
+ },
+ fx(t,dt){
+  TORCH.forEach(([x,y],i)=>flame(x,y,i*5.1,t,dt));LAMPS.forEach(([x,y],i)=>flame(x,y,i*9.7,t,dt));candleGlow(180,540,t);
+  for(const[x,y]of EYES)blob(x,y,50,'#4fd0ff',.2+.07*Math.sin(t*2+x));if(anim.eye>=0)blob(EYES[anim.eye][0],EYES[anim.eye][1],150,'#7fe8ff',anim.eyeHeat);
+  blob(SRC.x,SRC.y-14,70,'#cfeaff',.35+.1*Math.sin(t*2));motes(500,120,920,840,dt,{rate:9,c:'#9fe8ff',vy:-5});
+  if(anim.pool>.5&&Math.random()<dt*.9)ripple(960+(Math.random()-.5)*150,540+(Math.random()-.5)*150,'#7fd8ee',{speed:34,life:1.3,width:1.4,from:3});
+  if(anim.flood>.4&&Math.random()<dt*2*anim.flood)ripple(620+Math.random()*680,200+Math.random()*700,'#7fd8ee',{speed:40,life:1.2,width:1.2,from:3});
+  const p=beamPts();if(p){for(let i=1;i<p.length;i++)beam(...p[i-1],...p[i],'#a9dcff',t+i,1,{jitter:.35,width:1.15});for(const[x,y]of p.slice(1))blob(x,y,60,'#e6f6ff',.75);const[x,y]=p[p.length-1];if(Math.random()<dt*50)burst(x,y,'#cfeeff',1,{from:4})}
+ },
+ dm(){return`<div>Puzzle: <b class="${S.solved?'ok':'no'}">${S.solved?'SOLVED, pool drained':'unsolved'}</b> &nbsp; Water: <b>${DEPTH[S.flood]}</b> &nbsp; Failed attempts: <b>${S.tries}</b></div>
+ <h2>Solution</h2><div>Turn each mirror to the angle marked &#9733;, then pull the lever. The beam must touch all four mirrors before it reaches the lens.<br>Current setting leads to: <b>${{lens:isRight(trace(S.moons))?'the lens, correctly':'the lens, but it skips a mirror (fails)',eye:'a gargoyle (fails)',source:'back at the lantern (backflash)',wall:'a wall (fails)',loop:'an endless loop (fails)'}[trace(S.moons).end.kind]}</b><br><i>Each failure raises the water one level and deals 3d8 Cold, DC 14 Constitution for half. A beam sent back to the lantern instead deals 2d8 Radiant to the lever puller. Rolls appear in the log below.</i></div>
+ <h2>Mirrors</h2><table>${MOON.map((m,i)=>`<tr><td><b>${m[2]}</b></td><td>${TURN.map((s,a)=>btn(`turn:${i}:${a}`,s+(ANSWER[i]===a?' &#9733;':''),S.moons[i]===a)).join('')}</td></tr>`).join('')}</table>
+ <h2>Overrides</h2>${btn('fire','Pull lever')}${btn('align','Set mirrors to solution')}${btn('solve','Solve: drain the pool')}${btn('undo','Refill the pool')}<br>${btn('flood:-1','Lower water')}${btn('flood:1','Raise water')}
+ <h2>Clues</h2>${btn('note:0','Show plaque')}${btn('note:1','Show astronomer\'s notes')}<br><b>Plaque (north wall):</b> <i>${NOTES[0].join(' ')}</i><br><b>Notes (study table):</b> <i>${NOTES[1].join(' ')}</i>`},
+ commands:{turn:(i,a)=>turnMoon(i,a),fire,align(){if(firing||S.solved)return;S.moons=[...ANSWER];save()},
+  solve(){cancelAll();firing=false;anim.shot=null;S.moons=[...ANSWER];S.solved=true;S.flood=0;save()},undo(){cancelAll();firing=false;anim.shot=null;S.solved=false;save()},
+  flood(d){S.flood=clamp(S.flood+d,0,3);save()},note:i=>showClue(NOTES[i],i?'parchment':'metal')}
+});
+/* the visible part of the beam: grows along its path, then stays lit once solved */
+function beamPts(){
+ if(S.solved&&!anim.shot)return trace(S.moons).pts;if(!anim.shot)return null;let left=(now-anim.shot.born)*1100;const p=anim.shot.pts,o=[p[0]];
+ for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(left<l){const k=left/l;o.push([lerp(p[i-1][0],p[i][0],k),lerp(p[i-1][1],p[i][1],k)]);return o}o.push(p[i]);left-=l}return o;
+}
+
+</script>
+</body>
+</html>
