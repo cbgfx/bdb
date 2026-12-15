@@ -29,6 +29,7 @@ const EFFECTS={
  portal:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float f=fb(vec2(sin(g),cos(g))*1.6+r*4.-t*.7);float v=pow(1.-abs(sin(g*3.+r*9.-t*2.2+f*5.)),4.);float e=smoothstep(1.,.86,r);c=(c1*(.4+f)+c2*v*(1.-r*.5)+c3*pow(max(0.,1.-r),2.5)*1.5)*e;a=e*.95;`,
  shield:`vec2 d=uv*2.-1.;float r=length(d);vec2 q=uv*size/22.;q.x+=mod(floor(q.y),2.)*.5;vec2 u=fract(q)-.5;float hx=smoothstep(.36,.5,max(abs(u.x),abs(u.y)));float e=smoothstep(1.,.97,r);float rim=smoothstep(.72,1.,r)*e;c=(c2*rim*(.8+.2*sin(t*3.))+c1*hx*(.35+.4*fb(uv*6.+t*.4)))*e;a=.1*e;`,
  rays:`vec2 d=uv*2.-1.;float r=length(d),g=atan(d.y,d.x);float v=.5+.5*sin(g*9.+t*.5)*sin(g*5.-t*.33);c=c1*pow(max(0.,1.-r),1.6)*(.35+v);a=0.;`,
+ smoke:`float x=uv.x,y=abs(uv.y-.5)*2.;float wd=.1+x*.75;float e=smoothstep(1.,0.,y/wd)*smoothstep(0.,.04,x)*smoothstep(1.,.35,x);vec2 q=uv*size/38.-vec2(t*.9,0.);float f=fb(q+vec2(fb(q*.7+t*.2),fb(q*1.3-t*.15))*1.6);float d=e*smoothstep(.42,.8,f+.2*(1.-x));c=c1*d*k;a=d*k;`,
  caustics:`vec2 q=w/70.;float v=pow(1.-abs(fb(q+vec2(fb(q+t*.2),fb(q-t*.17))*1.8)*2.-1.),10.);vec2 d=uv*2.-1.;c=c1*v*smoothstep(1.,.5,length(d));a=0.;`
 };
 const fxShader=b=>`precision highp float;varying vec2 uv,w;uniform sampler2D A;uniform float t,amt,k;uniform vec2 size;uniform vec3 c1,c2,c3;

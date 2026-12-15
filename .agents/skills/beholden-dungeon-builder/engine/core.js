@@ -131,8 +131,8 @@ hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null
 hit.oncontextmenu=e=>e.preventDefault();
 addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 hit.onpointercancel=()=>{panning=null;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
-$('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('title').onclick=begin;
-let idle;addEventListener('pointermove',()=>{$('tools').classList.add('on');clearTimeout(idle);idle=setTimeout(()=>$('tools').classList.remove('on'),2200)});
+$('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
+let idle;addEventListener('pointermove',()=>{for(const t of['tools','dmtool'])$(t).classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{for(const t of['tools','dmtool'])$(t).classList.remove('on')},2200)});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
 addEventListener('resize',resize);
 
@@ -174,5 +174,5 @@ function Dungeon(c){
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
  $('tt').textContent=CFG.title;$('ts').textContent=CFG.subtitle||'';
- setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();loadRoom(ALL.room);ready=true;$('title').classList.add('ready');requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
+ setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();loadRoom(ALL.room);ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
 }

@@ -5,12 +5,12 @@ The build copies the engine and library into each HTML file, so changing this sk
 
 ## Adding something a dungeon invented
 1. Add it when it is good and likely to be wanted again, with the user's agreement. A one-off centrepiece can stay in its own dungeon.
-2. Move the code from the dungeon to the right file: `library/architecture.js`, `props.js` or `mechanisms.js`, or `EFFECTS` in `engine/light.js`. Draw around 0,0, turn fixed values into options with sensible defaults, and add a one-line comment.
+2. Move the code from the dungeon to the right file: `library/architecture.js`, `props.js`, `mechanisms.js` or `countryside.js` (outdoors and cottages), or `EFFECTS` in `engine/light.js`. Draw around 0,0, turn fixed values into options with sensible defaults, and add a one-line comment.
 3. **Add; do not alter.** Functions marked `[golden]` must keep their defaults and the exact order of their random numbers. If one needs a different look, add an option that is off by default, or a new name.
 4. Add its name to `examples/gallery/dungeon.js`, run `node scripts/gallery.mjs`, and look at the image.
 5. Run `node scripts/all.mjs`. Everything must pass.
 6. If it was a new kind of interaction, add it to `mechanics.md`.
-7. Raise `VERSION` (1.1.0 for additions, 2.0.0 if dungeon sources must change) and note it in `CHANGELOG.md`.
+7. Raise `VERSION` by one step (0.1.2 to 0.1.3) for each approved phase, never to 1.x, and note it in `CHANGELOG.md`.
 
 ## Keeping an outstanding dungeon as a reference
 Copy its source and test to `examples/<name>/v1.0/`, and its best screenshot to `references/images/`. Later revisions get their own version folder. Keep only those that raise the bar or show something new. Never edit `examples/shadow-temple/v1.0-golden/`.

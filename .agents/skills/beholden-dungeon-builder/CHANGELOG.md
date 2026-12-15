@@ -2,6 +2,13 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## 0.1.3 (2026-12-14)
+- Ordinary indoor and outdoor places. New `library/countryside.js`: grass, forest floor, dirt paths, wattle fences, garden beds and crops, broadleaf and fir trees, ferns, flowers, stumps, logs; timber-framed cottage walls, windows with glowing glass, an open hearth with coals, a chimney, a thatched roof sprite that can be lifted, a dresser, woodpile, water butt and lantern.
+- New effect: `smoke`.
+- No title screen: the page opens straight onto the map (the title shows only while the map is painted). A DM button at the bottom left opens the DM window; Shift+D still works. Both button groups appear when the mouse moves.
+- Otherwise the engine, the DM window and the runtime are unchanged; the golden regression still matches.
+- Example of the Phase 3 acceptance test: `dungeons/woodland-cottage`.
+
 ## 0.1.2 (2026-12-14)
 - Floors: `floors:[...]` and `room.floor`. The rooms of a floor share one map and are painted, lit, drawn and played together; each keeps its own state, animation, artwork and hover. Underground floors have `level` below 0.
 - Across rooms: `roomState(id)` and `inRoom(id,fn)`; timers and clicks run as their own room.
@@ -11,6 +18,7 @@ Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (mea
 - The build names a page after the dungeon's id, not the first room's.
 - Example of the Phase 2 acceptance test: `dungeons/sunken-shrine`.
 
+## 0.1.1 (2026-12-14)
 Built on the restored 0.1.0. Painting, lighting, effects and interactions are unchanged; `scripts/regression.mjs` still matches the original.
 - Consistent physical scale: one 5-ft square is 60 units everywhere, and "1-inch squares" shows it at one inch on the player screen. The DM enters that screen's size once per computer.
 - Pan and zoom: mouse wheel at the pointer, right-drag, arrow keys, + and -. The left button stays with the dungeon.

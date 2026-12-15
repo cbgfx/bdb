@@ -14,7 +14,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 - **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives fit, wheel zoom and right-drag pan on the player screen, and grid; dungeons need nothing for it.
 - **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
 - **Damage, saves and DCs are for the DM only.** Use `dmLog()`. Players get the blast, the shake and the words, never numbers.
-- **The title screen names Shift+D.** The engine does this; keep it.
+- **The page opens straight onto the map.** The DM screen opens from the DM button at the bottom left, or Shift+D. The engine does this; keep it.
 - This is not an app, an editor, or part of the Beholden software. No servers, accounts, frameworks or packages.
 
 ## Workflow
@@ -23,7 +23,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 **2. Compose.** Decide the room's shape, focal point, palette (two or three dominant colours, one accent), light sources, and what moves while nobody touches anything. Choose a silhouette that suits this place; do not default to the two-wing temple or the octagon. The canvas is 1920 x 1080, with 60 units per 5-ft square. Write the coordinates down first.
 
-**3. Gather artwork.** Open `library/gallery-props.png` and `library/gallery-mechanisms.png` to see what exists. Read `references/art-direction.md` for how the look is made. Expect to paint new pieces: each dungeon should have a few objects drawn only for it, above all its centrepiece.
+**3. Gather artwork.** Open `library/gallery-props.png`, `library/gallery-mechanisms.png` and `library/gallery-countryside.png` to see what exists. Read `references/art-direction.md` for how the look is made. Expect to paint new pieces: each dungeon should have a few objects drawn only for it, above all its centrepiece.
 
 **4. Build.** Create `dungeons/<slug>/` in the user's project (not inside this skill) with `dungeon.js`, and optionally `dungeon.css`, `library.js` (new drawing code) and `assets/` (images). `references/engine-api.md` has the full interface and a starting skeleton. Read `examples/tidewell/dungeon.js` for a compact complete example, and `references/mechanics.md` for proven puzzle patterns.
 
@@ -53,7 +53,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 | Path | What it is |
 |---|---|
 | `engine/` | Painter, image import, lighting, particles, core, page shell |
-| `library/` | Architecture, props, mechanisms, glyphs; gallery images |
+| `library/` | Architecture, props, mechanisms, glyphs, countryside (outdoors and cottages); gallery images |
 | `references/engine-api.md` | Every function, the room interface, a skeleton |
 | `references/art-direction.md` | How the look is made; recipes for new materials and objects |
 | `references/mechanics.md` | Interaction and puzzle patterns |

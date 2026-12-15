@@ -42,7 +42,7 @@ All are optional except `state` and `paint`.
 | `paint(L)` | once per room load | Paints the static map |
 | `sprites` | once per room load | Functions returning layers for things that move or glow |
 | `enter()` | load, refresh, room change | Fill `anim` from `S`, so a refresh shows the right picture at once |
-| `begin()` | title dismissed | Opening flourish |
+| `begin()` | once the map has loaded | Opening flourish |
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
 | `update(t,dt)` | every frame | Ease `anim`. Do not change `S` here: frames stop in hidden tabs, so rules must not depend on them |
 | `lights(t)`, `draw(t,dt)`, `fx(t,dt)` | every frame | See below |
@@ -65,7 +65,7 @@ All are optional except `state` and `paint`.
 A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 
 - Paths: `circle(x,y,r)`, `box(x,y,w,h,radius)`, `line(p1,p2,...)`, `poly([points])`, `smooth([points])` rounded blob, `slab(x,y,w,h,jitter,corner)` hand-cut rectangle. `ngon(n,r,angle,ry)` returns points, not a path.
-- Colour: `rgb([r,g,b],brightness)`, `INK`, and palettes in `TONE`. Lists: `floor wall rock teal sand ice moss obsidian wood darkwood`. Single colours: `bronze iron gold silver`.
+- Colour: `rgb([r,g,b],brightness)`, `INK`, and palettes in `TONE`. Lists: `floor wall rock teal sand ice moss obsidian wood darkwood grass loam earth straw daub leaf`. Single colours: `bronze iron gold silver`.
 - Material: `mat(height,shine,glow)`, each 0 to 255. Floors sit near 140, props 170 to 215, wall tops 205 to 240, holes under 60.
 - `fill(L,path,colour,mat)`, `ink(L,path,width,colour,mat)`.
 - Textured fills take a path and its bounding box: `stone(L,path,x,y,w,h,[r,g,b],{top,ink,hatch,shine})`, `wood(L,path,x,y,w,h,[r,g,b],{top,ink,knots})`, `cloth(L,path,x,y,w,h,[r,g,b])`.
@@ -78,6 +78,9 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 - Ground: `boulders(L,{tones,gap})`, `flagstones(L,path,{x,y,w,h,tone,cracks,shine})`, `cobbles(L,path,{...,size})`, `planks(L,path,{x,y,w,h,dir,board,tone})`, `ringTiles(L,cx,cy,r0,r1,count,{tone,top})`, `ritualCircle(L,cx,cy,r)`. Give x, y, w, h covering the path; otherwise time is wasted painting the whole map.
 - Structure: `walls(L,[runs])` right angles only; `wallPath(L,points,{closed,quoins,style:'timber',tone})` any angle or curve; `stairs(L,x,y,width,steps)`, `spiralStair(L,cx,cy,r)`, `pit(L,path)`, `slideTrack(L,cx,y,{half,stops})`, `pipe(L,points,{w,tone})`.
 - **Walls: list points so the room is on your right as you walk**, which is clockwise seen from above. Break the list at a doorway. Walls are 42 thick, drawn outside the line.
+- Outdoors (`library/countryside.js`): `meadow(L,path,{x,y,w,h,density,tone})` grass, `leafLitter(L,path)` forest floor that fades at its edge (call it outside `at()`), `dirtPath(L,points,{w,pebbles})` worn track through smoothed points, `fence(L,points)` wattle with stakes (break the list for a gate), `gardenBed(L,x,y,w,h,{crop,rows})` with crops `cabbage leek carrot bean herb`.
+- Cottages: `cottageWalls(L,points,{closed})` timber frame and daub on a stone footing, same walking rule as `walls`. Props `window` (set into a wall; outside at the top), `hearth` (wall at the top), `dresser`, `woodpile`, `waterButt`, `lantern`. Sprites: `thatchRoof(w,h,{pad,sun})` a hipped roof drawn with `draw(name,x-pad,y-pad,w+2*pad,h+2*pad,{alpha})` so it can be lifted, `chimneyTop()`, `coals()` and `windowGlass()`, which glow with the `glow` you draw them at.
+- Plants: `tree` (`kind:'pine'` for a fir; `shadow:[dx,dy]` casts away from a low sun), `bush`, `fern`, `flowers`, `mushrooms` (`glow:0` for ordinary ones), `stump` (`axe:true`), `log`. Palettes `TONE.grass loam earth straw daub leaf`.
 - Props: `place(L,'name',x,y,{rot,scale,...})`. Names are in the gallery images and `library/*.js`.
 - Doors: sprite `()=>doorLeaf(TONE.iron)`, then `slidingDoors('door',cx,y,openAmount,{w})` in `draw`.
 - `GLYPHS`: `sun moon flame frost star eye wave bolt skull`. `glyphInlay(L,'eye',[r,g,b],scale)`.
@@ -97,6 +100,7 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 | `shield` | warded dome | c1 lattice, c2 rim |
 | `rays` | light shafts from a point | additive |
 | `caustics` | light rippling on stone | additive |
+| `smoke` | a plume drifting from the left edge | c1 colour, `k` density; turn it with `rot` |
 
 To define more, see the notes above `EFFECTS` in `engine/light.js`.
 

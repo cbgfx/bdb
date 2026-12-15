@@ -27,8 +27,9 @@ Seven habits produce the style. Losing any one is visible.
 | Desert tomb | `TONE.sand` | `[.5,.45,.36]` | `[1,.7,.36]` | turquoise |
 | Overgrown ruin | `TONE.moss` | `[.4,.48,.38]` | few | spore green, pollen gold |
 | Tavern | `planks` | `[.5,.43,.38]` | `[1,.68,.36]`, many | little or none |
+| Woodland at dusk (tested) | `meadow`, `planks` inside | `[.42,.41,.55]` | hearth `[1,.6,.3]`, lantern | none; fireflies |
 
-Only the first two have been proven in a finished dungeon; adjust the rest by eye. `ambient` values between .3 and .6 stay playable.
+Only the tested rows have been proven in a finished dungeon; adjust the rest by eye. `ambient` values between .3 and .6 stay playable.
 
 ## Building a new object
 Work from large to small, around 0,0:
@@ -51,6 +52,13 @@ PROPS.anvil=(L,o)=>{
 };
 ```
 Aim for recognisable at one or two grid squares. If it needs a label, redraw it.
+
+## Outdoors
+- The sun is a light far off the map: low (height about 300), huge radius, warm, not multiplied by `torch`. Low light rakes across canopies and roof planes.
+- Cast shadows all fall the same way, away from that sun: trees take `shadow:[dx,dy]`, the roof sprite bakes its own.
+- Paint lit sides lighter in the colour pass as well (`thatchRoof` planes, tree clumps): the material pass alone is too subtle for gentle slopes.
+- A roof is a sprite over a fully furnished room. Fade it with `alpha` when the DM lifts it; keep the interior's lights and flames low while it is on, and let windows, an open door and chimney smoke tell the players a fire is lit.
+- Ground is never one flat colour: broad patches, thousands of blades, worn edges where a path meets grass, leaves that thin out at the edge of a wood.
 
 ## New materials
 Copy the structure of `stone`: base wash, large soft blotches, fine speckle, directional marks, height gradient, darkened rim in the material pass, light and dark lips, ink. Then change the marks. Bark uses long wavering grain; flesh uses soft blotches and low shine; ice uses few marks, high shine and pale cracks.

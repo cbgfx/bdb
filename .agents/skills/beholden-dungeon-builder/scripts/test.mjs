@@ -8,9 +8,10 @@ fs.rmSync(shots,{recursive:true,force:true});const old=path.join(dir,'shots');if
 const d=await launch(b.out,{shots});let crash;
 const secrets=async()=>{const s=await d.ev('CFG.rooms.flatMap(r=>r.secrets||[])'),t=(await d.playerText()).toLowerCase();return s.filter(x=>t.includes(x.toLowerCase()))};
 try{
- await d.sleep(800);await d.shot('00-title');
- const t=await d.playerText();d.check('title screen mentions Shift+D',/shift\s*\+\s*d\b/i.test(t)&&/DM screen/i.test(t));
- await d.tapAt(960,540);await d.sleep(2200);d.check('click starts the dungeon',await d.ev('started'));await d.shot('01-start');
+ await d.sleep(1200);d.check('opens straight onto the map, nothing to click',await d.ev('started'));await d.shot('01-start');
+ const b=await d.ev(`(()=>{const r=$('bDM').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.left,innerHeight-r.bottom,$('bDM').textContent]})()`);
+ d.check('DM button at the bottom left',b[4]==='DM'&&b[2]<40&&b[3]<40,b.join());
+ await d.tapAt(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
  d.check('nothing loaded from the internet',!d.requests.some(u=>/^(https?|wss?):/.test(u)),d.requests.join());
  d.check('room declares DM secrets to guard',await d.ev('CFG.rooms.some(r=>r.secrets?.length)'));
  const before=await d.ev('gridOn');await d.key('g');d.check('G toggles the grid',before!==await d.ev('gridOn'));await d.key('g');
