@@ -1,6 +1,6 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Reserved names
 
 The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
@@ -76,9 +76,10 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 
 ## Library
 - Ground: `boulders(L,{tones,gap})`, `flagstones(L,path,{x,y,w,h,tone,cracks,shine})`, `cobbles(L,path,{...,size})`, `planks(L,path,{x,y,w,h,dir,board,tone})`, `ringTiles(L,cx,cy,r0,r1,count,{tone,top})`, `ritualCircle(L,cx,cy,r)`. Give x, y, w, h covering the path; otherwise time is wasted painting the whole map.
-- Structure: `walls(L,[runs])` right angles only; `wallPath(L,points,{closed,quoins,style:'timber',tone})` any angle or curve; `stairs(L,x,y,width,steps)`, `spiralStair(L,cx,cy,r)`, `pit(L,path)`, `slideTrack(L,cx,y,{half,stops})`, `pipe(L,points,{w,tone})`.
+- Structure: `walls(L,[runs])` right angles only (all wall helpers take `occlude:false`, see Fog of war); `wallPath(L,points,{closed,quoins,style:'timber',tone})` any angle or curve; `stairs(L,x,y,width,steps)`, `spiralStair(L,cx,cy,r)`, `pit(L,path)`, `slideTrack(L,cx,y,{half,stops})`, `pipe(L,points,{w,tone})`.
 - **Walls: list points so the room is on your right as you walk**, which is clockwise seen from above. Break the list at a doorway. Walls are 42 thick, drawn outside the line.
 - Outdoors (`library/countryside.js`): `meadow(L,path,{x,y,w,h,density,tone})` grass, `leafLitter(L,path)` forest floor that fades at its edge (call it outside `at()`), `dirtPath(L,points,{w,pebbles})` worn track through smoothed points, `fence(L,points)` wattle with stakes (break the list for a gate), `gardenBed(L,x,y,w,h,{crop,rows})` with crops `cabbage leek carrot bean herb`.
+- Secret doors: `wallSlab(L,len,{tone})` paints a piece of stone wall along x from 0 to `len`, the wall at y -42..0, for a sprite that slides away.
 - Cottages: `cottageWalls(L,points,{closed})` timber frame and daub on a stone footing, same walking rule as `walls`. Props `window` (set into a wall; outside at the top), `hearth` (wall at the top), `dresser`, `woodpile`, `waterButt`, `lantern`. Sprites: `thatchRoof(w,h,{pad,sun})` a hipped roof drawn with `draw(name,x-pad,y-pad,w+2*pad,h+2*pad,{alpha})` so it can be lifted, `chimneyTop()`, `coals()` and `windowGlass()`, which glow with the `glow` you draw them at.
 - Plants: `tree` (`kind:'pine'` for a fir; `shadow:[dx,dy]` casts away from a low sun), `bush`, `fern`, `flowers`, `mushrooms` (`glow:0` for ordinary ones), `stump` (`axe:true`), `log`. Palettes `TONE.grass loam earth straw daub leaf`.
 - Props: `place(L,'name',x,y,{rot,scale,...})`. Names are in the gallery images and `library/*.js`.
@@ -145,5 +146,14 @@ Dungeon({id:'shrine',title:'...',
 - `goTo('cistern')` or `goTo('under')` shows the other floor at once, whole. On the same floor `goTo('sanctum')` only makes it the current room.
 - DM window: floor buttons with more than one floor, then every room of the floor shown, each with its own controls and Reset. "Reset this floor" and "Reset whole dungeon" below. The light slider belongs to the floor shown. A single room shows none of these.
 
+## Fog of war and occlusion
+Opt in per floor: `fog:true` covers every unrevealed room with a dark, drifting veil; `occlusion:true` stops light at walls and closed doors. Floors without them, and single rooms, are unchanged.
+- Walls painted with `walls`, `wallPath` or `cottageWalls` block light and sight automatically. Pass `occlude:false` to paint without blocking, then record the blocking line yourself with `occludeRun(points,closed)`, leaving the gap for a secret door, so the map shows one unbroken wall.
+- Where one room's walls meet another's, run them on to the other wall's line (it paints over the ends), otherwise light leaks through the corner.
+- Room keys: `revealed:true` for rooms seen from the start; `shape:[[x,y,w,h],...]` what Reveal uncovers (default `[area]`), corridors included, ending just short of a door; `doors:()=>[{a:[x,y],b:[x,y],open:0..1}]` door lines, 12 units outside the wall line like `occludeRun`. The closed part blocks; a door more than about a third open lets light through. The moment a door opens, the room on its far side is revealed whole, if the near side is revealed (each side is found 34 units from the door's middle, inside a room's `shape`). Doors already open when the map loads reveal nothing, so a room the DM concealed stays concealed.
+- The DM window gives each room Reveal/Conceal, at once on the player screen; `ALL.seen` keeps it through a refresh and resets clear it. Clicks in the fog do nothing.
+- `visibleAt(x,y)` and `clearLine(x0,y0,x1,y1)` (after `sightFrame()`) are for tests.
+- Pattern: secret door, in `references/mechanics.md`. Example: `dungeons/hidden-shrine`.
+
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.

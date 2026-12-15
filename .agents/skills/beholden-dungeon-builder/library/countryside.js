@@ -139,7 +139,7 @@ PROPS.lantern=(L,o)=>{if(o.post!==false){dropShadow(L,circle(0,0,9),8);wood(L,ci
 /* timber-framed walls with limewashed daub on a fieldstone footing.
    Same rules as wallPath: walk with the room on your RIGHT, 42 thick, drawn outside the line. Break the list at a doorway. */
 function cottageWalls(L,pts,o={}){
- const n=pts.length,T=42,segs=[],daub=o.daub||TONE.daub,beam=o.beam||TONE.darkwood,foot=o.footing||[[132,126,120],[118,114,112],[144,136,126]];
+ if(o.occlude!==false)occludeRun(pts,o.closed);const n=pts.length,T=42,segs=[],daub=o.daub||TONE.daub,beam=o.beam||TONE.darkwood,foot=o.footing||[[132,126,120],[118,114,112],[144,136,126]];
  for(let i=0;i<(o.closed?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],d=Math.atan2(b[1]-a[1],b[0]-a[0]);segs.push({a,b,d,l:Math.hypot(b[0]-a[0],b[1]-a[1])})}
  const turn=(p,q)=>{let t=q.d-p.d;while(t>Math.PI)t-=TAU;while(t<-Math.PI)t+=TAU;return t};
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?Math.tan(turn(p,s)/2):0;s.e1=q?Math.tan(turn(s,q)/2):0});

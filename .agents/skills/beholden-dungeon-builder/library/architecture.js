@@ -87,7 +87,7 @@ function pit(L,path,o={}){
 
 /* [golden] block walls along axis-aligned runs. Each run is a list of points walked with the room on the RIGHT hand. */
 function walls(L,runs,o={}){
- const T=o.thick||42,bands=[],tone=o.tone||TONE.wall;
+ const T=o.thick||42,bands=[],tone=o.tone||TONE.wall;if(o.occlude!==false)for(const run of runs)occludeRun(run,false);
  for(const run of runs)for(let i=0;i<run.length-1;i++){
   let[x,y]=run[i],[X,Y]=run[i+1],dx=Math.sign(X-x),dy=Math.sign(Y-y),len=Math.abs(X-x)+Math.abs(Y-y);
   if(i<run.length-2){const n=run[i+2],c=dx*Math.sign(n[1]-Y)-dy*Math.sign(n[0]-X);len+=c>0?T:-T}
@@ -103,11 +103,14 @@ function wallShade(L,sh){
  ink(L,sh,9,INK,mat(60));fill(L,sh,INK,mat(150));
 }
 
+/* loose block of wall stones, 42 deep: along x from 0 to len, the wall above y=0 (y -42 to 0), as walls() lays them. For secret doors that pivot or slide */
+function wallSlab(L,len,o={}){const tone=o.tone||TONE.wall;for(const[v,t]of[[1,15],[17,24]]){let u=0;while(u<len-1){let l=v>1?rr(26,44):rr(18,30);if(len-u-l<14)l=len-u;const q=[u+.8,-v-t,l-1.6,t];stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26});u+=l}}}
+
 /* block walls along ANY polyline: diagonals, octagons, curves sampled into points.
    Walk with the room on the RIGHT. closed joins last to first. quoins sets a corner stone at each bend.
    style 'stone' (default) or 'timber' */
 function wallPath(L,pts,o={}){
- const n=pts.length,segs=[],T=42,tone=o.tone||(o.style==='timber'?TONE.darkwood:TONE.wall);
+ const n=pts.length,segs=[],T=42,tone=o.tone||(o.style==='timber'?TONE.darkwood:TONE.wall);if(o.occlude!==false)occludeRun(pts,o.closed);
  for(let i=0;i<(o.closed?n:n-1);i++){const a=pts[i],b=pts[(i+1)%n],d=Math.atan2(b[1]-a[1],b[0]-a[0]);segs.push({a,b,d,l:Math.hypot(b[0]-a[0],b[1]-a[1])})}
  const turn=(p,q)=>{let t=q.d-p.d;while(t>Math.PI)t-=TAU;while(t<-Math.PI)t+=TAU;return t};
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?T*Math.tan(turn(p,s)/2):0;s.e1=q?T*Math.tan(turn(s,q)/2):0});

@@ -22,7 +22,7 @@ const approach=(v,goal,speed,dt)=>v+(goal-v)*(1-Math.exp(-dt*speed));
 /* ---- saved state --------------------------------------------------------- */
 const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
 function save(){try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}drawDM()}
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[]};for(const r of CFG.rooms)ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -56,7 +56,7 @@ const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.som
 function loadRoom(id){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
  for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._map){freeSprite(IMG._map);freeSprite(IMG._shadow)}
- scene=sc;ALL.room=first.id;IMG={_map:sprite(buildFloor(sc)),_shadow:sprite(paintShadow())};const shared=IMG;
+ scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey='';SIGHT.open=null;OCC.keys=[];IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??torch;resize(true);save();
@@ -68,22 +68,22 @@ function goTo(id){
  const sc=sceneOf(id),r=CFG.rooms.find(x=>x.id===id);if(!sc)return;
  if(sc===scene){if(r)focusRoom(r);return}
  loadRoom(id);Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged()}
-function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
+function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
-function resetAll(){quiet();for(const r of CFG.rooms)ALL.rooms[r.id]=r.state();ALL.log=[];for(const r of scene.rooms)inRoom(r,()=>r.reset?.());setRoom(room);save();if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];for(const r of scene.rooms)inRoom(r,()=>r.reset?.());setRoom(room);save();if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 let last=0;
 function frame(ms){
  requestAnimationFrame(frame);const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
- each(r=>{r.update?.(t,dt);r.lights?.(t)});
+ each(r=>{r.update?.(t,dt);r.lights?.(t)});sightFrame();
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
- beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52]);
+ beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52],occOn());
  draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
  each(r=>r.draw?.(t,dt));
  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
- each(r=>r.fx?.(t,dt));drawParts(dt);
+ each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);
 }
 
 /* ---- presentation: fit, zoom, pan, physical scale ------------------------------
@@ -119,7 +119,7 @@ function begin(){if(started||!ready)return;started=true;$('title').classList.add
    With both click and drag, a movement under 14 units counts as a click. */
 const pt=e=>{const b=$('hit').getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
 /* every room of the floor, later rooms on top. Each object remembers its room, and its code runs as that room. */
-const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(Boolean).map(o=>(o.room=r,o))));
+const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(o=>o&&visibleAt(o.x,o.y)).map(o=>(o.room=r,o))));   // nothing hidden in fog can be touched
 function find(x,y){const h=allHits();for(let i=h.length;i--;){const o=h[i];if(o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2)return o}return null}
 const runHit=(o,f,...a)=>f&&inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a));
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
@@ -152,15 +152,16 @@ function openDM(){
  d.body.oninput=e=>{if(e.target.id==='torch')LIGHT[scene.id]=torch=+e.target.value};
  drawDM();
 }
-const CORE={floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall:resetAll,room:i=>goTo(CFG.rooms[i].id)};
+const CORE={fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall:resetAll,room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 function drawDM(){
  if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
  const many=CFG.rooms.length>1,floors=!!CFG.floors,where=f=>f.name+(f.level<0?' (underground)':'');
- if(!floors)g('r').innerHTML=`${many?`<div>${CFG.rooms.map((r,i)=>btn('room:'+i,r.name||r.id,r===room)).join('')}</div>`:''}<h1>${room.name||CFG.title}</h1>${room.dm?.()||''}`;
+ const fogBtn=r=>fogOn()?' '+btn('fog',revealed(r)?'Conceal':'Reveal',revealed(r)):'';
+ if(!floors)g('r').innerHTML=`${many?`<div>${CFG.rooms.map((r,i)=>btn('room:'+i,r.name||r.id,r===room)).join('')}</div>`:''}<h1>${room.name||CFG.title}${fogBtn(room)}</h1>${room.dm?.()||''}`;
  else{  // floor buttons only with several floors; then every room of this floor, each with its own controls
   const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
-  g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
+  g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
  if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
  g('p').innerHTML=btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+btn('hideclue','Hide clue')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(many?btn('resetall','Reset whole dungeon',false,'danger'):'');
  g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';

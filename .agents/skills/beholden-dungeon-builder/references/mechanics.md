@@ -14,6 +14,7 @@ Building blocks to combine. Avoid repeating a whole puzzle.
 | Rising hazard | an integer level in `S`, eased in `anim`, shown by the room | tidewell `S.flood` |
 | Reveal | paint the secret into the map; cover it with a sprite or effect | tidewell pool |
 | Move to another room | `goTo(id)` from a door hit | gallery |
+| Secret door | paint the wall unbroken (`occlude:false`), record occluders with the gap; `S.found` (DM) adds a faint seam sprite and the hit, `S.secret` slides a `wallSlab` sprite into the wall, clipped to the gap; list it in `doors()`, and opening it reveals the room behind. Never in `hits()` before it is found | hidden-shrine `nave` |
 
 ## Sketches for others (not yet built)
 - **Weights and scales:** each weight's owner is null, left or right. Totals are sums; tilt eases towards `clamp((l-r)/40,-1,1)`. Drop on the nearest pan within about 90 units, otherwise return home.
