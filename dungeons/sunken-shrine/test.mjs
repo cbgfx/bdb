@@ -24,6 +24,7 @@ export default async d=>{
  await d.sleep(4500);d.check('the Sanctum pool drained while the players were below',await d.ev(`inRoom('sanctum',()=>anim.pool)<.05`));
  await d.shot('06-pool-drained');
  await d.tap('chest');await d.sleep(900);d.check('the chest opens',(await d.stateOf('sanctum')).chest===true);
+ const openIdle=await d.idle();d.check('drained pool and open chest run at the decorative rate',openIdle.still,JSON.stringify(openIdle));
  await d.shot('07-chest-open');
  // refresh keeps every chamber
  await d.reload();d.check('every chamber survives a refresh',(await d.stateOf('ante')).lever&&(await d.stateOf('cistern')).valve===3&&(await d.stateOf('sanctum')).chest);

@@ -5,8 +5,10 @@
    ========================================================================== */
 const NL=32;                                    // lights per frame (shader cost grows with this)
 const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false});
-const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
-const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
+/* CAM maps world units to the canvas: [left, top, 2/width, 2/height] of the part of the floor the canvas shows */
+let CAM=[0,0,1/960,1/540],VIEWR=[0,0,W,H],LIGHTCULL=null;
+const VS=`attribute vec2 p;uniform vec4 r,cam;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4((w.x-cam.x)*cam.z-1.,1.-(w.y-cam.y)*cam.w,0.,1.);}`;
+const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform vec4 ocr;uniform vec2 fsz;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
 float h(vec2 o){return texture2D(M,uv+o*px).r;}
 float r2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r2(i),r2(i+vec2(1,0)),f.x),mix(r2(i+vec2(0,1)),r2(i+vec2(1,1)),f.x),f.y);}
@@ -14,9 +16,9 @@ void main(){if(w.x<clip.x||w.x>clip.z||w.y<clip.y||w.y>clip.w)discard;
 vec4 a=texture2D(A,uv);if(a.a<.004)discard;vec3 m=texture2D(M,uv).rgb;
 vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+vec2(h(vec2(5,0))-h(vec2(-5,0)),h(vec2(0,5))-h(vec2(0,-5)))*1.4;
 g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
-vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.4*(smoothstep(.5,.98,n.z)-.5);float k=snw*o*(smoothstep(.5,.68,c)*.78+.08);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);a.rgb=mix(a.rgb,vec3(.9,.93,.98)*(.86+.2*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.55));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
+vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w*fsz,.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.4*(smoothstep(.5,.98,n.z)-.5);float k=snw*o*(smoothstep(.5,.68,c)*.78+.08);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);a.rgb=mix(a.rgb,vec3(.9,.93,.98)*(.86+.2*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.55));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
 vec3 L=ambc*amb*(1.-s.r)*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
-for(int i=0;i<${NL};i++){if(LR[i]<1.)break;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);if(l>=LR[i])continue;float f=1.-l/LR[i];f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp(w.x/1920.,.002,.998),1.-clamp(w.y/1080.,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;if(f==0.)continue;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
+for(int i=0;i<${NL};i++){if(LR[i]<1.)break;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);if(l>=LR[i])continue;float f=1.-l/LR[i];f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp((w.x-ocr.x)*ocr.z,.002,.998),1.-clamp((w.y-ocr.y)*ocr.w,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;if(f==0.)continue;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
 if(sky>.5){L+=KC*s.r*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));L+=SC*s.g*max(dot(n,SD),0.)+MC*s.b*max(dot(n,MD),0.);sp+=(SC*s.g*pow(max(dot(n,normalize(SD+vec3(0,0,1))),0.),34.)+MC*s.b*pow(max(dot(n,normalize(MD+vec3(0,0,1))),0.),34.))*sh;}
 vec3 c=a.rgb*L+sp*.55*a.a+a.rgb*m.b*glow;c=c/(1.+max(max(c.r,c.g),c.b)*.22)*1.16;
 float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,0.),a.a)*alpha;}`;
@@ -62,11 +64,11 @@ function setupGL(){
 const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
 /* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
 function draw(s,x,y,w,h,o={}){
- if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
- gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0,k=(s.q||2)/2;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);   // k: relief is measured over the same world distance at every resolution
+ gl.uniform4f(u.r,x,y,w,h);gl.uniform4f(u.cam,...CAM);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,k/s.w,k/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-1e6,-1e6,1e6,1e6]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* Cache the lit floor only when consecutive frames have identical illumination.
-   The animated path keeps drawing straight to the display. */
+   The animated path keeps drawing straight to the display. paint() draws the floor; rect = the world area the canvas shows. */
 const FLOOR_CACHE={map:null,w:0,h:0,fb:null,tex:null,bright:null,previous:null,key:null,program:null,pulseProgram:null};
 const FLOOR_COPY=`precision highp float;varying vec2 uv;uniform sampler2D A;
 void main(){gl_FragColor=texture2D(A,vec2(uv.x,1.-uv.y));}`;
@@ -88,14 +90,14 @@ function releaseFloorCache(){
  if(c.bright)gl.deleteTexture(c.bright);
  Object.assign(c,{map:null,fb:null,tex:null,bright:null,previous:null,key:null});
 }
-function drawFloor(map,glow,key,scissored,bake=null){
+function drawFloor(map,glow,key,scissored,bake=null,paint=()=>draw(map,0,0,FW,FH,{glow}),rect=[0,0,FW,FH]){
  const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
  if(c.map!==map||c.w!==w||c.h!==h){
   releaseFloorCache();Object.assign(c,{map,w,h});
  }
  const stable=c.previous===key;c.previous=key;
  if(c.tex===false||(!stable&&c.key!==key)){
-  draw(map,0,0,W,H,{glow});return;
+  paint();return;
  }
  if(c.key!==key){
   if(!c.tex)c.tex=floorTexture(w,h);
@@ -108,20 +110,20 @@ function drawFloor(map,glow,key,scissored,bake=null){
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){complete=false;break}
    if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,pulseColours(bake.sample,i?1.13:.87))}
-   gl.clear(gl.COLOR_BUFFER_BIT);draw(map,0,0,W,H,{glow});
+   gl.clear(gl.COLOR_BUFFER_BIT);paint();
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(scissored)gl.enable(gl.SCISSOR_TEST);
   if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,bake.activeColours)}
   if(!complete){
    gl.deleteFramebuffer(c.fb);gl.deleteTexture(c.tex);if(c.bright)gl.deleteTexture(c.bright);
-   c.fb=null;c.tex=false;c.bright=null;draw(map,0,0,W,H,{glow});return;
+   c.fb=null;c.tex=false;c.bright=null;paint();return;
   }
   c.key=key;
  }
  const p=bake?(c.pulseProgram||(c.pulseProgram=prog(FLOOR_PULSE))):(c.program||(c.program=prog(FLOOR_COPY)));
  gl.useProgram(p.p);bind(0,c.tex);gl.uniform1i(p.u.A,0);
  if(bake){bind(1,c.bright);gl.uniform1i(p.u.B,1);gl.uniform1f(p.u.pulse,bake.pulse)}
- gl.uniform4f(p.u.r,0,0,W,H);gl.uniform2f(p.u.rot,1,0);
+ gl.uniform4f(p.u.r,...rect);gl.uniform4f(p.u.cam,...CAM);gl.uniform2f(p.u.rot,1,0);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
@@ -133,14 +135,22 @@ function put(s,x,y,o={}){
 /* shader effect. o: amt, c1 c2 c3 ([r,g,b] 0..1), k, rot, mask (IMG name or sprite whose alpha shapes it) */
 function effect(name,x,y,w,h,o={}){
  const e=PX[name]||(PX[name]=prog(PRE[name]||fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
- gl.useProgram(e.p);bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
+ gl.useProgram(e.p);bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform4f(u.cam,...CAM);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
  gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
-let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false;
-function light(x,y,z,r,c,k=1,steady=false){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r);steadySlots.push(steady)}
+let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false,steadyLights=false;   // steadyLights: lights() on a baked floor take no shared pulse
+/* on a tiled floor only lights that reach the view are kept (LIGHTCULL) */
+function light(x,y,z,r,c,k=1,steady=false){if(k<=.01||r<1)return;const v=LIGHTCULL;if(v&&(x+r<v[0]||x-r>v[2]||y+r<v[1]||y-r>v[3]))return;if(LRa.length>=NL&&!TILES.on){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r);steadySlots.push(steady||steadyLights)}
 function floorLightKey(ambient,colour,glow){
  return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,occOn()?SIGHT.ver:null,
   skyOn()?[SKY.key,SKY.wet,SKY.cover,...skyLight()]:null]);
 }
-function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[];steadySlots=[]}
+/* a tiled floor may hold more lights than the shader takes: keep those that reach rooms the players can see, nearest the middle of the view first */
+function trimLights(){
+ const n=LRa.length;if(n<=NL)return;const cx=(VIEWR[0]+VIEWR[2])/2,cy=(VIEWR[1]+VIEWR[3])/2,seen=fogOn()?scene.rooms.filter(revealed).flatMap(shapeOf):null;
+ const score=i=>{const x=LPa[i*3],y=LPa[i*3+1],r=LRa[i];return(!seen||seen.some(([a,b,w,h])=>x+r>=a&&x-r<=a+w&&y+r>=b&&y-r<=b+h)?0:1e9)+Math.hypot(x-cx,y-cy)};
+ const keep=[...Array(n).keys()].sort((a,b)=>score(a)-score(b)).slice(0,NL).sort((a,b)=>a-b);
+ LPa=keep.flatMap(i=>LPa.slice(i*3,i*3+3));LCa=keep.flatMap(i=>LCa.slice(i*3,i*3+3));LRa=keep.map(i=>LRa[i]);
+}
+function beginLit(amb,ambc,occ=false){const u=P1.u;trimLights();while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform4f(u.ocr,OCC.region[0],OCC.region[1],1/OCC.region[2],1/OCC.region[3]);gl.uniform2f(u.fsz,1/FW,1/FH);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[];steadySlots=[]}

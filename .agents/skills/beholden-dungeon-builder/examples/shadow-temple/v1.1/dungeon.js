@@ -78,16 +78,20 @@ Dungeon({
   ...WING_X.map((x,s)=>({id:'clue'+s,x,y:197,w:236,h:54,click:()=>showClue(CLUES[s])})),
   ...(S.solved?[]:Array.from({length:8},(_,id)=>{const i=id%4,d=id>3?-1:1;return{id:'pillar'+id,x:pillarX(id,S.pos[i]),y:ROW_Y[i],r:58,click:()=>toggleHold(id),
    drag:judging?null:{move:dx=>{anim.drag={i,p:clamp(S.pos[i]+d*dx/STEP,-1,1)}},end:()=>{const p=anim.drag?.p??S.pos[i];anim.drag=null;movePillar(i,Math.round(p)||0)},cancel:()=>anim.drag=null}}}))],
+ animating(){
+  const off=(v,goal)=>Math.abs(v-goal)>.003;
+  return !!anim.drag||anim.flash>.003||S.pos.some((p,i)=>off(anim.x[i],p))||anim.glow.some((g,i)=>off(g,S.held.includes(i)?1:0))||off(anim.door,S.open?1:0);
+ },
  update(t,dt){
   const g=anim.drag;for(let i=0;i<4;i++)anim.x[i]=approach(anim.x[i],g?.i===i?g.p:S.pos[i],g?.i===i?24:9,dt);
   for(let i=0;i<8;i++)anim.glow[i]=approach(anim.glow[i],S.held.includes(i)?1:0,6,dt);
   anim.door=approach(anim.door,S.open?1:0,1.5,dt);anim.flash*=Math.exp(-dt*3);
  },
- lights(t){
-  for(const[x,y,p]of ALLT)light(x+Math.sin(t*11+p)*2,y+Math.cos(t*13+p)*2,74,470,[1,.6,.28],1.6*flick(t,p)*torch);
-  for(const y of[220,400,620,800])light(960,y,80,330,[.6,.28,1],(.95+.2*Math.sin(t*1.3+y))*(1+anim.flash));
+ environmentLights(){for(const[x,y]of ALLT)light(x,y,74,470,[1,.6,.28],1.6*.86*torch)},   // the torches: baked, with the shared flicker
+ lights(){   // the veil, the doors and held seals answer the puzzle at once
+  for(const y of[220,400,620,800])light(960,y,80,330,[.6,.28,1],.95*(1+anim.flash));
   for(const x of WING_X)light(x,60,60,60+anim.door*330,[1,.78,.42],2.1*anim.door);
-  for(let i=0;i<8;i++)light(pillarX(i,anim.x[i%4]),ROW_Y[i%4]+4,72,290,SEALS[i%4].color,2.3*anim.glow[i]*(1+.1*Math.sin(t*5+i)));
+  for(let i=0;i<8;i++)light(pillarX(i,anim.x[i%4]),ROW_Y[i%4]+4,72,290,SEALS[i%4].color,2.3*anim.glow[i]);
  },
  draw(){
   for(const x of WING_X)slidingDoors('door',x,72,anim.door,{clip:[x-60,0,x+60,200]});
@@ -96,10 +100,11 @@ Dungeon({
   effect('veil',918,150,84,720,{amt:.95+anim.flash*.9+(S.solved?.35:0),c1:[.2,.07,.42],c2:[.78,.45,1],c3:[.75,.6,1]});
   for(const x of WING_X)effect('mist',x-370,110,740,800,{c1:[.2,.15,.32]});
  },
- fx(t,dt){
+ atmosphere(t,dt){
   for(const[x,y,p]of ALLT)flame(x,y,p,t,dt);
   for(const[x,y]of ALLC)candleGlow(x,y,t);
   if(Math.random()<dt*9){const d=Math.random()<.5?-1:1;spark({x:960+d*30,y:170+Math.random()*680,vx:d*(8+Math.random()*26),vy:Math.random()*16-8,d:2+Math.random()*2.5,r:1.4+Math.random()*2.2,c:'#b57aff'})}
+  // held seals and the solved beams stay lit at the same decorative rate; the burst when a seal is taken is immediate
   for(let i=0;i<8;i++)if(anim.glow[i]>.02){const[x,y]=spot(i);blob(x,y,104+6*Math.sin(t*4+i),SEALS[i%4].css,.42*anim.glow[i]);if(Math.random()<dt*12)spark({x:x+Math.random()*60-30,y:y+Math.random()*60-30,vy:-24-Math.random()*30,d:1+Math.random(),r:1.6+Math.random()*2,c:SEALS[i%4].css})}
   if(S.solved&&S.held.length===4)for(const[a,b]of[[0,1],[2,3]]){const p=S.held.find(v=>v%4===a),q=S.held.find(v=>v%4===b),my=(ROW_Y[a]+ROW_Y[b])/2,g=Math.min(anim.glow[p],anim.glow[q]);beam(...spot(p),960,my,SEALS[a].css,t,g);beam(...spot(q),960,my,SEALS[b].css,t+3,g);blob(960,my,60,'#ffffff',.5*g)}
  },

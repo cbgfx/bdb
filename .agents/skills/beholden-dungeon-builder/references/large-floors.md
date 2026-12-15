@@ -1,0 +1,68 @@
+# Large floors
+
+How the engine keeps a floor bigger than one screen within a fixed memory budget (`engine/tiles.js`), and what it measured. For the rules that paint code must follow, see Large floors in `engine-api.md`.
+
+## When a floor is tiled
+A floor no larger in area than 1920 x 1080, and within the GPU's largest texture at 2 pixels per unit, is painted whole, exactly as before 0.1.8: one colour and one material texture of 3840 x 2160 (about 63 MiB), shown through a canvas the size of the floor that the page zooms and pans. Every earlier dungeon, the golden regression and the frozen releases are of this kind.
+
+A larger floor would need more than that for each extra screen of map: a 64-chamber floor of 6720 x 3000 units would take 13440 x 6000 pixels per texture, 615 MiB for the pair, larger than many GPUs accept as one texture. Such a floor is tiled instead. There are no settings; the choice follows from the floor's size and `MAX_TEXTURE_SIZE`.
+
+## How a tiled floor is drawn
+- **The low-resolution map.** On loading the floor, its paint code runs once at the largest power of two pixels per unit (2, 1, 0.5 ...) that keeps the map within 2048 pixels across. This pass records the walls for sight and shadows, and notes where every `region()` leaves the random numbers. Its texture pair (at most 2048 x 2048, 32 MiB; 1680 x 750, under 10 MiB, for 64 chambers) is kept while the floor is shown. The fitted view and the DM's Entire Map draw from it, so neither needs any tile.
+- **Tiles.** Closer in, the floor is drawn from tiles of 512 x 512 pixels at the power of two nearest the screen's pixels per unit, up to 2. A tile covers 256 units at full detail and is stored with a 16-pixel margin (544 x 544, 2.26 MiB for colour and material) so relief and blur match where tiles meet. It is painted with 128 units of ground around it, then cut down, so shadows blurred across its edge come out complete.
+- **Painting.** Tiles in view are painted first, nearest the middle first, one per task so the page keeps responding; until a tile is ready the low-resolution map shows in its place. When all of the view is painted, the ring of tiles around it is painted ahead in spare moments. Nothing is painted while the view is moving, or for 120 ms after it stops, because one tile can take half a second on a slow machine and would make panning stutter.
+- **Tile budget.** Tile textures may reach one and a half times what the window can need at once: the tiles across and down the canvas at √2 pixels of texture per canvas pixel, plus one. For a 1920 x 1080 canvas that is 42 tiles, 95 MiB. Past it, the least recently seen tiles are freed; tiles on screen never are. Painting ahead stops rather than push out anything on screen or next to it. This budget covers tile textures only; the other memory a tiled floor holds is listed below.
+- **The canvases** fill the window but hold no more pixels than 1920 x 1080, as on a standard floor: on a 2560 x 1440 window they are 1920 x 1080 and the browser scales them up. Lighting, shadow masks, fog, sky, weather, the grid, effects and clicks all follow the view. The lit floor is cached as on standard floors, so a still view costs nothing; while panning, the view is shaded once per frame.
+
+## What else a tiled floor holds
+The tile budget is the only part that grows with travel. The rest is fixed for a floor and freed when the floor changes:
+- the low-resolution texture pair (under 10 MiB at 64 chambers, at most 32 MiB);
+- the lit-floor cache and the shadow, fog and sky masks, sized by the canvas (so at most 1920 x 1080), not the floor;
+- the window-sized canvases and WebGL's own buffers;
+- each room's sprites, which depend on what the rooms draw, not on the floor's size;
+- the recorded walls and the `region()` record, a few numbers per wall and per region.
+The benchmark measures the browser's whole GPU and process memory, not only tiles, so all of this is included in its figures.
+
+## Hidden pages
+While the player page is hidden no tile is painted. A hidden page asks for no frames, and the next frame once it is shown again asks for the tiles it lacks. The DM's Entire Map draws from the low-resolution map, so it never waits for tiles.
+
+## Identical tiles
+A tile is painted by running the same paint code again for just that piece, so it must come out exactly as the same ground does in any other piece:
+- Rooms whose paint box misses a tile are skipped; each room reseeds before painting, so skipping one never changes another.
+- Long loops wrap each piece in `region()`. When a tile skips a piece, the random numbers jump to where the recorded full pass left them, so everything after it is unchanged.
+- Tiles paint on the processor (`willReadFrequently`). The GPU canvas blurs large shadows differently with the canvas's size, which left seams of up to 38/255; on the processor, with the 128-unit surround, eight sampled tiles of the 32-chamber floor match the same ground painted as one larger piece to within 3/255 at their edges (one pixel inside one tile differs by 7/255, which cannot show as a seam). A smaller surround is faster but not safe: at 48 or 64 units the edges differ by up to 26/255, at 96 units by 12/255.
+- `tiles-regression.mjs` checks this on every run, together with repainting a tile twice.
+
+## State is not graphics
+Rooms keep their state in `ALL` as always. Every room's `update`, `lights` and `draw` run each frame whether or not any tile near it exists, the fog mask is drawn from room shapes, and doors and walls come from the recorded geometry. A tile can be freed and painted again at any moment without anything at the table changing.
+
+## Lights
+Only lights whose radius reaches the view are kept. If more than 32 still do (a fitted view of a large lit floor), the engine keeps those that reach revealed rooms, nearest the middle of the view. Shadow masks cover the view, at the same detail as on a standard floor, and each light's visible area is cached until the light moves, its radius crosses a step of 32 units, or a door changes.
+
+## Measurements
+Development machine: Windows 11, AMD Radeon RX 6750 XT, headless browsers, 1920 x 1080 window, 2026-12-15. The table machine (Intel HD Graphics 530, Linux, Firefox) is not yet measured.
+
+`scale-benchmark.mjs`, 64 chambers (6720 x 3000 units):
+
+| | Chrome | Firefox |
+|---|---|---|
+| Ready after opening | 5.2 s | 7.0 s |
+| Low-resolution map paint | 4.3 s | 3.9 s |
+| One tile: paint / upload | 442 / 2 ms | 468 / 3 ms |
+| Time to fill one view at full detail (30-35 tiles) | 12-14 s | 13-16 s |
+| Share of that time spent painting | 97% | 97% |
+| Tiles freed in a six-place trip / textures still alive | 148 / 0 | 148 / 0 |
+| Tile memory at peak / budget | 95 / 95 MB | 95 / 95 MB |
+| Browser GPU memory: start / peak / settled | 351 / 721 / 693 MB | 140 / 285 / 285 MB |
+| Browser private memory: start / peak / settled | 955 / 1399 / 1406 MB | 1039 / 1279 / 1225 MB |
+
+Memory levels off. In earlier six-cycle runs (travel, zoom, floor changes, Entire Map) GPU memory held at 816 MB (4 chambers, standard floor) and 693 MB (16 chambers) from the second cycle on.
+
+**Where the memory goes (Chrome).** Tracking every WebGL texture and canvas in the page:
+- The page's own textures are 88 MB on a standard floor (floor pair 63, lit-floor cache 16, shadow atlas 7, sprites 2) and at most 132 MB on a tiled floor (tiles 95, low-resolution pair 11, cache 16, atlas 7, sprites 2). Canvases add 28-39 MB.
+- A blank page in the same headless Chrome takes 459 MB private and 46 MB GPU memory.
+- The rest of Chrome's GPU figure is the browser's own and moves with painting, not with what the page holds: with the same 88 MB of page textures it read 716, 298 and 772 MB at different moments. It is highest just after a floor is painted on accelerated canvases.
+- Firefox holds the same page in 285 MB of GPU memory.
+- Room sprites are small (34 textures, 2 MB, for 16 chambers), so building them lazily would save little.
+
+**Why tiles are slow.** Most of a tile's time is the 128-unit surround: the same tile paints in 73 ms without it and 495 ms with it, because it paints 3.8 times the area. Painting 2 x 2 tiles at once costs 216 ms a tile, but blocks the page for 0.9 s. With a surround of 16 or 32 units, tile edges differ from the larger paint by up to 20/255. This is not caused by `region()` padding, the map's final blur or canvas shadows, and the cause is not yet known.

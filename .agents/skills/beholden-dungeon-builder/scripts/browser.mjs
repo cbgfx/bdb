@@ -27,7 +27,7 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
  await start();
  if(shots)fs.mkdirSync(shots,{recursive:true});const url=pathToFileURL(path.resolve(file)).href;
  const settle=async()=>{for(let i=0;i<160;i++){await sleep(400);try{if(await p.ev(ready))return;const m=await p.ev(`$('ts').textContent`);if(/could not start/.test(m))throw Error('FATAL '+m)}catch(e){if(/FATAL/.test(e.message))throw e}}throw Error('Dungeon never became ready: '+p.errors.join('\n'))};
- const k=()=>p.ev(`(()=>{const b=$('hit').getBoundingClientRect();return[b.left,b.top,b.width/W]})()`);
+ const k=()=>p.ev(`(()=>{if(typeof TILES==='object'&&TILES.on)return[innerWidth/2-view.cx*scale,innerHeight/2-view.cy*scale,scale];const b=$('hit').getBoundingClientRect();return[b.left,b.top,b.width/(typeof FW==='number'?FW:W)]})()`);   // window position of map point 0,0, and pixels per unit
  const mouse=async(type,x,y)=>{const[a,b,s]=await k();await p.send('Input.dispatchMouseEvent',{type,x:a+x*s,y:b+y*s,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1})};
  const where=async id=>{const o=await p.ev(`(()=>{const o=(typeof allHits==='function'?allHits():(room.hits?.()||[]).filter(Boolean)).find(o=>String(o.id)===${JSON.stringify(String(id))});return o&&[o.x,o.y]})()`);if(!o)throw Error('Nothing interactive called '+id);return o};
  let bad=0,dm=null;const results=[];
@@ -35,6 +35,13 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
   ev:e=>p.ev(e),get errors(){return[...old,...p.errors]},get requests(){return[...oldReq,...p.requests]},sleep,
   state:()=>p.ev('JSON.parse(JSON.stringify(S))'),
   stateOf:id=>p.ev(`JSON.parse(JSON.stringify(ALL.rooms[${JSON.stringify(id)}]))`),   // any room's saved state, on any floor
+  // waits (up to 15 s) for every mechanism on this floor to settle, then counts over one second:
+  // paints, full-floor material shading passes, rooms without animating(), rooms still animating
+  idle:async()=>{
+   await p.ev(`new Promise(r=>{const t=performance.now();(function f(){!scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()))||performance.now()-t>15000?r():setTimeout(f,100)})()})`);await sleep(400);
+   const[paints,shading,legacy,moving]=JSON.parse(await p.ev(`new Promise(r=>{let n=0,f=0;const o=frame,od=draw;frame=(...a)=>{n++;return o(...a)};draw=(m,...a)=>{if(m===IMG._map||m?.floor)f++;return od(m,...a)};setTimeout(()=>{frame=o;draw=od;r(JSON.stringify([n,f,scene.rooms.filter(r=>!r.animating&&(r.update||r.lights||r.draw||r.fx||r.doors)).map(r=>r.id),scene.rooms.filter(r=>r.animating&&inRoom(r,()=>r.animating())).map(r=>r.id)]))},1000)})`));
+   return{paints,shading,legacy,moving,still:!legacy.length&&!moving.length&&paints<=36&&shading===0};
+  },
   check(name,ok,info=''){if(!ok)bad++;results.push({name,ok:!!ok});console.log((ok?'PASS  ':'FAIL  ')+name+(ok||info===''?'':'   '+info));return!!ok},
   async tapAt(x,y){await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y);await sleep(80)},
   async tap(id){await d.tapAt(...await where(id))},                             // real mouse click on a hits() object
@@ -55,7 +62,7 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
   dmText:()=>dm.ev('document.body.innerText'),dmEv:e=>dm.ev(e),
   async dmShot(name){await dm.send('Emulation.setDeviceMetricsOverride',{width:900,height:1100,deviceScaleFactor:1,mobile:false});await sleep(200);const r=await dm.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(shots||'.',name+'.png'),Buffer.from(r.result.data,'base64'))},
   playerText:()=>p.ev('document.body.innerText'),
-  get failed(){return bad},results,
+  get failed(){return bad},results,get pid(){return ch.pid},profile:prof,   // for measuring the browser's own memory
   async close(){try{ch.kill()}catch{}await sleep(700);for(let i=0;i<5;i++){try{fs.rmSync(prof,{recursive:true,force:true});break}catch{await sleep(500)}}}
  };
  await p.send('Page.navigate',{url});try{await settle()}catch(e){await d.close();throw e}return d;

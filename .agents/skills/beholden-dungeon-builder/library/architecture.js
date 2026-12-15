@@ -6,48 +6,48 @@
 
 /* [golden] craggy rock filling everything outside the rooms */
 function boulders(L,o={}){
- const x0=o.x0??-40,x1=o.x1??W+50,tones=o.tones||TONE.rock;
- fill(L,box(0,0,W,H),o.gap||'#0b080c',mat(20));
- const list=[];for(let y=-30;y<H+60;y+=52)for(let x=x0;x<x1;x+=62)list.push([x+rr(-24,24),y+rr(-20,20),rr(30,64)]);
+ const x0=o.x0??-40,x1=o.x1??FW+50,tones=o.tones||TONE.rock;
+ fill(L,box(0,0,FW,FH),o.gap||'#0b080c',mat(20));
+ const list=[];for(let y=-30;y<FH+60;y+=52)for(let x=x0;x<x1;x+=62)list.push([x+rr(-24,24),y+rr(-20,20),rr(30,64)]);
  list.sort((p,q)=>p[2]-q[2]+rr(-14,14));
- for(const[x,y,r]of list){
+ for(const[x,y,r]of list)region(L,x-r*2,y-r*2,r*4,r*4,()=>{
   const n=13,ph=R()*TAU,sx=rr(1,1.4),pts=Array.from({length:n},(_,i)=>{const t=ph+i/n*TAU,k=r*rr(.78,1.2);return[x+Math.cos(t)*k*sx,y+Math.sin(t)*k]}),p=smooth(pts);
-  L.a.save();L.a.shadowColor='#000';L.a.shadowBlur=26;L.a.shadowOffsetY=10;fill(L,p,'#000');L.a.restore();
+  L.a.save();L.a.shadowColor='#000';L.a.shadowBlur=13*Q;L.a.shadowOffsetY=5*Q;fill(L,p,'#000');L.a.restore();
   stone(L,p,x-r*1.5,y-r*1.2,r*3,r*2.4,pick(tones),{top:128,ink:3,hatch:r/4,shine:70});
   const{a,m}=L;m.save();m.clip(p);const g=m.createRadialGradient(x-r*.1,y-r*.15,r*.1,x,y,r*1.25);g.addColorStop(0,mat(175,80));g.addColorStop(.6,mat(135,55));g.addColorStop(1,mat(45,10));m.fillStyle=g;m.fillRect(x-r*2,y-r*2,r*4,r*4);m.restore();
   a.save();a.clip(p);// chiselled facets: a lit and a shaded side on each plane
   for(let i=0;i<7;i++){const t=R()*TAU,d=r*rr(.15,.75),fx=x+Math.cos(t)*d*sx,fy=y+Math.sin(t)*d,q=r*rr(.22,.5),f=line(...Array.from({length:5},(_,k)=>{const u=t+k/5*TAU;return[fx+Math.cos(u)*q*rr(.7,1.3),fy+Math.sin(u)*q*rr(.6,1.1)]}));f.closePath();
    const up=Math.sin(t)<.1;a.fillStyle=up?'#ffe8cc1c':'#0a060c4a';a.fill(f);m.save();m.clip(p);m.globalAlpha=.5;m.fillStyle=mat(up?190:105,60);m.fill(f);m.restore();ink(L,f,1.5,'#0f0b1280')}
   for(let i=0;i<4;i++)crack(L,x+rr(-r,r)*.7,y+rr(-r,r)*.7,r*rr(.5,1),undefined,2);a.restore();
- }
+ },30);
 }
 
 /* [golden] large flagstones in mixed sizes, aligned to the 60-unit grid.
    path = Path2D of the room; area x,y,w,h should cover it in multiples of 120 */
 function flagstones(L,path,o={}){
- const X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??W),Y1=Y0+(o.h??H),tone=o.tone||TONE.floor;
+ const X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
  clipTo(L,path,()=>{
-  fill(L,box(0,0,W,H),o.grout||'#1a141c',mat(80));
-  for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120){
+  fill(L,box(0,0,FW,FH),o.grout||'#1a141c',mat(80));
+  for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120)region(L,x,y,120,120,()=>{
    const t=R();let c=t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
    for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
-  }
+  },30);
  });
 }
 
 /* small rounded cobbles: streets, cellars, kitchens */
 function cobbles(L,path,o={}){
- const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??W),Y1=Y0+(o.h??H),tone=o.tone||TONE.floor;
- clipTo(L,path,()=>{fill(L,box(0,0,W,H),o.grout||'#17131a',mat(70));let row=0;
-  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});
+ const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
+ clipTo(L,path,()=>{fill(L,box(0,0,FW,FH),o.grout||'#17131a',mat(70));let row=0;
+  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);region(L,cx-r,cy-r,r*2,r*2,()=>stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30}),10)}});
 }
 
 /* wooden boards. dir 'h' or 'v' */
 function planks(L,path,o={}){
- const X0=o.x??0,Y0=o.y??0,w=o.w??W,h=o.h??H,b=o.board||30,tone=o.tone||TONE.wood,hor=(o.dir||'h')==='h';
- clipTo(L,path,()=>{fill(L,box(0,0,W,H),'#140b08',mat(90));const M=hor?h:w,N=hor?w:h;
-  for(let i=0;i<M;i+=b){let s=-rr(0,160);while(s<N){const l=rr(150,290),q=hor?[X0+s+1,Y0+i+1,l-2,b-2]:[X0+i+1,Y0+s+1,b-2,l-2];wood(L,slab(...q,.7,2),...q,pick(tone),{top:rr(140,148),ink:1.8});
-   for(const e of[7,l-7])for(const u of[.28,.72]){const X=hor?X0+s+e:X0+i+b*u,Y=hor?Y0+i+b*u:Y0+s+e;fill(L,circle(X,Y,1.7),'#1a0f0a',mat(90,120))}s+=l}}});
+ const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,b=o.board||30,tone=o.tone||TONE.wood,hor=(o.dir||'h')==='h';
+ clipTo(L,path,()=>{fill(L,box(0,0,FW,FH),'#140b08',mat(90));const M=hor?h:w,N=hor?w:h;
+  for(let i=0;i<M;i+=b){let s=-rr(0,160);while(s<N){const l=rr(150,290),q=hor?[X0+s+1,Y0+i+1,l-2,b-2]:[X0+i+1,Y0+s+1,b-2,l-2];region(L,...q,()=>{wood(L,slab(...q,.7,2),...q,pick(tone),{top:rr(140,148),ink:1.8});
+   for(const e of[7,l-7])for(const u of[.28,.72]){const X=hor?X0+s+e:X0+i+b*u,Y=hor?Y0+i+b*u:Y0+s+e;fill(L,circle(X,Y,1.7),'#1a0f0a',mat(90,120))}},10);s+=l}}});
 }
 
 /* ring of cut blocks: pool rims, plinths, circular floors. r0 inner, r1 outer, n blocks */

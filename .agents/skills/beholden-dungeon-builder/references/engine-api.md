@@ -1,8 +1,8 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Day and night · Weather · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Large floors · Fog of war and occlusion · Day and night · Weather · Reserved names
 
-The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
+A floor is 1920 x 1080 units (`W`, `H`) unless it sets `size:[w,h]`; `FW`, `FH` are the size of the floor shown. It scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
 The engine owns the view: fit (the default), mouse-wheel zoom, right-drag pan, and `0` or the DM's Fit map to fit again. `hits()`, drags and `labels` keep working in world units at any zoom; never read the window size in a dungeon. x goes right, y goes down, angles are radians, `TAU` is a full turn.
 
@@ -17,17 +17,19 @@ Dungeon({
  state:()=>({turns:[0,0,0],solved:false}),     // fresh saved state; a new object each time
  secrets:['phrases found only in the solution'],
  seed:12,                            // change for a different arrangement of cracks and stones
- ambient:[.43,.4,.52],               // base light colour, or a function of time
+ ambient:[.43,.4,.52],               // base light colour; keep it fixed so a settled room can rest
  paint(L){ boulders(L); /* floors, engravings, walls, then props */ },
  sprites:{ valve:()=>spriteLayer(120,120,L=>PROPS.valve(L,{color:[220,60,40]}),3) },
  grid:{area:()=>poly([[300,200],[1600,200],[1600,900],[300,900]])},
  labels(c){ mapLabel(c,'PUMP ROOM',960,60) },
  enter(){ Object.assign(anim,{rot:S.turns.map(t=>t*TAU/4),flash:0}) },   // set anim from S, no transition
  hits:()=>VALVES.map(([x,y],i)=>({id:'valve'+i,x,y,r:55,click(){ if(S.solved)return; S.turns[i]=(S.turns[i]+1)%4; S.solved=won(); save() }})),
+ animating(){ return S.turns.some((v,i)=>Math.abs(anim.rot[i]-v*TAU/4)>.003) },   // true only while something still moves
  update(t,dt){ S.turns.forEach((v,i)=>anim.rot[i]=approach(anim.rot[i],v*TAU/4,8,dt)) },
- lights(t){ light(960,300,90,600,[1,.65,.3],1.5*flick(t,0)*torch) },
+ environmentLights(){ light(960,300,90,600,[1,.65,.3],1.5*.86*torch) },   // a stationary torch: baked, shares one flicker
+ lights(){ if(S.solved)light(960,620,80,420,[.5,.85,1],2) },              // a puzzle light: live while things move, then baked
  draw(t){ VALVES.forEach(([x,y],i)=>put('valve',x,y,{rot:anim.rot[i],shadow:true,glow:hoverId==='valve'+i?1.5:.5})) },
- fx(t,dt){ flame(960,300,0,t,dt) },
+ atmosphere(t,dt){ flame(960,300,0,t,dt) },                               // decorative flames, about 30 Hz
  dm:()=>`<h2>Solution</h2>...${btn('solve','Solve')}`,
  commands:{ solve(){ S.turns=[2,0,3];S.solved=true;save() } }
 });
@@ -45,10 +47,12 @@ All are optional except `state` and `paint`.
 | `begin()` | once the map has loaded | Opening flourish |
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
 | `update(t,dt)` | every frame | Ease `anim`. Do not change `S` here: frames stop in hidden tabs, so rules must not depend on them |
-| `lights(t)`, `draw(t,dt)`, `fx(t,dt)` | every frame | See below |
-| `atmosphere(t,dt)` | about 30 Hz while visible and idle | Local decorative flames or ambient effects. Sparks and ripples started here stay at this rate |
-| `animating()` | before a scheduled frame | Optional predicate for authored mechanisms that settle. Return true while full-rate animation is needed |
-| `environmentLights(t)` | when stationary light inputs change on eligible floors | Decorative illumination with a shared pulse |
+| `lights(t)` | every frame while a mechanism moves; on a settled floor once, into the bake | Puzzle and cue lights. No time term: their values must hold still while `animating()` is false |
+| `draw(t,dt)` | every painted frame | Sprites and shader effects. Effects such as water and veils animate on the decorative frames |
+| `fx(t,dt)` | every painted frame | Effects of a mechanism in motion only (a beam in flight, a flare). Sparks and ripples started here keep the page at full rate |
+| `atmosphere(t,dt)` | about 30 Hz while visible and idle | Decorative flames, candles, glows, motes, ambient ripples, and anything that stays lit after a solve. Sparks and ripples started here stay at this rate |
+| `animating()` | before a scheduled frame | Required in every room with `update`, `lights`, `draw`, `fx` or `doors`; without it the room draws at full rate forever. Return true only while an authored value is still easing toward `S` (tolerance about .003), so that a finished beam or a held glow counts as settled |
+| `environmentLights(t)` | when stationary light inputs change | Torches, braziers, candles and lamps at base brightness (`.86*torch`); they share one baked flicker. Pass `true` after the strength for steady light |
 | `hits()` | pointer events | Interactive areas |
 | `labels(c)` | resize, grid toggle | Static lettering on a 2D canvas |
 | `grid` | | `{area:()=>path or [paths], size:60, x, y, color}` |
@@ -114,22 +118,22 @@ To define more, see the notes above `EFFECTS` in `engine/light.js`.
 
 The engine can reuse the illuminated floor in GPU memory while its lighting inputs stay the same. Fog, particles, moving sprites and authored light animations keep their normal cadence. Floor changes and changes to the framebuffer size replace the cached result.
 
-Use `environmentLights(t)` for stationary decorative sources. Supply their authored base brightness and call `save()` when a source is switched or changes color. A floor without sky, animated ambient light or a regular `lights(t)` hook bakes dim and bright material renders and blends between them with a shared pulse. A decorative source can contribute steady light by passing `true` after the intensity argument to `light()`. Door geometry and other changes to the lighting inputs invalidate the bake. During a change the engine draws the current lighting immediately and bakes again once the inputs settle. Keep puzzle lights, moving lights and effects synchronized to action cues in `lights(t)`. Floors that use it evaluate both hooks on normal render frames.
+Use `environmentLights(t)` for stationary decorative sources. Supply their authored base brightness and call `save()` when a source is switched or changes color. A floor without sky or a function for `ambient`, whose rooms with `lights(t)` all declare `animating()`, bakes dim and bright material renders and blends between them with a shared pulse. A decorative source can contribute steady light by passing `true` after the intensity argument to `light()`. Keep puzzle lights, moving lights and cue lights in `lights(t)`: while any such room is animating they are evaluated and shaded live every frame, so a mechanism's light changes show at once; when it settles they join the bake as steady, unpulsed light. `save()`, hover changes, door geometry and the DM's light level also invalidate the bake. During a change the engine draws the current lighting immediately and bakes again once the inputs settle. Do not use `flick(t)` in any light: it forces the whole floor to be shaded again every frame.
 
-The player backing canvas is 1920×1080, with no depth buffer or multisample resolve. The camera keeps the map's aspect ratio and zooms through the same backing surface. Procedural color and material textures still paint at two pixels per world unit.
+On a standard floor the player backing canvas is the floor itself, 1920×1080, with no depth buffer or multisample resolve, and the page zooms and pans it. On a large floor the canvases are the size of the window and draw the part of the floor in view (see Large floors). Procedural color and material textures paint at two pixels per world unit.
 
 Flames and particles accumulate additively within their effects canvas. The browser composites that canvas over the map with ordinary transparency, so author colors and opacity for that result. Entire Map uses the same compositing when it captures the floor.
 
-Floor artwork is painted and uploaded once per floor load. Shadow masks update on relevant geometry or light-position changes, and stationary fog redraws when reveal state changes. The player pass clips shading to the viewport and the fog bounds. Static scenes render on demand, inactive floors release their artwork textures, and hidden player pages suspend continuous drawing. Each active floor already shares a single baked color texture and material texture across its rooms. Additional per-light textures, sprite atlases or chunk grids should earn their cost on a measured workload.
+Standard floor artwork is painted and uploaded once per floor load; large floors are painted in tiles (see Large floors). Shadow masks update on relevant geometry or light-position changes, and stationary fog redraws when reveal state changes. The player pass clips shading to the viewport and the fog bounds. Static scenes render on demand, inactive floors release their artwork textures, and hidden player pages suspend continuous drawing. Additional per-light textures or sprite atlases should earn their cost on a measured workload.
 
 Regular materials pack height, shininess and emission into RGB. The shadow atlas packs four visibility masks per RGBA tile. Effects read the opacity of their masks, which share an empty material texture. The illuminated floor cache reuses one framebuffer for its textures. Switching floors releases the previous floor cache immediately, and leaving an occluded or sky-lit floor for one without that feature releases its mask buffers. Entire Map keeps its snapshot and drawing scratch surface at or below the resolution of the player map.
 
-A full-floor procedural color and material pair at 3840×2160 costs about 63 MiB before illumination buffers or browser presentation surfaces. Large imported maps will need a budget for resident chunks, including their source textures, shadows and baked illumination. Chunk bounds must use map coordinates and retain material and shadow continuity at their edges. Keep the overview independent of full-resolution chunk residency. The current renderer loads one whole floor at a time.
+A full-floor procedural color and material pair at 3840×2160 costs about 63 MiB before illumination buffers or browser presentation surfaces. That is the most a floor keeps whole; larger floors hold a fixed budget of tiles instead.
 
 The shadow atlas stores visibility, so changing torch intensity reuses it. The material shader skips lights outside their radius and stops evaluating lights that contribute nothing in shadow. Weather and cue-driven material lighting still update on render frames. Rendering weather, lighting or FX at a separate lower resolution adds scaling and compositing work, so measure the complete browser frame before selecting a smaller buffer.
-`light(x,y,height,radius,[r,g,b],strength)`. At most 32 per frame; extras are dropped with a warning, which fails the tests. A good torch: height 74, radius 400 to 470, `[1,.6,.28]`, strength `1.6*flick(t,phase)*torch`. Multiply ordinary flames by `torch` so the DM's light slider works. Low lights rake across the stone and bring out relief.
+`light(x,y,height,radius,[r,g,b],strength)`. At most 32 per frame on a standard floor; extras are dropped with a warning, which fails the tests. On a large floor only lights that reach the view count, and if more than 32 do, the engine keeps those reaching revealed rooms, nearest the middle of the view. A good torch: height 74, radius 400 to 470, `[1,.6,.28]`, strength `1.6*.86*torch` in `environmentLights`. Multiply ordinary flames by `torch` so the DM's light slider works. Low lights rake across the stone and bring out relief.
 
-## Overlay effects (in `fx(t,dt)`)
+## Overlay effects (in `atmosphere(t,dt)`, or `fx(t,dt)` while a mechanism moves)
 Additive glow above everything. Colours must be six-digit hex, such as `'#ffb04a'`.
 - Every frame: `flame(x,y,phase,t,dt,size,[outer,mid,core,halo])`, `candleGlow(x,y,t)`, `blob(x,y,r,colour,alpha)`, `beam(x1,y1,x2,y2,colour,t,alpha,{width,jitter,core})`, `lightning(x1,y1,x2,y2,colour,alpha,spread)`, `motes(x,y,w,h,dt,{rate,c,vx,vy,r,life})`.
 - Once, from anywhere: `burst(x,y,colour,count,{speed,from})` (over 30 reads as an explosion), `ripple(x,y,colour,{speed,life,width,from})`, `spark({x,y,vx,vy,d,r,c})`.
@@ -151,7 +155,7 @@ Dungeon({id:'keep',title:'...',subtitle:'...',rooms:[
 Each room has its own `S`. `goTo('crypt')` shows it at once. The DM window gains room buttons and a whole-dungeon reset. Read another room's state through `roomState('hall')`. Let players click the opened door itself to move on.
 
 ## Floors
-For connected chambers, give the dungeon `floors` and each room a `floor`. All rooms of a floor share one 1920 x 1080 map and are painted, lit, drawn and clickable together, so players walk from one chamber into the next. A floor is at most 32 x 18 squares; bigger levels are split across floors.
+For connected chambers, give the dungeon `floors` and each room a `floor`. All rooms of a floor share one map and are painted, lit, drawn and clickable together, so players walk from one chamber into the next. A floor is 1920 x 1080 (32 x 18 squares) unless it sets `size:[w,h]`; see Large floors.
 ```js
 Dungeon({id:'shrine',title:'...',
  floors:[{id:'ground',name:'Temple',level:0,ambient:[.43,.4,.52],paint:L=>boulders(L),labels(c){...}},
@@ -160,12 +164,24 @@ Dungeon({id:'shrine',title:'...',
         {id:'sanctum',floor:'ground',area:[840,180,900,720],state,paint /* ... */},
         {id:'cistern',floor:'under',area:[300,180,1320,720],state,paint /* ... */}]});
 ```
-- Floor keys: `name`, `level` (below 0 is underground), `ambient`, `light` (starting light level, 1 = normal), `mapGlow`, `seed`, `paint(L)` (rock and anything outside the rooms, painted first), `labels(c)`, `grid` (else each room's `grid`, else its `area`).
-- Room keys: everything in the Room interface, plus `floor` and `area:[x,y,w,h]` (its default grid). Each room paints its own floor, walls and props, in world coordinates; `ambient` belongs to the floor.
-- Each room keeps its own `S`, `anim`, sprites and `hoverId`; the engine switches them before calling the room's code, timers included. Ids of hits and sprites only need to be unique within a room. Keep the lights of a whole floor under 32.
+- Floor keys: `name`, `level` (below 0 is underground), `size:[w,h]` (units, multiples of 60), `ambient`, `light` (starting light level, 1 = normal), `mapGlow`, `seed`, `paint(L)` (rock and anything outside the rooms, painted first), `labels(c)`, `grid` (else each room's `grid`, else its `area`).
+- Room keys: everything in the Room interface, plus `floor`, `area:[x,y,w,h]` (its default grid) and `bounds:[x,y,w,h]` (where its paint reaches, if further than its shape and two squares around it). Each room paints its own floor, walls and props, in world coordinates; `ambient` belongs to the floor.
+- Each room keeps its own `S`, `anim`, sprites and `hoverId`; the engine switches them before calling the room's code, timers included. Ids of hits and sprites only need to be unique within a room. Keep the lights of a standard floor under 32.
 - Across rooms: `roomState('cistern')` reads or changes another room's state (then `save()`), on any floor. Draw from it every frame, so a change made downstairs is already visible when the players come up. `inRoom('sanctum',()=>{...})` runs code as another room.
 - `goTo('cistern')` or `goTo('under')` shows the other floor at once, whole. On the same floor `goTo('sanctum')` only makes it the current room.
 - DM window: floor buttons with more than one floor, then every room of the floor shown, each with its own controls and Reset. "Reset this floor" and "Reset whole dungeon" below. The light slider belongs to the floor shown. A single room shows none of these.
+
+## Large floors
+Give a floor `size:[w,h]` for a level bigger than one screen. Nothing else changes for the table: fit shows the whole floor, zoom and pan work as always, the DM's Entire Map shows it all. A floor no larger in area than 1920 x 1080 is painted whole, exactly as before. A larger one is tiled automatically (`engine/tiles.js`; design and measurements in `references/large-floors.md`): painted once at low resolution for the fitted view and the Entire Map, and in tiles at full resolution where the players look, within a fixed memory budget. Rooms, fog, doors and puzzles never depend on which tiles are loaded: every room's `update`, `lights` and `draw` run as usual, so a lever can open a door at the far end while that end is not loaded.
+
+Tiles are painted by running the same `paint` code again for each piece, so write paint code that a tile can repeat exactly:
+- Paint in world coordinates, as always. Never read the layer's canvas size, call `setTransform` on it, or use `Math.random`; `mirrorLeft` works only on standard floors.
+- A room's paint should stay within its `shape` plus two squares, or set `bounds`. Tiles skip rooms whose box misses them.
+- Ground painted across a large area (rock, grass, a dungeon-wide floor) belongs in the floor's `paint`. Wrap each piece of a long loop in `region(L,x,y,w,h,()=>{...},pad)`: a tile that cannot see the box (plus `pad`) skips it, and the random numbers carry on exactly as if it had run. `pad` must cover everything the piece draws outside its box: cracks, shadows, outlines. The library's ground painters already do this.
+- For thousands of tiny marks drawn in one batch, take `v=viewOf(L)` once and draw a mark only `if(inView(v,x,y,w,h,pad))`, but draw R() for it either way: the count of random numbers must never depend on what is in view.
+- `art()` cuts the part of an image a tile shows, so a whole imported map costs memory only for the tiles in view.
+- `maskOf()` covers 1920 x 1080 by default; give it the size it needs.
+- Every room's `draw()` runs every frame wherever the view is; keep it light.
 
 ## Fog of war and occlusion
 Opt in per floor: `fog:true` covers every unrevealed room with a stationary dark veil and feathered reveal edges; `occlusion:true` stops light at walls and closed doors. Floors without them, and single rooms, are unchanged.
@@ -205,4 +221,4 @@ sky:{indoors:[...], windows:[...],
 - `ALL.weather` is `'clear'`, `'rain'`, `'snow'` or `'storm'`, for anything else that should follow it (the cottage keeps its fireflies to clear nights). `SKY.wet`, `SKY.cover` (snow), `SKY.flash` are eased 0..1.
 
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE FLOOR_CACHE FLOOR_COPY drawFloor floorLightKey anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE FLOOR_CACHE FLOOR_COPY drawFloor floorLightKey anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog setupOcc occUpdate fogOn occOn shapeOf inRects revealed steadyLights steadySlots environmentalSample sampledFloor animated atmospheric ambientFx requestFrame ZERO releaseFloorCache releaseOcc releaseSkyMask FW FH region viewOf inView CAM VIEWR LIGHTCULL trimLights maskScale lightPoly TILES maxTex tiledFloor backingSize tileBytes tileBudget paintArea startTiles releaseTiles tileLevel tilesIn drawTiles wantTiles pumpTiles OVI overviewPixels roomBox paintFloor camera zoomMax FRAMEGLOW GRIDKEY`. A clash stops the page with a clear console error, which the tests catch.

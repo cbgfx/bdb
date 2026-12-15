@@ -13,6 +13,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 - **Style:** dark ink outlines, painted stone and wood, deep shadow where floor meets wall, warm light against saturated magic. Not photo-real, flat vector or pixel art.
 - **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives fit, wheel zoom and right-drag pan on the player screen, and grid; dungeons need nothing for it.
 - **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
+- **Large levels:** a floor bigger than one screen sets `size:[w,h]`. The engine tiles it within a fixed memory budget and shows a low-resolution map when zoomed out; there are no settings. Paint code must repeat exactly for every tile: see Large floors in `references/engine-api.md`.
 - **Fog of war and secrets:** when players should not see the whole map, turn on fog and occlusion for the floor: the DM reveals rooms, walls and closed doors stop light and sight, and secret doors look like wall until the DM marks them found. On floors of several rooms, the DM window's Entire Map shows the whole floor, fog lifted, and reveals or conceals a room on click. See Fog of war and occlusion in `references/engine-api.md`.
 - **Day and night:** places under the open sky get one DM switch between sunlight and moonlight; lamps out of doors light themselves at night; light reaches indoors through windows and open doors. See Day and night in `references/engine-api.md`.
 - **Weather:** the same places get one DM selector, Clear / Rain / Snow / Thunderstorm. Rain wets exposed surfaces, snow applies stationary cover, and storms add lightning. See Weather in `references/engine-api.md`.
@@ -24,7 +25,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 **1. Interpret.** List the objects players touch, what each does, the hidden state, the win condition, every failure and its cost, and what the DM will want to override. Fill small gaps with good DM judgement and tell the user what you chose. Ask only when an answer would change the whole design.
 
-**2. Compose.** Decide the room's shape, focal point, palette (two or three dominant colours, one accent), light sources, and what moves while nobody touches anything. Choose a silhouette that suits this place; do not default to the two-wing temple or the octagon. The canvas is 1920 x 1080, with 60 units per 5-ft square. Write the coordinates down first.
+**2. Compose.** Decide the room's shape, focal point, palette (two or three dominant colours, one accent), light sources, and what moves while nobody touches anything. Choose a silhouette that suits this place; do not default to the two-wing temple or the octagon. Positions are in map units, 60 to a 5-ft square. A floor is 1920 x 1080 units unless it sets `size:[w,h]`; larger floors are tiled by the engine (see Large floors in `references/engine-api.md`). Units are not screen pixels: the engine scales the map to the window and caps what it renders at 1920 x 1080 pixels. Write the coordinates down first.
 
 **3. Gather artwork.** Open `library/gallery-props.png`, `library/gallery-mechanisms.png` and `library/gallery-countryside.png` to see what exists. Read `references/art-direction.md` for how the look is made. Expect to paint new pieces: each dungeon should have a few objects drawn only for it, above all its centrepiece.
 
@@ -47,8 +48,14 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 ## Things that go wrong
 - **Flat stickers.** An object painted without its material pass gets no relief from the lights. Use `stone`, `wood`, `cloth` or `metal`, or pass a `mat()` to `fill` and `ink`.
 - **Baked movers.** Anything that moves, glows on demand or disappears must be a sprite drawn in `draw()`, not painted into the map.
-- **Decorative flicker.** Author stationary torch and candle illumination at its base brightness in `environmentLights(t)`. Eligible floors bake the shared pulse and composite it independently of flame motion. Keep cue-driven or moving lights in `lights(t)` and moving flame or particle artwork in `fx(t,dt)`. Paint architecture and stationary furniture once into the floor's color and material textures. See Lights in `references/engine-api.md`.
-- **Static by default.** Paint walls, terrain, vegetation, furniture and their material relief into the reusable floor. Use the lower-cadence `atmosphere(t,dt)` hook for localized ambient flames when they add to the scene. Keep immediate mechanisms and encounter effects on the regular animation hooks, and use `animating()` for a mechanism that comes to rest. Author particles for a purpose and let them expire. Clear weather is still, snow is static outdoor cover, and rain and storms animate only where the sky reaches.
+- **Rendering all the time.** A room at rest must not keep drawing at full rate or shade its whole floor again; the standard tests fail it if it does. Follow these rules in every room:
+  - Declare `animating()` in any room with `update`, `lights`, `draw`, `fx` or `doors`. It returns true only while an eased value is still moving toward `S`. A finished beam or a held glow counts as at rest.
+  - Put torches, braziers, candles and lamps in `environmentLights()` at base brightness (`1.6*.86*torch`). They share one baked flicker. Never put `flick(t)` or another time term in a light.
+  - Put puzzle and cue lights in `lights()`. They are shaded live while a mechanism moves and join the bake once it stops, so mechanically meaningful light changes still show at once.
+  - Draw decorative flames, glows, motes, ambient ripples and anything that stays lit after a solve in `atmosphere(t,dt)`, at about 30 Hz. Keep `fx(t,dt)` for effects of a mechanism in motion: sparks and ripples started there keep the page at full rate.
+  - Give `ambient` as a fixed colour, not a function. Shader effects in `draw` (water, veils, mist) animate on the decorative frames; they need no loop of their own.
+  - Paint walls, terrain, vegetation and furniture into the floor once. Clear weather is still, snow is static cover, and rain and storms animate only where the sky reaches.
+  - In `test.mjs`, check the solved or opened state with `d.idle()` (see `references/testing.md`).
 - **Stale timers.** Use `later()`, never `setTimeout`: reset and room changes cancel it.
 - **Lost state.** Facts go in `S`, followed by `save()`. Animation values go in `anim`.
 - **Too dark to play.** Moody is good, but players must read every square. Check the centre of the room.
@@ -57,7 +64,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 ## Files
 | Path | What it is |
 |---|---|
-| `engine/` | Painter, image import, lighting, particles, core, page shell |
+| `engine/` | Painter, image import, lighting, particles, fog and sight, sky, tiles for large floors, core, page shell |
 | `library/` | Architecture, props, mechanisms, glyphs, countryside (outdoors and cottages); gallery images |
 | `references/engine-api.md` | Every function, the room interface, a skeleton |
 | `references/art-direction.md` | How the look is made; recipes for new materials and objects |
@@ -65,8 +72,13 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 | `references/visual-quality.md` | Checklist for judging screenshots |
 | `references/testing.md` | The browser test driver |
 | `references/growing-the-library.md` | Adding art, importing licensed images, versioning |
-| `examples/shadow-temple/v1.0-golden/` | The original room. Never edit it |
-| `examples/shadow-temple/v1.1/`, `examples/tidewell/` | Source and tests of two finished dungeons |
+| `references/large-floors.md` | How large floors are tiled, the memory budget, and benchmark results |
+| `examples/shadow-temple/v1.1/`, `examples/tidewell/` | Source and tests of two finished dungeons; copy their rendering hooks |
 | `examples/gallery/` | Source of the gallery images; also shows a two-room dungeon |
+| `scripts/fixtures/golden/` | The original Shadow Temple page, used only by the regression test. Never edit it |
+| `scripts/fixtures/scale.mjs` | Generated 4- to 64-chamber floors for the large-floor test and benchmark |
+| `scripts/firefox.mjs` | Firefox driver for `scale-benchmark.mjs --firefox` |
+
+**Where to learn from.** This file, `engine/`, `library/`, `references/` and `examples/` are the only sources for new work, and they follow the current rendering rules. Frozen pages (`releases/` in any dungeon folder, and `scripts/fixtures/golden/`) are kept as history and for regression only. They use retired techniques, such as per-frame flicker and full-rate effects, so never read them for patterns or copy from them.
 
 Needs Node 22 or newer and Chrome, Edge or Chromium. If no browser is available, still build, check the logic in Node, and say plainly that the visuals were not tested.

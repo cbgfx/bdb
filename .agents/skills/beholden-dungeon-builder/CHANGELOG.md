@@ -2,17 +2,45 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
-## Unreleased
-- The player renderer uses a 1080p backing buffer without depth or multisampling. Static floors reuse their material-aware illumination and shadow caches. Ordinary stationary lights share a baked pulse, and encounter lighting remains independently controlled.
-- Decorative effects render at about 30 frames per second. Interaction requests an immediate frame, temporary particles stop waking the renderer after expiry, and hidden player windows suspend continuous drawing. Entire Map refreshes when its inputs change.
-- Clear weather is still, snow is stationary outdoor cover, and storms retain outdoor rain and lightning. Fog keeps its feathered reveal edges with a stationary veil.
-- Validated in Hidden Shrine and Woodland Cottage. Frozen releases retain their original builds.
-
-## 0.1.8 (2026-12-14)
+## 0.1.8 (2026-12-15)
+Entire Map
 - Entire Map in the DM window, on any floor of more than one room. It shows the whole current floor with the fog lifted, concealed rooms and secret passages included. Revealed rooms are bright with a solid green outline; concealed rooms are dimmed and hatched, with a dashed orange outline. Each is labelled.
-- Click a room on the Entire Map to reveal or conceal it; the player screen changes at once. Opening or using it never moves the player camera. It follows the floor chosen with the existing floor buttons and uses the existing artwork, room shapes and fog.
-- Single-room dungeons have no Entire Map button (checked in every dungeon's standard tests).
-- Acceptance test: `dungeons/hidden-shrine`.
+- Click a room on the Entire Map to reveal or conceal it; the player screen changes at once. Opening or using it never moves the player camera. It follows the floor chosen with the existing floor buttons and uses the existing artwork, room shapes and fog. It redraws only when what it shows changes.
+- Single-room dungeons have no Entire Map button (checked in every dungeon's standard tests). Acceptance test: `dungeons/hidden-shrine`.
+
+Corrections (independent code audit)
+- Fog covers a concealed room completely, including where it shares a wall with a revealed one. Objects in concealed rooms cannot be hovered or clicked.
+- A "Could not save progress" warning appears when the browser refuses to store the dungeon.
+- Resetting one room cancels only that room's pending timers.
+- Each floor starts at its own light level.
+- The release script refuses a build that has not passed its browser tests, or whose source changed since. Tests leave a `.bdb-tested` record, which git ignores.
+- Rooms that are only scenery, with no secrets, pass the standard tests.
+
+Static-first rendering
+- The player renderer uses a 1080p backing buffer without depth or multisampling. Static floors keep their lit floor and shadows and reuse them until something that lights them changes.
+- Stationary torches, braziers, candles and lamps (`environmentLights`) share one baked flicker. Puzzle and cue lights (`lights`) are shaded live while a mechanism moves, then join the bake as steady light once it settles; hover changes refresh it.
+- A room declares `animating()` while something it authored is still moving; otherwise the page draws only when something changes. Decorative flames, glows, motes and ambient ripples (`atmosphere`) draw at about 30 frames per second, and only while in view. Interaction asks for a frame at once, expired particles stop waking the renderer, and a hidden player window stops drawing.
+- Clear weather is still, snow is stationary outdoor cover, and storms keep outdoor rain and lightning. Fog keeps its feathered reveal edges with a stationary veil.
+- Memory: changing floors releases the previous floor's artwork, lit floor, shadow and sky buffers at once. Effect masks share one empty material texture. The Entire Map stays at or below the player map's resolution.
+- Woodland Cottage, Hidden Shrine, Tidewell, Sunken Shrine, Shadow Temple R1 and the gallery all follow these rules. At rest each draws at about 30 frames per second instead of 60 and shades its floor only when its lighting changes. Their artwork, mechanics and puzzles are unchanged; torch light keeps its flicker through the shared bake, and slow pulses on puzzle lights (Tidewell and Sunken Shrine pools, Shadow Temple veil and seals) are steady.
+- Tidewell: a beam that has reached its end counts as at rest, so a well solved by the players no longer keeps drawing at full rate.
+- Standard tests, on every floor of every dungeon: each room that moves declares `animating()`; once settled, the page paints at most 36 times a second and does not shade the floor again. `d.idle()` checks the same after a solve. The skill's instructions, API reference and sample room teach these rules.
+- Golden regression: the rebuilt Shadow Temple's lit frame is compared using the golden page's own flickering light rig, since the example now bakes its torches. Map, sprites and engine lighting must still match exactly.
+- Frozen releases keep their original builds.
+
+Large floors
+- A floor may set `size:[w,h]`. Up to the area of 1920 x 1080 it is painted whole, exactly as before; larger floors are tiled automatically, with no settings. The golden regression and every existing dungeon are unchanged.
+- A tiled floor is painted once at low resolution (at most 2048 pixels across) for the fitted view and the DM's Entire Map, and the walls are recorded in that pass. Closer in, it is drawn from 512-pixel tiles at the resolution the zoom needs; tiles in view are painted first, once the view has been still for 120 ms, the ring around the view is painted ahead in spare moments, and the least recently seen are freed once tile memory reaches one and a half times what the window can show. Tiles on screen are never freed.
+- Tiles repaint identically and join without seams: `region()` lets a tile skip what it cannot see while the random numbers carry on as if it had painted it, and each tile is painted on the processor with 128 units of ground around it so blurred shadows are complete. The library's ground painters, `art()` and paint code that follows the Large floors rules in `engine-api.md` work unchanged.
+- The canvases of a tiled floor fill the window but, as on standard floors, hold no more pixels than 1920 x 1080. A hidden player page paints no tiles. A light whose radius grows where it stands gets a new shadow area.
+- On a tiled floor lighting, shadows, fog, sky, weather, grid, effects and clicks follow the view. Only lights that reach the view count, and when more than 32 do, those reaching revealed rooms nearest the middle are kept. Shadow masks are cached per light.
+- Rooms, fog, doors and puzzles never depend on which tiles are loaded; a lever can light a seal at the far end of an unloaded floor.
+- `scripts/tiles-regression.mjs` (run by `all.mjs`) and `scripts/scale-benchmark.mjs`, on generated 4- to 64-chamber floors (`scripts/fixtures/scale.mjs`). Design and measurements: `references/large-floors.md`.
+
+Housekeeping
+- The golden Shadow Temple page moved from `examples/` to `scripts/fixtures/golden/`, beside the regression test that uses it. Examples hold only current dungeons that follow the current rendering rules.
+- Frozen releases are history and regression material only: the skill's instructions and library guide say never to read or copy them for new work.
+- Superseded prototypes, earlier comparison builds and temporary diagnostics were removed.
 
 ## 0.1.7 (2026-12-14)
 - Weather for every place under the open sky: Clear, Rain, Snow, Thunderstorm. One row in the DM window below Day / Night, shown only where there is sky; it changes the player screen at once and is saved with the dungeon. Reset Dungeon returns to the starting weather.

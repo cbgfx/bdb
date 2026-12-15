@@ -18,33 +18,33 @@ function along(pts,step){const o=[];let carry=0;for(let i=0;i<pts.length-1;i++){
 
 /* blades of grass, batched by shade so thousands stay fast. spots: [[x,y],...] */
 function grassBlades(L,spots,o={}){
- const tone=o.tone||TONE.grass,B=tone.map(()=>new Path2D()),S=new Path2D(),len=o.len||7;
- for(const[x,y]of spots){const n=o.n||3,t0=o.dir??R()*TAU;for(let i=0;i<n;i++){const t=t0+rr(-.9,.9),l=len*rr(.6,1.3),bx=x+rr(-3,3),by=y+rr(-3,3),ex=bx+Math.cos(t)*l,ey=by+Math.sin(t)*l,cx=bx+Math.cos(t+.5)*l*.5,cy=by+Math.sin(t+.5)*l*.5,b=B[R()*B.length|0];b.moveTo(bx,by);b.quadraticCurveTo(cx,cy,ex,ey);S.moveTo(bx+1,by+1.4);S.quadraticCurveTo(cx+1,cy+1.4,ex+1,ey+1.4)}}
+ const tone=o.tone||TONE.grass,B=tone.map(()=>new Path2D()),S=new Path2D(),len=o.len||7,v=viewOf(L);
+ for(const[x,y]of spots){const n=o.n||3,t0=o.dir??R()*TAU,seen=inView(v,x,y,0,0,len*1.4+6);for(let i=0;i<n;i++){const t=t0+rr(-.9,.9),l=len*rr(.6,1.3),bx=x+rr(-3,3),by=y+rr(-3,3),ex=bx+Math.cos(t)*l,ey=by+Math.sin(t)*l,cx=bx+Math.cos(t+.5)*l*.5,cy=by+Math.sin(t+.5)*l*.5,b=B[R()*B.length|0];if(!seen)continue;b.moveTo(bx,by);b.quadraticCurveTo(cx,cy,ex,ey);S.moveTo(bx+1,by+1.4);S.quadraticCurveTo(cx+1,cy+1.4,ex+1,ey+1.4)}}
  L.a.lineWidth=o.w||1.4;L.a.strokeStyle='#0a0e0866';L.a.stroke(S);
  B.forEach((b,i)=>{const k=(o.k||1)*(.92+i*.06);L.a.strokeStyle=rgb(tone[i],k*1.12);L.a.stroke(b);L.m.lineWidth=(o.w||1.4)+.6;L.m.strokeStyle=mat(150+i*7,12);L.m.stroke(b)});
 }
 
 /* grass ground. path = where; x,y,w,h = its bounds. density = tufts per 1000 square units */
 function meadow(L,path,o={}){
- const X0=o.x??0,Y0=o.y??0,w=o.w??W,h=o.h??H,tone=o.tone||TONE.grass,{a,m}=L;
+ const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,tone=o.tone||TONE.grass,{a,m}=L,v=viewOf(L);
  clipTo(L,path,()=>{
   fill(L,box(X0,Y0,w,h),rgb(tone[0],.78),mat(118,8));
-  for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),g=a.createRadialGradient(x,y,0,x,y,r),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
+  for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
    const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?150:96},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?150:96},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
-  for(let i=0;i<w*h/60;i++){a.fillStyle=R()<.6?'#10140a40':'#e8f0b01c';a.fillRect(X0+R()*w,Y0+R()*h,rr(.6,2),rr(.6,1.6))}
+  for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
   const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
-  for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h;for(let k=0;k<3;k++){const t=k/3*TAU+R();fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+  for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
  });
 }
 
 /* forest floor of loam, fallen leaves and twigs. Edges fade into what is around it. Call at the top level, not inside at() */
 function leafLitter(L,path,o={}){
- const X0=o.x??0,Y0=o.y??0,w=o.w??W,h=o.h??H,{a,m}=L,cols=o.leaves||[[132,92,44],[110,70,38],[96,100,50],[150,110,52],[86,60,36],[120,58,34]];
+ const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,{a,m}=L,v=viewOf(L),cols=o.leaves||[[132,92,44],[110,70,38],[96,100,50],[150,110,52],[86,60,36],[120,58,34]];
  a.save();m.save();a.filter=`blur(${18*Q}px)`;m.filter=`blur(${18*Q}px)`;fill(L,path,rgb(pick(TONE.loam),.9),mat(112,10));a.restore();m.restore();
- const inside=(x,y)=>a.isPointInPath(path,x*Q,y*Q),B=cols.map(()=>new Path2D()),T=new Path2D();
+ const inside=(x,y)=>a.isPointInPath(path,x*Q+(L.ox||0),y*Q+(L.oy||0)),B=cols.map(()=>new Path2D()),T=new Path2D();
  for(let i=0;i<w*h/120*(o.density??1);i++){const x=X0+R()*w,y=Y0+R()*h;if(!inside(x+rr(-40,40),y+rr(-40,40)))continue;
   if(R()<.07){const l=rr(8,22),t=R()*TAU;T.moveTo(x,y);T.lineTo(x+Math.cos(t)*l,y+Math.sin(t)*l);continue}
-  const b=B[R()*B.length|0],l=rr(3.5,6.5),t=R()*TAU;b.moveTo(x+Math.cos(t)*l,y+Math.sin(t)*l);b.ellipse(x,y,l,l*.5,t,0,TAU)}
+  const b=B[R()*B.length|0],l=rr(3.5,6.5),t=R()*TAU;if(!inView(v,x,y,0,0,8))continue;b.moveTo(x+Math.cos(t)*l,y+Math.sin(t)*l);b.ellipse(x,y,l,l*.5,t,0,TAU)}
  a.save();a.translate(1,1.4);a.fillStyle='#0a060640';for(const b of B)a.fill(b);a.restore();
  B.forEach((b,i)=>{a.fillStyle=rgb(cols[i],rr(.85,1.05));a.fill(b);m.fillStyle=mat(138+i*5,30);m.fill(b)});a.lineWidth=.6;a.strokeStyle='#1a0e0855';for(const b of B)a.stroke(b);
  a.lineWidth=1.3;a.strokeStyle='#3a2616';a.stroke(T);m.lineWidth=1.8;m.strokeStyle=mat(150);m.stroke(T);

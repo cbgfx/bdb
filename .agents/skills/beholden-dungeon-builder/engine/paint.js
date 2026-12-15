@@ -6,14 +6,27 @@
      L.m = material:  red = height, green = shine, blue = self-glow
    The lighting engine turns height into relief, so anything without a material
    pass looks like a flat sticker. mat(height, shine, glow) builds the colour.
-   World units: 1920 x 1080. One 5-ft square = 60 units. Q = pixels per unit.
+   World units: a floor is 1920 x 1080 unless it sets size:[w,h]. One 5-ft square = 60 units.
+   W,H = the standard floor; FW,FH = the floor being shown. Q = pixels per unit (2; less while a large floor is painted).
    ========================================================================== */
-const W=1920,H=1080,Q=2;
+const W=1920,H=1080;let Q=2,FW=W,FH=H;
 let seed=7;const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const rr=(a,b)=>a+R()*(b-a), pick=a=>a[R()*a.length|0], TAU=Math.PI*2, INK='#0f0b12';
 const mat=(h,s=0,e=0)=>`rgb(${h},${s},${e})`;
 const rgb=(c,k=1)=>`rgb(${c.map(v=>Math.max(0,Math.min(255,v*k))|0).join()})`;
-function layer(w,h){const mk=()=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d');x.scale(Q,Q);x.lineJoin=x.lineCap='round';return x};return{a:mk(),m:mk()}}
+function layer(w,h,o){const mk=()=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d',o);x.scale(Q,Q);x.lineJoin=x.lineCap='round';return x};return{a:mk(),m:mk()}}
+/* Large floors are painted in tiles (engine/tiles.js). viewOf(L) = the box [x0,y0,x1,y1], in the current coordinates,
+   that layer L can show, or null when it shows everything. inView(v,x,y,w,h,pad) tests a box against it.
+   region(L,x,y,w,h,fn,pad) paints fn only when its box is in view; when it skips, the random numbers continue
+   exactly as if fn had run, so every tile of a floor is identical where tiles meet. Without tiles it simply runs fn. */
+function viewOf(L){if(!L.view)return null;const t=L.a.getTransform();if(t.b||t.c)return null;const xs=[-t.e/t.a,(L.a.canvas.width-t.e)/t.a],ys=[-t.f/t.d,(L.a.canvas.height-t.f)/t.d];return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+const inView=(v,x,y,w=0,h=0,p=0)=>!v||x+w+p>=v[0]&&x-p<=v[2]&&y+h+p>=v[1]&&y-p<=v[3];
+function region(L,x,y,w,h,fn,p=40){
+ const P=L.plan;if(!P)return fn();const i=P.i++;
+ if(P.record){fn();P.seeds[i]=seed;P.next[i]=P.i;return}
+ if(P.next[i]===undefined||inView(viewOf(L),x,y,w,h,p))return fn();
+ seed=P.seeds[i];P.i=P.next[i];
+}
 function smooth(pts){const p=new Path2D(),n=pts.length,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=mid(pts[n-1],pts[0]);p.moveTo(...s);for(let i=0;i<n;i++)p.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%n]));p.closePath();return p}
 function slab(x,y,w,h,j=1.6,c=5){ // hand-cut stone outline
  const k=()=>rr(-j,j),q=Math.min(c,w/3,h/3);

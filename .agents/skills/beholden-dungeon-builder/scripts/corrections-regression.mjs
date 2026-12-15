@@ -210,7 +210,7 @@ try{
   : {status:null,error:Error('fixture spawn failure'),stdout:null,stderr:null};`);
  const failed=spawnSync(process.execPath,[path.join(fake,'scripts','all.mjs')],{encoding:'utf8'});
  check('runner returns failure for a spawn error and a signal',
-  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===2&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
+  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===3&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
   failed.stdout+failed.stderr);
 }finally{
  fs.rmSync(temp,{recursive:true,force:true});

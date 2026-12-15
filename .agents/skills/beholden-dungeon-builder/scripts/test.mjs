@@ -46,6 +46,17 @@ try{
  await d.dm(await d.dmEv(`!!document.querySelector('[data-c="resetfloor"]')`)?'resetfloor':'reset');d.check('reset restores the starting state',await d.ev('JSON.stringify(S)===JSON.stringify(room.state())'));
  const leak=await secrets();d.check('no DM secrets in player text',!leak.length,leak.join(' | '));
  await d.ev('S.__probe=1,save()');await d.reload();d.check('state survives a refresh',(await d.state()).__probe===1);await d.ev('resetRoom()');
+ // static-first: once its mechanisms settle, every floor paints at most at the decorative rate and reuses its lit floor
+ const floors=await d.ev('SCENES.map(s=>s.rooms[0].id)'),home=await d.ev('room.id');
+ for(const id of floors){
+  await d.ev(`goTo(${JSON.stringify(id)})`);
+  const{paints,shading,legacy,moving}=await d.idle();
+  const at=floors.length>1?' ('+await d.ev('scene.id')+')':'';
+  d.check('every room that moves declares animating()'+at,!legacy.length,'no animating(): '+legacy.join());
+  d.check('settled scene is not rendered continuously'+at,!moving.length&&paints<=36,paints+' paints in 1 s'+(moving.length?', still animating: '+moving.join():''));
+  d.check('settled scene does not shade its whole floor again'+at,shading===0,shading+' full-floor material passes in 1 s');
+ }
+ await d.ev(`goTo(${JSON.stringify(home)})`);
  const fps=await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>2000?r(Math.round(n/2)):requestAnimationFrame(f)})()})`),gpu=await d.ev(`(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})()`);
  console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.check('at least 40 fps',fps>=40,fps+' fps');
 }catch(e){crash=e;console.log('CRASH '+(e.stack||e))}

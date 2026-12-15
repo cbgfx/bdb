@@ -4,7 +4,7 @@ A passing run records which bundled HTML and browser tests passed. The release s
 
 `node scripts/test.mjs <dungeon-folder>` builds, opens a real browser, runs the standard checks, then your `test.mjs`.
 
-Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
+Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings. On every floor, once its mechanisms settle: every room that moves declares `animating()`, the page paints at most at the decorative rate, and the floor is not shaded again.
 
 ## Your test.mjs
 ```js
@@ -29,6 +29,7 @@ export default async d=>{
 | `restartBrowser()` | closes the whole browser as a person would, starts it again on the same profile and reopens the dungeon: proves the save survives |
 | `open(file)` | opens another built dungeon in the same browser (same storage); `open()` returns to this one |
 | `sleep(ms)` | waits |
+| `idle()` | waits up to 15 s for this floor's mechanisms to settle, then counts one second: `{paints, shading, legacy, moving, still}`. `still` is true when nothing is animating, every moving room declares `animating()`, it painted at most 36 times and shaded the whole floor 0 times |
 
 ## Always cover
 1. The solution, played with real input.
@@ -44,13 +45,16 @@ d.check('only the intended solution works',wins===1,wins);
 ```
 8. With fog: only revealed rooms are visible (`visibleAt`), closed doors block (`clearLine`), opening a door reveals the room beyond and a concealed room stays concealed with its door open, Reveal/Conceal from the DM, and an unfound secret door draws nothing and has no hit. With several rooms on a floor: the Entire Map (read its canvas `#ovc` in the DM window) shows concealed rooms' artwork, tells revealed from concealed, toggles a room on click, and leaves `view` untouched.
 9. With sky: both times of day, lamps out of doors out by day and lit at night, sunlight indoors only through openings (read `SKY.c`), and brightness from the lit frame (`gl.readPixels`), not the page. Each weather: rain and snow out of doors and not inside (draw the weather layer alone), wetness and snow cover, a lightning flash (poll frames for its peak), the choice kept after `restartBrowser()`.
-10. Screenshots of the start, mid-action, failure, a clue, solved, and the DM window. Let animations peak or settle before each.
+10. Rendering at rest after solving, opening or draining anything that stays lit: `d.check('solved: decorative rate only',(await d.idle()).still)`.
+11. Screenshots of the start, mid-action, failure, a clue, solved, and the DM window. Let animations peak or settle before each.
 
 The test browser is headless at 1920 x 1080. It cannot confirm two physical monitors, pop-up blocking or real fullscreen; say so when delivering.
 
 ## After changing the engine or library
-- `node scripts/regression.mjs` compares the painted map, sprites and lit frame with the untouched original.
-- `node scripts/all.mjs` runs that plus every example. Allow a few minutes.
+- `node scripts/regression.mjs` compares the painted map, sprites and lit frame with the untouched original (`scripts/fixtures/golden/`).
+- `node scripts/tiles-regression.mjs` plays a 32-chamber large floor (`scripts/fixtures/scale.mjs`): tiles repaint identically and join without seams, tile memory stays within budget while travelling the floor, and fog, doors and a puzzle spanning the floor work whatever is loaded.
+- `node scripts/all.mjs` runs those plus every example. Allow several minutes.
+- `node scripts/scale-benchmark.mjs [chambers] [--firefox [--show]] [--out file.json]` is a short, targeted check of one large floor (64 chambers by default), each test stopped after 120 seconds with a note of what it was waiting for: cold start, the paint and upload time of single tiles, a six-place trip at full detail (time to fill each view, tiles freed and their textures deleted), and the browser's own memory at start, at peak and settled. `--firefox` runs it in Firefox (`scripts/firefox.mjs`); `--show` gives it a real window, which is how to measure a table machine's own GPU. Long endurance runs belong on the table machine with the final build. Results so far are in `references/large-floors.md`.
 
 ## Cleanup
-Tests leave nothing in dungeon or skill folders except the dungeon's own built page. Screenshots go to `<temp>/bdb-shots/<dungeon>/` and are replaced on every run. Test browsers delete their profile on close; any left by a crashed run are removed an hour later by the next run. `all.mjs`, `regression.mjs` and `gallery.mjs` remove the pages they build.
+Tests leave nothing in dungeon or skill folders except the dungeon's own built page. Screenshots go to `<temp>/bdb-shots/<dungeon>/` and are replaced on every run. Test browsers delete their profile on close; any left by a crashed run are removed an hour later by the next run. `all.mjs`, `regression.mjs`, `tiles-regression.mjs`, `scale-benchmark.mjs` and `gallery.mjs` remove the pages they build.

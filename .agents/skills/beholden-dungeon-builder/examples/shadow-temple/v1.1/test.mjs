@@ -14,6 +14,7 @@ export default async d=>{
  await d.reload();s=await d.state();d.check('progress survives refresh',s.fails===2&&s.pos.join()==='1,-1,-1,1');
  await d.tap('clue0');await d.sleep(500);await d.shot('04-clue');d.check('clue opens',await d.ev(`$('clue').classList.contains('on')`));await d.tapAt(960,900);d.check('clue closes',!await d.ev(`$('clue').classList.contains('on')`));await d.sleep(400);
  for(const i of[0,2,5,7])await d.tap('pillar'+i);await d.sleep(3600);d.check('solution opens the doors',won(await d.state()));await d.shot('05-solved');
+ const solvedIdle=await d.idle();d.check('solved: held seals, beams and open doors run at the decorative rate',solvedIdle.still,JSON.stringify(solvedIdle));
  d.check('DM window opens',await d.openDM());await d.dmShot('06-dm');
  await d.dm('reset');await d.dm('door');d.check('DM opens doors',(await d.state()).open);await d.dm('door');d.check('DM closes doors',!(await d.state()).open);
  for(const i of[0,1,2,3])await d.dm('hold:'+i);await d.dm('reset');await d.sleep(1200);d.check('reset cancels a pending judgement',(await d.state()).fails===0);

@@ -84,7 +84,7 @@ Dungeon({
  reset(){firing=false;Object.assign(anim,{shot:null,eye:-1,eyeHeat:0})},
  hits:()=>[{id:'plaque',x:960,y:132,w:254,h:54,click:()=>showClue(NOTES[0],'metal')},{id:'notes',x:250,y:545,w:150,h:62,click:()=>showClue(NOTES[1],'parchment')},
   ...(S.solved?[]:[...MOON.map(([x,y],i)=>({id:'moon'+i,x,y,r:52,click:()=>turnMoon(i)})),{id:'lever',x:LEVER[0],y:LEVER[1],w:60,h:84,click:fire}])],
- animating(){return firing||!!anim.shot||anim.flash>0||anim.eyeHeat>0||moonTurn().some(d=>Math.abs(d)>1e-6)||anim.flood!==(S.solved?0:S.flood)||anim.pool!==(S.solved?0:1)||anim.lever!==(firing||S.solved?1:0)},
+ animating(){return firing||growing()||anim.flash>0||anim.eyeHeat>0||moonTurn().some(d=>Math.abs(d)>1e-6)||anim.flood!==(S.solved?0:S.flood)||anim.pool!==(S.solved?0:1)||anim.lever!==(firing||S.solved?1:0)},
  update(t,dt){
   moonTurn().forEach((d,i)=>{anim.moon[i]+=Math.abs(d)<.002?d:d*(1-Math.exp(-dt*9))});
   anim.flood=settle(anim.flood,S.solved?0:S.flood,.9,dt);anim.pool=settle(anim.pool,S.solved?0:1,.8,dt);
@@ -109,7 +109,7 @@ Dungeon({
  // the beam in flight and a struck gargoyle follow the lever; the rest is scenery, drawn at the slower decorative rate
  fx(t,dt){
   if(anim.eye>=0&&anim.eyeHeat>0)blob(EYES[anim.eye][0],EYES[anim.eye][1],150,'#7fe8ff',anim.eyeHeat);
-  if(anim.shot)drawBeam(t,dt);
+  if(growing())drawBeam(t,dt);
  },
  atmosphere(t,dt){
   TORCH.forEach(([x,y],i)=>flame(x,y,i*5.1,t,dt));LAMPS.forEach(([x,y],i)=>flame(x,y,i*9.7,t,dt));candleGlow(180,540,t);
@@ -117,7 +117,7 @@ Dungeon({
   blob(SRC.x,SRC.y-14,70,'#cfeaff',.35+.1*Math.sin(t*2));motes(500,120,920,840,dt,{rate:9,c:'#9fe8ff',vy:-5});
   if(anim.pool>.5&&Math.random()<dt*.9)ripple(960+(Math.random()-.5)*150,540+(Math.random()-.5)*150,'#7fd8ee',{speed:34,life:1.3,width:1.4,from:3});
   if(anim.flood>.4&&Math.random()<dt*2*anim.flood)ripple(620+Math.random()*680,200+Math.random()*700,'#7fd8ee',{speed:40,life:1.2,width:1.2,from:3});
-  if(!anim.shot)drawBeam(t,dt);   // the solved beam stays lit
+  if(!growing())drawBeam(t,dt);   // once it has reached its end the beam is scenery, and the solved beam stays lit
  },
  dm(){return`<div>Puzzle: <b class="${S.solved?'ok':'no'}">${S.solved?'SOLVED, pool drained':'unsolved'}</b> &nbsp; Water: <b>${DEPTH[S.flood]}</b> &nbsp; Failed attempts: <b>${S.tries}</b></div>
  <h2>Solution</h2><div>Turn each mirror to the angle marked &#9733;, then pull the lever. The beam must touch all four mirrors before it reaches the lens.<br>Current setting leads to: <b>${{lens:isRight(trace(S.moons))?'the lens, correctly':'the lens, but it skips a mirror (fails)',eye:'a gargoyle (fails)',source:'back at the lantern (backflash)',wall:'a wall (fails)',loop:'an endless loop (fails)'}[trace(S.moons).end.kind]}</b><br><i>Each failure raises the water one level and deals 3d8 Cold, DC 14 Constitution for half. A beam sent back to the lantern instead deals 2d8 Radiant to the lever puller. Rolls appear in the log below.</i></div>
@@ -128,6 +128,8 @@ Dungeon({
   solve(){cancelAll();firing=false;anim.shot=null;S.moons=[...ANSWER];S.solved=true;S.flood=0;save()},undo(){cancelAll();firing=false;anim.shot=null;S.solved=false;save()},
   flood(d){S.flood=clamp(S.flood+d,0,3);save()},note:i=>showClue(NOTES[i],i?'parchment':'metal')}
 });
+/* the beam is still travelling from the lantern */
+const growing=()=>!!anim.shot&&(now-anim.shot.born)*1100<anim.shot.len;
 /* approach a goal, then land on it exactly so the room can go still */
 const settle=(v,goal,speed,dt)=>Math.abs(goal-v)<.003?goal:approach(v,goal,speed,dt);
 /* how far each mirror still has to turn; a mirror looks the same after half a turn */

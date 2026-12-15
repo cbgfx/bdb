@@ -1,19 +1,20 @@
 # Growing the library
 
 ## Why old dungeons stay safe
-The build copies the engine and library into each HTML file, so changing this skill cannot affect a finished one. Rebuilding from source does pick up changes, so `release.mjs` keeps numbered, read-only copies (`releases/<id>-v1.html`, `-v2`...) and never overwrites them.
+The build copies the engine and library into each HTML file, so changing this skill cannot affect a finished one. Rebuilding from source does pick up changes, so `release.mjs` keeps numbered, read-only copies (`releases/<id>-v1.html`, `-v2`...) and never overwrites them. These frozen copies are history: never read or copy them when building something new. Learn from `examples/` and the references, which follow the current rendering rules.
 
 ## Adding something a dungeon invented
 1. Add it when it is good and likely to be wanted again, with the user's agreement. A one-off centrepiece can stay in its own dungeon.
 2. Move the code from the dungeon to the right file: `library/architecture.js`, `props.js`, `mechanisms.js` or `countryside.js` (outdoors and cottages), or `EFFECTS` in `engine/light.js`. Draw around 0,0, turn fixed values into options with sensible defaults, and add a one-line comment.
 3. **Add; do not alter.** Functions marked `[golden]` must keep their defaults and the exact order of their random numbers. If one needs a different look, add an option that is off by default, or a new name.
+   A painter that covers a large area (a loop over the floor or a room's ground) must let tiles of a large floor skip what they cannot see: wrap each piece in `region()`, or for batched marks test `inView()` while still drawing every random number. Use `FW`, `FH` for "the whole floor", never `W`, `H`, and scale pixel sizes (shadow blur and offset, filter blur) by `Q`. See Large floors in `engine-api.md`; `tiles-regression.mjs` proves tiles still join without seams.
 4. Add its name to `examples/gallery/dungeon.js`, run `node scripts/gallery.mjs`, and look at the image.
 5. Run `node scripts/all.mjs`. Everything must pass.
 6. If it was a new kind of interaction, add it to `mechanics.md`.
 7. Raise `VERSION` by one step (0.1.2 to 0.1.3) for each approved phase, never to 1.x, and note it in `CHANGELOG.md`.
 
 ## Keeping an outstanding dungeon as a reference
-Copy its source and test to `examples/<name>/v1.0/`, and its best screenshot to `references/images/`. Later revisions get their own version folder. Keep only those that raise the bar or show something new. Never edit `examples/shadow-temple/v1.0-golden/`.
+Copy its source and test to `examples/<name>/`, and its best screenshot to `references/images/`. Examples must follow the current rendering rules and pass the standard tests: when the rules change, migrate every example in the same change, and replace a revised example rather than keeping the old one beside it. Frozen pages belong in `releases/`, never in `examples/`. Never edit `scripts/fixtures/golden/`.
 
 ## Importing images
 Put PNG, WebP or JPG files in `<dungeon>/assets/`. `throne.png` becomes `art(L,'throne',x,y,width)`, in `paint` or in a sprite.
