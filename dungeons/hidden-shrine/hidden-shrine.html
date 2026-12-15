@@ -30,9 +30,9 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 #clue.metal>div{color:#2a1a0a;background:linear-gradient(160deg,#d9ac62,#a87638 45%,#c79750 70%,#7a5224);box-shadow:inset 0 0 0 6px #5d3e1a,inset 0 0 60px #3a220a99,0 30px 90px #000;text-shadow:0 1px 0 #ffe2a866;font-weight:bold}
 #clue p{margin:0 0 26px;text-wrap:balance}
 #clue small{font-size:17px;letter-spacing:2px;opacity:.6}
-/* shown only while the map is painted, then fades by itself */
-#title{position:fixed;inset:0;background:#050407;display:grid;place-content:center;justify-items:center;z-index:9;transition:opacity .25s;text-align:center}
-#title.off{opacity:0;pointer-events:none}
+/* covers the page only while the map is painted (and shows start-up errors); gone the moment the map is ready */
+#title{position:fixed;inset:0;background:#050407;display:grid;place-content:center;justify-items:center;z-index:9;text-align:center}
+#title.off{display:none}
 #tt{margin:0 4vw;font-size:min(5vw,84px);font-weight:normal;letter-spacing:.12em;color:#d8bd86;text-shadow:0 2px 3px #000,0 0 44px var(--accent,#8d54d8)}
 #ts{font-size:min(1.7vw,28px);font-style:italic;color:#cdbfd6;text-shadow:0 1px 4px #000;margin:1.2vh 0 6vh;min-height:1.2em}
 
@@ -60,7 +60,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-/* Built with Beholden Dungeon Builder 0.1.6 */
+/* Built with Beholden Dungeon Builder 0.1.7 */
 /* ============================================================================
    PAINTER  (engine/paint.js)
    Primitives are verbatim from the Shadow Temple v1.0 golden reference.
@@ -653,15 +653,18 @@ PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8
 const NL=32;                                    // lights per frame (shader cost grows with this)
 const gl=$('gl').getContext('webgl',{alpha:false,antialias:true});
 const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
-const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform float glow,amb,alpha,occ,sky,so;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
+const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
 float h(vec2 o){return texture2D(M,uv+o*px).r;}
+float r2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r2(i),r2(i+vec2(1,0)),f.x),mix(r2(i+vec2(0,1)),r2(i+vec2(1,1)),f.x),f.y);}
 void main(){if(w.x<clip.x||w.x>clip.z||w.y<clip.y||w.y>clip.w)discard;
 vec4 a=texture2D(A,uv);if(a.a<.004)discard;vec3 m=texture2D(M,uv).rgb;
 vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+vec2(h(vec2(5,0))-h(vec2(-5,0)),h(vec2(0,5))-h(vec2(0,-5)))*1.4;
 g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
-vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999));vec3 L=ambc*amb*(1.-s.r)*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
-for(int i=0;i<${NL};i++){if(LR[i]<1.)continue;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);float f=max(0.,1.-l/LR[i]);f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp(w.x/1920.,.002,.998),1.-clamp(w.y/1080.,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*m.g;}
-if(sky>.5){L+=KC*s.r*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));L+=SC*s.g*max(dot(n,SD),0.)+MC*s.b*max(dot(n,MD),0.);sp+=(SC*s.g*pow(max(dot(n,normalize(SD+vec3(0,0,1))),0.),34.)+MC*s.b*pow(max(dot(n,normalize(MD+vec3(0,0,1))),0.),34.))*m.g;}
+vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.4*(smoothstep(.5,.98,n.z)-.5);float k=snw*o*(smoothstep(.5,.68,c)*.78+.08);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);a.rgb=mix(a.rgb,vec3(.9,.93,.98)*(.86+.2*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.55));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
+vec3 L=ambc*amb*(1.-s.r)*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
+for(int i=0;i<${NL};i++){if(LR[i]<1.)continue;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);float f=max(0.,1.-l/LR[i]);f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp(w.x/1920.,.002,.998),1.-clamp(w.y/1080.,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
+if(sky>.5){L+=KC*s.r*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));L+=SC*s.g*max(dot(n,SD),0.)+MC*s.b*max(dot(n,MD),0.);sp+=(SC*s.g*pow(max(dot(n,normalize(SD+vec3(0,0,1))),0.),34.)+MC*s.b*pow(max(dot(n,normalize(MD+vec3(0,0,1))),0.),34.))*sh;}
 vec3 c=a.rgb*L+sp*.55*a.a+a.rgb*m.b*glow;c=c/(1.+max(max(c.r,c.g),c.b)*.22)*1.16;
 float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,0.),a.a)*alpha;}`;
 
@@ -686,14 +689,16 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i)
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+17.;a*=.5;}return s;}
 void main(){vec3 c=vec3(0.);float a=0.;${b}float mk=texture2D(A,uv).a;gl_FragColor=vec4(c*amt*mk,a*min(amt,1.)*mk);}`;
 
-function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
+/* shaders are started early (progStart) and collected later (prog), so the GPU compiles them while the art is painted */
+function progStart(fs){const p=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);sh.push(o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);return{p,sh}}
+function prog(fs){const{p,sh}=typeof fs==='string'?progStart(fs):fs;if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const o of sh)if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));throw Error(gl.getProgramInfoLog(p))}const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
 function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* upload a painted layer, then free its canvases */
 const sprite=L=>{const s={a:tex(L.a.canvas),m:tex(L.m.canvas),w:L.a.canvas.width,h:L.a.canvas.height};L.a.canvas.width=L.m.canvas.width=0;return s};
 const freeSprite=s=>{gl.deleteTexture(s.a);gl.deleteTexture(s.m)};
-let P1,PX={},WHITE,QB;
+let P1,PX={},PRE={},WHITE,QB;
 function setupGL(){
- P1=prog(FS);const b=QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ gl.getExtension('KHR_parallel_shader_compile');PRE.P1=progStart(FS);for(const k in EFFECTS)PRE[k]=progStart(fxShader(EFFECTS[k]));if(anySky())PRE.WFS=progStart(WFS);const b=QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
 }
 const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
@@ -710,7 +715,7 @@ function put(s,x,y,o={}){
 }
 /* shader effect. o: amt, c1 c2 c3 ([r,g,b] 0..1), k, rot, mask (IMG name or sprite whose alpha shapes it) */
 function effect(name,x,y,w,h,o={}){
- const e=PX[name]||(PX[name]=prog(fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
+ const e=PX[name]||(PX[name]=prog(PRE[name]||fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
  gl.useProgram(e.p);bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
  gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
@@ -841,11 +846,18 @@ function occUpdate(LP,LR){
      at any hour; direct sun or moon falls in only through windows and open doors, clipped by walls.
      The DM switches day and night for the whole dungeon; ALL.night keeps it.
      lampLit(x,y) is 0..1: ordinary lamps out of doors go out by day.
+   Weather, for the same places: clear, rain, snow or storm (ALL.weather, one DM selector).
+     Clouds dim the sun and moon; rain wets what is out of doors (darker, shinier under lamps);
+     snow settles on upward faces; rain and snow fall only where the sky is open (sky.cover()
+     says how much a roof covers the indoors, so rain lands on the roof); storms flash lightning,
+     a light from the sky that also comes in at the windows.
    ========================================================================== */
-const SKY={tex:null,c:null,key:'',d:1,
+const SKY={tex:null,c:null,key:'',d:1,rain:0,snow:0,cloud:0,wet:0,cover:0,storm:0,flash:0,flashT:9,next:1.2,prog:null,
+ WEATHERS:{clear:'Clear',rain:'Rain',snow:'Snow',storm:'Thunderstorm'},
  DAY:{to:[-.62,-.47],elev:.92,col:[1.02,.96,.84],sky:[.36,.42,.52]},      // sun from the north-west, matching painted shadows
  NIGHT:{to:[-.55,.62],elev:.7,col:[.2,.28,.5],sky:[.04,.06,.12]}};       // moon from the south-west
 const skyOn=()=>!!scene?.cfg.sky&&!((scene.cfg.level??0)<0);
+const startWeather=()=>SCENES.find(s=>s.cfg.sky?.weather)?.cfg.sky.weather||'clear';
 const anySky=()=>SCENES.some(s=>s.cfg.sky&&!((s.cfg.level??0)<0));
 const indoorAt=(x,y)=>skyOn()&&inRects(scene.cfg.sky.indoors||[],x,y);
 /* 1 = burning. Lamps indoors, underground or at night burn; lamps out of doors go out by day */
@@ -879,14 +891,48 @@ function skyMask(){
  gl.bindTexture(gl.TEXTURE_2D,SKY.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
 }
 /* every frame, after the room updates: ease towards day or night */
-function skyFrame(dt){if(!skyOn())return;SKY.d=approach(SKY.d,ALL.night?0:1,1.4,dt);skyMask()}
+function skyFrame(dt){if(!skyOn())return;SKY.d=approach(SKY.d,ALL.night?0:1,1.4,dt);skyMask();
+ const w=ALL.weather,wet=w==='rain'||w==='storm';
+ SKY.rain=approach(SKY.rain,w==='storm'?1:w==='rain'?.7:0,4,dt);SKY.snow=approach(SKY.snow,w==='snow'?1:0,4,dt);SKY.storm=approach(SKY.storm,w==='storm'?1:0,4,dt);
+ SKY.cloud=approach(SKY.cloud,{clear:0,rain:.55,snow:.45,storm:.8}[w]??0,2.5,dt);
+ SKY.wet=approach(SKY.wet,wet?1:0,wet?1.6:.5,dt);SKY.cover=approach(SKY.cover,w==='snow'?1:0,w==='snow'?.9:.45,dt);
+ // lightning: a bright double flash every few seconds in a storm
+ SKY.flashT+=dt;if(w==='storm'&&(SKY.next-=dt)<=0){SKY.flashT=0;SKY.next=3+Math.random()*7}if(w!=='storm')SKY.next=1.2;
+ const f=SKY.flashT;SKY.flash=Math.exp(-f*10)+(f>.17?.75*Math.exp(-(f-.17)*13):0)}
+/* sun, moon and sky light after clouds and lightning */
+function skyLight(){
+ const d=SKY.d,k=d*d*(3-2*d),c=SKY.cloud,fl=SKY.flash*SKY.storm,grey=[.3,.32,.36];
+ const kc=SKY.DAY.sky.map((v,i)=>lerp(SKY.NIGHT.sky[i],v,k)).map((v,i)=>lerp(v,(v+grey[i]*k*.9)/2,c)*(1-.35*c)+[.75,.8,1][i]*fl*1.5);
+ return[SKY.DAY.col.map(v=>v*k*(1-.85*c)+.7*fl),SKY.NIGHT.col.map((v,i)=>v*(1-k)*(1-.8*c)+[.6,.65,.8][i]*fl),kc]}
 /* called by beginLit with the lit program in use */
 function skyBind(u){
  const on=skyOn();gl.uniform1f(u.sky,on?1:0);bind(3,on&&SKY.tex?SKY.tex:WHITE);gl.uniform1i(u.SK,3);if(!on)return;
- const d=SKY.d,k=d*d*(3-2*d);gl.uniform3f(u.SD,...skyDir(SKY.DAY));gl.uniform3f(u.MD,...skyDir(SKY.NIGHT));
- gl.uniform3f(u.SC,...SKY.DAY.col.map(v=>v*k));gl.uniform3f(u.MC,...SKY.NIGHT.col.map(v=>v*(1-k)));gl.uniform3f(u.KC,...SKY.DAY.sky.map((v,i)=>lerp(SKY.NIGHT.sky[i],v,k)));
+ const[sc,mc,kc]=skyLight();gl.uniform3f(u.SD,...skyDir(SKY.DAY));gl.uniform3f(u.MD,...skyDir(SKY.NIGHT));
+ gl.uniform3f(u.SC,...sc);gl.uniform3f(u.MC,...mc);gl.uniform3f(u.KC,...kc);gl.uniform1f(u.wet,SKY.wet);gl.uniform1f(u.snw,SKY.cover);
 }
-const CORE_SKY={daynight(v){ALL.night=v==='night';save()}};
+const CORE_SKY={daynight(v){ALL.night=v==='night';save()},weather(v){if(v in SKY.WEATHERS){ALL.weather=v;if(v==='storm')SKY.next=.6;save()}}};
+/* rain and snow, drawn into the lit scene after the rooms, only where the sky is open (or over a roof) */
+const WFS=`precision highp float;varying vec2 uv,w;uniform sampler2D SK;uniform float t,rain,snow,cover;uniform vec2 wind;uniform vec3 lit;
+float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){float o=max(texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999)).r,cover);if(o<.02)discard;
+vec3 c=vec3(0.);float a=0.;vec2 wd=normalize(wind),pd=vec2(-wd.y,wd.x);
+if(rain>.01){for(int i=0;i<3;i++){float fi=float(i),sc=24.+fi*14.;vec2 q=(w-wind*(380.+fi*170.)*t)/sc+fi*17.3;vec2 id=floor(q),f=fract(q)-.5;float h=hh(id+fi*5.1);
+  if(h<rain*(.5+fi*.12)){vec2 d=f-(vec2(hh(id+3.1),hh(id+7.7))-.5)*.6;float al=dot(d,wd),pe=dot(d,pd),L=.17+.08*fi;
+   float s=smoothstep(.045,.0,abs(pe))*smoothstep(L,0.,abs(al))*(.35+.65*smoothstep(-L,L,al));c+=lit*s*(.5-fi*.1);a+=s*(.22-fi*.04);}}
+ vec2 q=w/30.+vec2(7.,3.);vec2 id=floor(q);float h=hh(id),ph=fract(t*1.4+h*7.);
+ if(h<rain*.75){vec2 f=(fract(q)-.5-(vec2(hh(id+1.7),hh(id+5.3))-.5)*.5)*30.;float r=1.+ph*7.;float ring=smoothstep(1.1,0.,abs(length(f*vec2(1.,1.3))-r))*(1.-ph);c+=lit*ring*.4;a+=ring*.12;}}
+if(snow>.01){for(int i=0;i<3;i++){float fi=float(i),sc=30.+fi*20.;vec2 q=(w-wind*(30.+fi*16.)*t-vec2(sin(t*.5+fi*2.)*10.,0.))/sc+fi*11.;vec2 id=floor(q),f=fract(q)-.5;float h=hh(id+fi*3.);
+  if(h<snow*(.45+fi*.15)){vec2 off=(vec2(hh(id+2.2),hh(id+9.1))-.5)*.6+vec2(sin(t*(.9+h)+h*6.),cos(t*(.7+h)+h*5.))*.1;float r=(.045+.035*fi)*(.7+.6*hh(id+4.4));
+   float s=smoothstep(r,r*.25,length(f-off));c+=min(lit*1.25,vec3(1.))*s;a+=s*.85;}}}
+gl_FragColor=vec4(c*o,min(a,.9)*o);}`;
+function drawWeather(t){
+ if(!skyOn()||SKY.rain<.01&&SKY.snow<.01)return;const P=SKY.prog||(SKY.prog=prog(PRE.WFS||WFS)),u=P.u;
+ inRoom(scene.rooms[0],()=>{SKY.coverRoof=clamp(+(scene.cfg.sky.cover?.()??0))});
+ const[sc,mc,kc]=skyLight(),lit=kc.map((v,i)=>Math.min(1.6,v*1.4+sc[i]*.75+mc[i]*.9+.04));
+ gl.useProgram(P.p);bind(3,SKY.tex||WHITE);gl.uniform1i(u.SK,3);gl.uniform4f(u.r,0,0,W,H);gl.uniform2f(u.rot,1,0);gl.uniform1f(u.t,t);
+ gl.uniform1f(u.rain,SKY.rain);gl.uniform1f(u.snow,SKY.snow);gl.uniform1f(u.cover,SKY.coverRoof);gl.uniform2f(u.wind,...(SKY.storm>.5?[.78,.62]:SKY.snow>.5?[.45,.35]:[.4,.9]));gl.uniform3f(u.lit,...lit);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
 
 /* ============================================================================
    CORE  (engine/core.js): state, dice, persistence, input, DM window, loop.
@@ -916,7 +962,7 @@ const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
 const store=()=>{try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}};
 function save(){store();drawDM()}
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -950,7 +996,7 @@ const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.som
 function loadRoom(id){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
  for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._map){freeSprite(IMG._map);freeSprite(IMG._shadow)}
- scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey='';SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
+ scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey='';SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??torch;resize(true);save();
@@ -964,7 +1010,7 @@ function goTo(id){
  loadRoom(id);Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged()}
 function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
-function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 let last=0;
@@ -975,7 +1021,7 @@ function frame(ms){
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
  beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52],occOn());
  draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
- each(r=>r.draw?.(t,dt));
+ each(r=>r.draw?.(t,dt));drawWeather(t);
  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
  each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);
 }
@@ -1057,7 +1103,7 @@ function drawDM(){
   const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
   g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
  if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
- g('p').innerHTML=(anySky()?btn('daynight:day','Day',!ALL.night)+btn('daynight:night','Night',ALL.night)+' ':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
+ g('p').innerHTML=(anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day')+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join('')+'<br>':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, weather, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
  g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
@@ -1068,7 +1114,7 @@ function Dungeon(c){
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
-  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
+  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);P1=prog(PRE.P1);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
 }
 
 const ASSETS={};

@@ -18,7 +18,8 @@ Dungeon({
  seed:31,
  ambient:[.66,.61,.56],                                    // indoors: the room's own lamps, assumed, at any hour (the DM's light level); outside is the sky's
  occlusion:true,                                           // walls stop the hearth's light; the sun comes in by the windows
- sky:{indoors:[IN],windows:WINDOWS.map(([x,y,r])=>[[x-Math.cos(r)*28,y-Math.sin(r)*28],[x+Math.cos(r)*28,y+Math.sin(r)*28]])},
+ sky:{cover:()=>anim.roof,                                 // rain and snow land on the roof while it is on
+  indoors:[IN],windows:WINDOWS.map(([x,y,r])=>[[x-Math.cos(r)*28,y-Math.sin(r)*28],[x+Math.cos(r)*28,y+Math.sin(r)*28]])},
  state:()=>({roof:true,door:false,fire:true}),
  secrets:['lift the roof to show the players'],
  paint(L){
@@ -100,8 +101,8 @@ Dungeon({
   if(anim.door>.05)blob(DOOR[0],DOOR[1]+40,90,'#ffb060',.3*anim.door*anim.fire*torch);
   if(lampLit(...LANTERN)>.05)flame(...LANTERN,7,t,dt,.42*lampLit(...LANTERN));
   if(anim.fire>.5&&Math.random()<dt*1.2)spark({x:CHIMNEY[0]+Math.random()*10-5,y:CHIMNEY[1],vx:30+Math.random()*30,vy:-8+Math.random()*16,d:1.6,r:1.4,c:'#ffb347'});
-  const night=1-SKY.d;   // fireflies after dark
-  if(night>.3){motes(1240,700,520,380,dt,{rate:1.6*night,c:'#d8ff86',r:1.3,life:3,spread:12});motes(380,700,500,360,dt,{rate:night,c:'#d8ff86',r:1.2,life:3,spread:12})}
+  const night=1-SKY.d;   // fireflies after dark, in fair weather
+  if(night>.3&&ALL.weather==='clear'){motes(1240,700,520,380,dt,{rate:1.6*night,c:'#d8ff86',r:1.3,life:3,spread:12});motes(380,700,500,360,dt,{rate:night,c:'#d8ff86',r:1.2,life:3,spread:12})}
  },
  dm:()=>`<div>Roof: <b class="${S.roof?'no':'ok'}">${S.roof?'ON':'LIFTED'}</b> &nbsp; Door: <b>${S.door?'open':'closed'}</b> &nbsp; Hearth: <b>${S.fire?'lit':'banked'}</b></div>
  <h2>Controls</h2>${btn('roof',S.roof?'Lift the roof':'Put the roof back',!S.roof)}

@@ -41,7 +41,7 @@ const wins=await d.ev(`(()=>{const keep=S;let n=0;for(let i=0;i<64;i++){S={turns
 d.check('only the intended solution works',wins===1,wins);
 ```
 8. With fog: only revealed rooms are visible (`visibleAt`), closed doors block (`clearLine`), opening a door reveals the room beyond and a concealed room stays concealed with its door open, Reveal/Conceal from the DM, and an unfound secret door draws nothing and has no hit.
-9. With sky: both times of day, lamps out of doors out by day and lit at night, sunlight indoors only through openings (read `SKY.c`), and brightness from the lit frame (`gl.readPixels`), not the page.
+9. With sky: both times of day, lamps out of doors out by day and lit at night, sunlight indoors only through openings (read `SKY.c`), and brightness from the lit frame (`gl.readPixels`), not the page. Each weather: rain and snow out of doors and not inside (draw the weather layer alone), wetness and snow cover, a lightning flash (poll frames for its peak), the choice kept after `restartBrowser()`.
 10. Screenshots of the start, mid-action, failure, a clue, solved, and the DM window. Let animations peak or settle before each.
 
 The test browser is headless at 1920 x 1080. It cannot confirm two physical monitors, pop-up blocking or real fullscreen; say so when delivering.

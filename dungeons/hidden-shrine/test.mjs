@@ -22,7 +22,7 @@ export default async d=>{
  // the DM reveals the Nave
  d.check('DM window opens',await d.openDM());
  d.check('no DM buttons for doors the players open on the map; Secret door found stays',!(await d.dmEv(`!!document.querySelector('[data-c$=">door"],[data-c$=">secret"],[data-c="door"]')`))&&!!(await d.dmEv(`document.querySelector('[data-c="nave>found"]')`)));
- d.check('underground: no day/night switch, the sky never reaches it',!(await d.dmText()).includes('Make it')&&!(await d.ev('skyOn()')));
+ d.check('underground: no day/night or weather, the sky never reaches it',!(await d.dmEv(`!!document.querySelector('[data-c^="daynight"],[data-c^="weather"]')`))&&!(await d.ev('skyOn()')));
  const t=await d.dmText();d.check('DM window: Reveal buttons for hidden chambers, Conceal for the hall',t.includes('Conceal')&&t.includes('Reveal'));
  await d.dm('nave>fog');await d.sleep(500);
  d.check('DM conceals the Nave at once, and it stays hidden with the door open',!(await vis(1050,600))&&(await d.stateOf('hall')).door);

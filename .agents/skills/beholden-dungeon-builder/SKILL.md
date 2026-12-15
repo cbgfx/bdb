@@ -15,6 +15,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 - **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
 - **Fog of war and secrets:** when players should not see the whole map, turn on fog and occlusion for the floor: the DM reveals rooms, walls and closed doors stop light and sight, and secret doors look like wall until the DM marks them found. See Fog of war and occlusion in `references/engine-api.md`.
 - **Day and night:** places under the open sky get one DM switch between sunlight and moonlight; lamps out of doors light themselves at night; light reaches indoors through windows and open doors. See Day and night in `references/engine-api.md`.
+- **Weather:** the same places get one DM selector, Clear / Rain / Snow / Thunderstorm, falling only under open sky, wetting and snowing the ground, with lightning in storms. See Weather in `references/engine-api.md`.
 - **Damage, saves and DCs are for the DM only.** Use `dmLog()`. Players get the blast, the shake and the words, never numbers.
 - **The page opens straight onto the map.** The DM screen opens from the DM button at the bottom left, or Shift+D. The engine does this; keep it.
 - This is not an app, an editor, or part of the Beholden software. No servers, accounts, frameworks or packages.

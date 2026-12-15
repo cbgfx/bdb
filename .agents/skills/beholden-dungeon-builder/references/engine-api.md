@@ -1,6 +1,6 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Day and night · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Day and night · Weather · Reserved names
 
 The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
@@ -164,12 +164,24 @@ sky:{indoors:[[520,300,600,420]],                     // roofed rooms, as rects;
      windows:[[[672,300],[728,300]], ...],            // each window as a line along its wall
      start:'night'}                                   // optional; default day
 ```
-- The DM window gains one switch, Day / Night, for the whole dungeon. It eases over about two seconds and is kept through a refresh and resets.
+- The DM window gains one button for the whole dungeon, labelled with the current time (Day or Night); pressing it switches. It eases over about two seconds and is kept through a refresh and resets.
 - Sun and moon are real lights in the material shader: daylight is warm, from the north-west (matching the painted shadows), with a bright skylight; the moon is cool, from the south-west, with a faint one. Every bump and shine responds. Nothing is tinted or overlaid.
 - Indoors is always lit, as by day: the floor's `ambient` is the room's own lamps and fittings, assumed rather than drawn, and the DM's light level sets it. Outdoors that ambient is replaced by the sky. Direct sun or moon also falls in through `windows` and the open part of `doors()`, clipped by walls (set `occlusion:true` too, so hearths stay inside). Rooms without `sky`, and underground floors, are untouched.
 - Lamps: scale an ordinary lamp's light and flame by `lampLit(x,y)`: 0 out of doors by day, else 1. Hearths, magic and puzzle lights ignore the time of day. `SKY.d` is 1 by day and 0 at night, eased, for anything else that should follow it (fireflies, firelight lost in daylight).
 - Roofs and chimneys drawn over a building: `draw`/`put` with `{sky:1}` so they take the sky and walls do not shade them.
 - Example: `dungeons/woodland-cottage`.
 
+## Weather
+Every place with `sky` also has weather: Clear, Rain, Snow or Thunderstorm. Nothing to add for it to work; two optional keys:
+```js
+sky:{indoors:[...], windows:[...],
+     cover:()=>anim.roof,        // 0..1: how much of the indoors a roof hides now; rain and snow land on it
+     weather:'snow'}             // optional starting weather; default clear
+```
+- The DM window gains one row of buttons on the line below Day / Night. A change shows at once, is saved with the dungeon, and Reset Dungeon returns to the starting weather. Places without `sky` get no selector.
+- Rain and snow fall only where the sky is open (and on the roof while `cover` is up), never indoors. They are drawn in world space, lit by the same sun, moon and sky.
+- Rain: cloud dims the sun and moon; outdoor surfaces darken and shine as they get wet, and dry slowly after. Snow: settles in drifts on open ground and upward faces, then melts after. Thunderstorm: heavy rain driven by wind, with lightning flashes every few seconds that light the land and, through windows and open doors, the room inside. Indoor lighting is unchanged.
+- `ALL.weather` is `'clear'`, `'rain'`, `'snow'` or `'storm'`, for anything else that should follow it (the cottage keeps its fireflies to clear nights). `SKY.wet`, `SKY.cover` (snow), `SKY.flash` are eased 0..1.
+
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.
