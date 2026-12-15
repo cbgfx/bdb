@@ -26,11 +26,12 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
  const settle=async()=>{for(let i=0;i<160;i++){await sleep(400);try{if(await p.ev(ready))return;const m=await p.ev(`$('ts').textContent`);if(/could not start/.test(m))throw Error('FATAL '+m)}catch(e){if(/FATAL/.test(e.message))throw e}}throw Error('Dungeon never became ready: '+p.errors.join('\n'))};
  const k=()=>p.ev(`(()=>{const b=$('hit').getBoundingClientRect();return[b.left,b.top,b.width/W]})()`);
  const mouse=async(type,x,y)=>{const[a,b,s]=await k();await p.send('Input.dispatchMouseEvent',{type,x:a+x*s,y:b+y*s,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1})};
- const where=async id=>{const o=await p.ev(`(()=>{const o=(room.hits?.()||[]).filter(Boolean).find(o=>String(o.id)===${JSON.stringify(String(id))});return o&&[o.x,o.y]})()`);if(!o)throw Error('Nothing interactive called '+id);return o};
+ const where=async id=>{const o=await p.ev(`(()=>{const o=(typeof allHits==='function'?allHits():(room.hits?.()||[]).filter(Boolean)).find(o=>String(o.id)===${JSON.stringify(String(id))});return o&&[o.x,o.y]})()`);if(!o)throw Error('Nothing interactive called '+id);return o};
  let bad=0,dm=null;const results=[];
  const d={
   ev:p.ev,errors:p.errors,requests:p.requests,sleep,
   state:()=>p.ev('JSON.parse(JSON.stringify(S))'),
+  stateOf:id=>p.ev(`JSON.parse(JSON.stringify(ALL.rooms[${JSON.stringify(id)}]))`),   // any room's saved state, on any floor
   check(name,ok,info=''){if(!ok)bad++;results.push({name,ok:!!ok});console.log((ok?'PASS  ':'FAIL  ')+name+(ok||info===''?'':'   '+info));return!!ok},
   async tapAt(x,y){await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y);await sleep(80)},
   async tap(id){await d.tapAt(...await where(id))},                             // real mouse click on a hits() object

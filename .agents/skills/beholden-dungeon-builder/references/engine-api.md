@@ -1,10 +1,10 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Reserved names
 
 The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
-The engine owns the view: fit (the default), mouse-wheel zoom, right-drag pan, `0` to fit again, and 1-inch squares once the DM has entered the player screen's size. `hits()`, drags and `labels` keep working in world units at any zoom; never read the window size in a dungeon. x goes right, y goes down, angles are radians, `TAU` is a full turn.
+The engine owns the view: fit (the default), mouse-wheel zoom, right-drag pan, and `0` or the DM's Fit map to fit again. `hits()`, drags and `labels` keep working in world units at any zoom; never read the window size in a dungeon. x goes right, y goes down, angles are radians, `TAU` is a full turn.
 
 ## Skeleton
 ```js
@@ -112,7 +112,7 @@ Additive glow above everything. Colours must be six-digit hex, such as `'#ffb04a
 Return `{id,x,y,r}` or `{id,x,y,w,h}` (x, y = centre), later ones on top, with `click()` and/or `drag:{start(),move(dx,dy,x,y),end(dx,dy,x,y),cancel()}`. Leave out anything currently locked. `hoverId` is the id under the pointer. During a drag keep the live position in `anim`, and write `S` at the end. Mouse and touch both work. Make targets at least 50 units across.
 
 ## DM window
-`dm()` returns HTML; the classes `ok` and `no`, and tables, are styled. `btn('command:arg1:arg2','Label',isOn)` calls `commands.command(arg1,arg2)`; numbers arrive as numbers. The engine adds grid, fit, zoom, pan, 1-inch squares, the player screen's size, hide clue, light level, reset and the log; they act on the player screen at once. It redraws on `save()` or a command, so leave live animation values out of it.
+`dm()` returns HTML; the classes `ok` and `no`, and tables, are styled. `btn('command:arg1:arg2','Label',isOn)` calls `commands.command(arg1,arg2)`; numbers arrive as numbers. The engine adds fit map, grid, hide clue, light level, reset and the log; they act on the player screen at once. It redraws on `save()` or a command, so leave live animation values out of it.
 
 `secrets` are matched as plain text, ignoring case. Each must appear in the DM window and never on the player page.
 
@@ -122,7 +122,24 @@ Dungeon({id:'keep',title:'...',subtitle:'...',rooms:[
  {id:'hall',name:'The Hall',state,paint /* ... */},
  {id:'crypt',name:'The Crypt',state,paint /* ... */}]});
 ```
-Each room has its own `S`. `goTo('crypt')` fades across. The DM window gains room buttons and a whole-dungeon reset. Read another room's state through `ALL.rooms.hall`. Let players click the opened door itself to move on.
+Each room has its own `S`. `goTo('crypt')` shows it at once. The DM window gains room buttons and a whole-dungeon reset. Read another room's state through `roomState('hall')`. Let players click the opened door itself to move on.
+
+## Floors
+For connected chambers, give the dungeon `floors` and each room a `floor`. All rooms of a floor share one 1920 x 1080 map and are painted, lit, drawn and clickable together, so players walk from one chamber into the next. A floor is at most 32 x 18 squares; bigger levels are split across floors.
+```js
+Dungeon({id:'shrine',title:'...',
+ floors:[{id:'ground',name:'Temple',level:0,ambient:[.43,.4,.52],paint:L=>boulders(L),labels(c){...}},
+         {id:'under',name:'Cistern level',level:-1,ambient:[.3,.38,.5],light:.85,paint:L=>boulders(L)}],
+ rooms:[{id:'ante',floor:'ground',area:[180,180,660,720],state,paint /* ... */},
+        {id:'sanctum',floor:'ground',area:[840,180,900,720],state,paint /* ... */},
+        {id:'cistern',floor:'under',area:[300,180,1320,720],state,paint /* ... */}]});
+```
+- Floor keys: `name`, `level` (below 0 is underground), `ambient`, `light` (starting light level, 1 = normal), `mapGlow`, `seed`, `paint(L)` (rock and anything outside the rooms, painted first), `labels(c)`, `grid` (else each room's `grid`, else its `area`).
+- Room keys: everything in the Room interface, plus `floor` and `area:[x,y,w,h]` (its default grid). Each room paints its own floor, walls and props, in world coordinates; `ambient` belongs to the floor.
+- Each room keeps its own `S`, `anim`, sprites and `hoverId`; the engine switches them before calling the room's code, timers included. Ids of hits and sprites only need to be unique within a room. Keep the lights of a whole floor under 32.
+- Across rooms: `roomState('cistern')` reads or changes another room's state (then `save()`), on any floor. Draw from it every frame, so a change made downstairs is already visible when the players come up. `inRoom('sanctum',()=>{...})` runs code as another room.
+- `goTo('cistern')` or `goTo('under')` shows the other floor at once, whole. On the same floor `goTo('sanctum')` only makes it the current room.
+- DM window: floor buttons with more than one floor, then every room of the floor shown, each with its own controls and Reset. "Reset this floor" and "Reset whole dungeon" below. The light slider belongs to the floor shown. A single room shows none of these.
 
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap inchSquares viewChanged perInch screenInches SCREEN full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame`. A clash stops the page with a clear console error, which the tests catch.

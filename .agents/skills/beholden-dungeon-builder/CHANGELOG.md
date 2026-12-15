@@ -2,7 +2,15 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
-## 0.1.1 (2026-12-14)
+## 0.1.2 (2026-12-14)
+- Floors: `floors:[...]` and `room.floor`. The rooms of a floor share one map and are painted, lit, drawn and played together; each keeps its own state, animation, artwork and hover. Underground floors have `level` below 0.
+- Across rooms: `roomState(id)` and `inRoom(id,fn)`; timers and clicks run as their own room.
+- Navigation: another floor, or a separate room, appears at once, with no fade. DM window: floor buttons, each chamber's own controls and Reset, Reset this floor, and a light level per floor. Single rooms show none of these.
+- Removed from the DM window at the user's request: zoom, pan, the square-size readout, the player screen size and 1-inch squares. Fit map stays, beside Grid. Wheel zoom and right-drag on the player screen stay.
+- Rooms without `floors` work exactly as before; the golden regression still matches.
+- The build names a page after the dungeon's id, not the first room's.
+- Example of the Phase 2 acceptance test: `dungeons/sunken-shrine`.
+
 Built on the restored 0.1.0. Painting, lighting, effects and interactions are unchanged; `scripts/regression.mjs` still matches the original.
 - Consistent physical scale: one 5-ft square is 60 units everywhere, and "1-inch squares" shows it at one inch on the player screen. The DM enters that screen's size once per computer.
 - Pan and zoom: mouse wheel at the pointer, right-drag, arrow keys, + and -. The left button stays with the dungeon.

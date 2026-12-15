@@ -11,7 +11,8 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 ## What the user has settled on
 - **Style:** dark ink outlines, painted stone and wood, deep shadow where floor meets wall, warm light against saturated magic. Not photo-real, flat vector or pixel art.
-- **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives both fit, zoom, pan, grid and 1-inch squares; dungeons need nothing for it.
+- **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives fit, wheel zoom and right-drag pan on the player screen, and grid; dungeons need nothing for it.
+- **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
 - **Damage, saves and DCs are for the DM only.** Use `dmLog()`. Players get the blast, the shake and the words, never numbers.
 - **The title screen names Shift+D.** The engine does this; keep it.
 - This is not an app, an editor, or part of the Beholden software. No servers, accounts, frameworks or packages.

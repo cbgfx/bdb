@@ -18,7 +18,8 @@ export function build(dir,out){
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
  const html=e('shell.html').replace('{{TITLE}}',()=>esc(title)).replace('{{CSS}}',()=>opt('dungeon.css')).replace('{{JS}}',()=>js);
  const bad=html.match(/(?:src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|\bfetch\(|\bimport\(/g);if(bad)throw Error('Output would need the internet: '+bad.join(', '));
- out=path.resolve(out||path.join(dir,((code.match(/\bid\s*:\s*['"`]([\w-]+)/)||[])[1]||path.basename(dir))+'.html'));fs.writeFileSync(out,html);
+ const id=(code.match(/\bDungeon\(\s*\{\s*id\s*:\s*['"`]([\w-]+)/)||code.match(/\bid\s*:\s*['"`]([\w-]+)/)||[])[1]||path.basename(dir);   // the dungeon's id, not a room's
+ out=path.resolve(out||path.join(dir,id+'.html'));fs.writeFileSync(out,html);
  return{out,bytes:Buffer.byteLength(html),sha:crypto.createHash('sha256').update(html).digest('hex').slice(0,12),version};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){if(!process.argv[2]){console.error('Usage: node build.mjs <dungeon-folder> [output.html]');process.exit(2)}const r=build(process.argv[2],process.argv[3]);console.log(`${r.out}\n${(r.bytes/1024).toFixed(0)} KB, engine ${r.version}, ${r.sha}`)}

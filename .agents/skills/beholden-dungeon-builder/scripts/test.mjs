@@ -31,16 +31,13 @@ try{
  if(!await d.ev('!!DM&&!DM.closed'))d.check('Shift+D opens the DM window',await d.openDM());else d.check('Shift+D opens the DM window',true);
  // DM controls reach the player screen in the same moment, with no delay or reload
  const now=b=>`(()=>{const s=opener.document.getElementById('stage'),a=s.style.transform;document.querySelector('[data-c="${b}"]').click();return a!==s.style.transform})()`;
- d.check('DM zoom changes the player screen at once',await d.dmEv(now('zoomin')));d.check('DM pan changes the player screen at once',await d.dmEv(now('pan:1:0')));
- d.check('DM fit changes the player screen at once',await d.dmEv(now('fit'))&&await d.ev('view.z')===1);
+ await d.ev('zoomAt(2)');d.check('DM fit changes the player screen at once',await d.dmEv(now('fit'))&&await d.ev('view.z')===1);
  d.check('DM grid toggles the player grid at once',await d.dmEv(`(()=>{const g=opener.eval('gridOn');document.querySelector('[data-c="grid"]').click();return g!==opener.eval('gridOn')})()`));
  await d.dm('grid');
- // physical scale: a 27-inch screen at this window's resolution, then one square must measure one inch
- await d.dmEv(`(()=>{const i=document.getElementById('inch');i.value='27';i.dispatchEvent(new Event('change'))})()`);await d.dm('inch');
- const inch=await d.ev(`[Math.hypot(screen.width,screen.height)/27,scale*((room.grid?.size)||60)]`);d.check('1-inch squares measure one inch on the player screen',Math.abs(inch[0]-inch[1])<.01,inch.join(' vs '));
- await d.shot('06b-inch');await d.dm('fit');await d.ev(`localStorage.removeItem(SCREEN),drawDM()`);
+ d.check('DM window has no zoom, pan or screen-size controls',!await d.dmEv(`!!document.querySelector('[data-c="zoomin"],[data-c^="pan:"],[data-c="inch"],#inch')`));
  const x=await d.dmText();d.check('DM window shows every secret for this room',(await d.ev('room.secrets||[]')).every(s=>x.toLowerCase().includes(s.toLowerCase())),'secrets missing from DM screen');
- await d.dm('reset');d.check('reset restores the starting state',await d.ev('JSON.stringify(S)===JSON.stringify(room.state())'));
+ if(await d.ev('CFG.rooms.length===1'))d.check('one room: no floor or room buttons in the DM window',!await d.dmEv(`!!document.querySelector('[data-c^="floor:"],[data-c^="room:"],[data-c="resetall"],[data-c="resetfloor"]')`));
+ await d.dm(await d.dmEv(`!!document.querySelector('[data-c="resetfloor"]')`)?'resetfloor':'reset');d.check('reset restores the starting state',await d.ev('JSON.stringify(S)===JSON.stringify(room.state())'));
  const leak=await secrets();d.check('no DM secrets in player text',!leak.length,leak.join(' | '));
  await d.ev('S.__probe=1,save()');await d.reload();d.check('state survives a refresh',(await d.state()).__probe===1);await d.ev('resetRoom()');
  const fps=await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>2000?r(Math.round(n/2)):requestAnimationFrame(f)})()})`),gpu=await d.ev(`(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})()`);

@@ -2,7 +2,7 @@
 
 `node scripts/test.mjs <dungeon-folder>` builds, opens a real browser, runs the standard checks, then your `test.mjs`.
 
-Standard checks: the title names Shift+D; a click starts the dungeon; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM zoom, pan, fit and grid change the player screen at once; 1-inch squares measure one inch; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
+Standard checks: the title names Shift+D; a click starts the dungeon; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
 
 ## Your test.mjs
 ```js
@@ -17,7 +17,7 @@ export default async d=>{
 |---|---|
 | `tap(id)`, `tapAt(x,y)`, `drag(id,dx,dy)`, `key('g',shift)` | real input, in world units |
 | `wheel(x,y,deltaY)`, `rightDrag(x,y,dx,dy)` | real wheel and right-button drag, in window pixels |
-| `state()` | copy of `S` |
+| `state()`, `stateOf(id)` | copy of `S`, or of any room's state on any floor |
 | `ev('js')` | runs code in the page; every engine and dungeon name is visible |
 | `check(name,ok,info)` | records a result |
 | `shot(name)`, `dmShot(name)` | screenshots |
