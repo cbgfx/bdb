@@ -2,6 +2,12 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## Unreleased
+- The player renderer uses a 1080p backing buffer without depth or multisampling. Static floors reuse their material-aware illumination and shadow caches. Ordinary stationary lights share a baked pulse, and encounter lighting remains independently controlled.
+- Decorative effects render at about 30 frames per second. Interaction requests an immediate frame, temporary particles stop waking the renderer after expiry, and hidden player windows suspend continuous drawing. Entire Map refreshes when its inputs change.
+- Clear weather is still, snow is stationary outdoor cover, and storms retain outdoor rain and lightning. Fog keeps its feathered reveal edges with a stationary veil.
+- Validated in Hidden Shrine and Woodland Cottage. Frozen releases retain their original builds.
+
 ## 0.1.8 (2026-12-14)
 - Entire Map in the DM window, on any floor of more than one room. It shows the whole current floor with the fog lifted, concealed rooms and secret passages included. Revealed rooms are bright with a solid green outline; concealed rooms are dimmed and hatched, with a dashed orange outline. Each is labelled.
 - Click a room on the Entire Map to reveal or conceal it; the player screen changes at once. Opening or using it never moves the player camera. It follows the floor chosen with the existing floor buttons and uses the existing artwork, room shapes and fog.
