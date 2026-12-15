@@ -14,8 +14,10 @@ async function attach(t){
  return{send,ev,errors,requests};
 }
 /* open a built dungeon. Returns d, the driver handed to test.mjs files. */
+/* test browsers left behind by a run that crashed or was stopped: removed once they are an hour old */
+function sweep(){const t=os.tmpdir();for(const n of fs.readdirSync(t))if(/^bdb-(?!shots$|build-)/.test(n)){const p=path.join(t,n);try{if(Date.now()-fs.statSync(p).mtimeMs>36e5)fs.rmSync(p,{recursive:true,force:true})}catch{}}}
 export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={}){
- const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));
+ sweep();const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));
  const ch=spawn(findBrowser(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+prof,`--window-size=${width},${height}`,'--disable-popup-blocking','--no-first-run','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:'ignore'});
  let port;for(let i=0;i<80&&!port;i++){await sleep(250);try{port=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}if(!port)throw Error('Browser did not start');
  const pages=async()=>(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(t=>t.type==='page');
@@ -33,6 +35,8 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
   async tapAt(x,y){await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y);await sleep(80)},
   async tap(id){await d.tapAt(...await where(id))},                             // real mouse click on a hits() object
   async drag(id,dx,dy=0){const[x,y]=await where(id);await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);for(let i=1;i<=8;i++)await mouse('mouseMoved',x+dx*i/8,y+dy*i/8);await mouse('mouseReleased',x+dx,y+dy);await sleep(80)},
+  async wheel(x,y,deltaY){await p.send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY});await sleep(120)},   // window pixels
+  async rightDrag(x,y,dx,dy){const m=(type,k,b)=>p.send('Input.dispatchMouseEvent',{type,x:x+dx*k,y:y+dy*k,button:'right',buttons:b,clickCount:1});await m('mousePressed',0,2);for(let i=1;i<=6;i++)await m('mouseMoved',i/6,2);await m('mouseReleased',1,0);await sleep(120)},
   async key(key,shift=false){const code='Key'+key.toUpperCase();for(const type of['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:shift?key.toUpperCase():key,code,modifiers:shift?8:0,windowsVirtualKeyCode:key.toUpperCase().charCodeAt(0)});await sleep(120)},
   async shot(name){const r=await p.send('Page.captureScreenshot',{format:'png'});const f=path.join(shots||'.',name+'.png');fs.writeFileSync(f,Buffer.from(r.result.data,'base64'));return f},
   async reload(){await p.send('Page.reload');await sleep(600);await settle();dm=null;await p.ev('begin()');await sleep(1800)},

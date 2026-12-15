@@ -11,7 +11,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 ## What the user has settled on
 - **Style:** dark ink outlines, painted stone and wood, deep shadow where floor meets wall, warm light against saturated magic. Not photo-real, flat vector or pixel art.
-- **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D).
+- **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives both fit, zoom, pan, grid and 1-inch squares; dungeons need nothing for it.
 - **Damage, saves and DCs are for the DM only.** Use `dmLog()`. Players get the blast, the shake and the words, never numbers.
 - **The title screen names Shift+D.** The engine does this; keep it.
 - This is not an app, an editor, or part of the Beholden software. No servers, accounts, frameworks or packages.
@@ -34,7 +34,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 **8. Test.** Write `dungeons/<slug>/test.mjs`, then run `node <this skill>/scripts/test.mjs dungeons/<slug>`. It builds the file, plays it in a real browser and saves screenshots. Cover the solution, each kind of wrong answer, tempting shortcuts, reset mid-action, overrides and refresh. When the state space is small enough, try every combination and assert that only the intended solutions win. See `references/testing.md`.
 
-**9. Look at the screenshots.** Open every image in `dungeons/<slug>/shots/` and judge it against `references/visual-quality.md`. Passing tests say nothing about beauty. Both reference dungeons needed visual fixes after their first render, so expect to find some and correct them.
+**9. Look at the screenshots.** Open every image in the folder the test names at the end (`<temp>/bdb-shots/<slug>/`) and judge it against `references/visual-quality.md`. Passing tests say nothing about beauty. Both reference dungeons needed visual fixes after their first render, so expect to find some and correct them.
 
 **10. Deliver.** `node <this skill>/scripts/release.mjs dungeons/<slug>` freezes a numbered copy that later work cannot alter. Tell the user where it is, how to play it, the solution, any rules you invented, and anything you could not test.
 

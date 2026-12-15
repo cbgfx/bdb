@@ -2,7 +2,7 @@
 
 `node scripts/test.mjs <dungeon-folder>` builds, opens a real browser, runs the standard checks, then your `test.mjs`.
 
-Standard checks: the title names Shift+D; a click starts the dungeon; nothing is fetched from the internet; grid toggle; fullscreen button; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
+Standard checks: the title names Shift+D; a click starts the dungeon; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM zoom, pan, fit and grid change the player screen at once; 1-inch squares measure one inch; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
 
 ## Your test.mjs
 ```js
@@ -10,12 +10,13 @@ export default async d=>{
  await d.tap('valve0');                                 // real mouse click on the hits() object with that id
  await d.drag('pillar2',-180,0);                        // press, move, release
  d.check('valve turned',(await d.state()).turns[0]===1);
- await d.sleep(1500); await d.shot('02-after-turn');    // saved to shots/
+ await d.sleep(1500); await d.shot('02-after-turn');    // saved to <temp>/bdb-shots/<dungeon>/
 };
 ```
 | Call | Does |
 |---|---|
 | `tap(id)`, `tapAt(x,y)`, `drag(id,dx,dy)`, `key('g',shift)` | real input, in world units |
+| `wheel(x,y,deltaY)`, `rightDrag(x,y,dx,dy)` | real wheel and right-button drag, in window pixels |
 | `state()` | copy of `S` |
 | `ev('js')` | runs code in the page; every engine and dungeon name is visible |
 | `check(name,ok,info)` | records a result |
@@ -44,3 +45,6 @@ The test browser is headless at 1920 x 1080. It cannot confirm two physical moni
 ## After changing the engine or library
 - `node scripts/regression.mjs` compares the painted map, sprites and lit frame with the untouched original.
 - `node scripts/all.mjs` runs that plus every example. Allow a few minutes.
+
+## Cleanup
+Tests leave nothing in dungeon or skill folders except the dungeon's own built page. Screenshots go to `<temp>/bdb-shots/<dungeon>/` and are replaced on every run. Test browsers delete their profile on close; any left by a crashed run are removed an hour later by the next run. `all.mjs`, `regression.mjs` and `gallery.mjs` remove the pages they build.

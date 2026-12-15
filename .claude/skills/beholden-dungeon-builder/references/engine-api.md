@@ -2,7 +2,9 @@
 
 Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Reserved names
 
-The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units. x goes right, y goes down, angles are radians, `TAU` is a full turn.
+The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
+
+The engine owns the view: fit (the default), mouse-wheel zoom, right-drag pan, `0` to fit again, and 1-inch squares once the DM has entered the player screen's size. `hits()`, drags and `labels` keep working in world units at any zoom; never read the window size in a dungeon. x goes right, y goes down, angles are radians, `TAU` is a full turn.
 
 ## Skeleton
 ```js
@@ -110,7 +112,7 @@ Additive glow above everything. Colours must be six-digit hex, such as `'#ffb04a
 Return `{id,x,y,r}` or `{id,x,y,w,h}` (x, y = centre), later ones on top, with `click()` and/or `drag:{start(),move(dx,dy,x,y),end(dx,dy,x,y),cancel()}`. Leave out anything currently locked. `hoverId` is the id under the pointer. During a drag keep the live position in `anim`, and write `S` at the end. Mouse and touch both work. Make targets at least 50 units across.
 
 ## DM window
-`dm()` returns HTML; the classes `ok` and `no`, and tables, are styled. `btn('command:arg1:arg2','Label',isOn)` calls `commands.command(arg1,arg2)`; numbers arrive as numbers. The engine adds grid, hide clue, light level, reset and the log. It redraws on `save()` or a command, so leave live animation values out of it.
+`dm()` returns HTML; the classes `ok` and `no`, and tables, are styled. `btn('command:arg1:arg2','Label',isOn)` calls `commands.command(arg1,arg2)`; numbers arrive as numbers. The engine adds grid, fit, zoom, pan, 1-inch squares, the player screen's size, hide clue, light level, reset and the log; they act on the player screen at once. It redraws on `save()` or a command, so leave live animation values out of it.
 
 `secrets` are matched as plain text, ignoring case. Each must appear in the DM window and never on the player page.
 
@@ -123,4 +125,4 @@ Dungeon({id:'keep',title:'...',subtitle:'...',rooms:[
 Each room has its own `S`. `goTo('crypt')` fades across. The DM window gains room buttons and a whole-dungeon reset. Read another room's state through `ALL.rooms.hall`. Let players click the opened door itself to move on.
 
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap inchSquares viewChanged perInch screenInches SCREEN full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame`. A clash stops the page with a clear console error, which the tests catch.
