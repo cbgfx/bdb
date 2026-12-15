@@ -2,7 +2,7 @@
 // each stopped after 120 seconds with a note of what it was waiting for.
 //   1. cold start: page opened until ready, and the low-resolution map's paint time
 //   2. tiles: paint time and upload time of single tiles, at both detail levels
-//   3. travel: six places at full detail; time to fill each view, tiles painted, freed, and freed textures really deleted
+//   3. travel: six places at full detail and back to the first (kept tiles are decoded, not painted); time to fill each view, tiles painted, freed, and freed textures really deleted
 //   4. memory: the browser's own GPU and private memory at start, at the peak of travel, and settled at the fitted view
 // Usage: node scale-benchmark.mjs [chambers] [--firefox [--show]] [--out results.json]
 // --firefox runs the same tests in Firefox (scripts/firefox.mjs); --show opens a real window, to measure a table machine's own GPU.
@@ -34,7 +34,7 @@ async function test(name,fn){const t=Date.now();let timer;
  try{R.tests[name]=await Promise.race([fn(),new Promise((_,no)=>timer=setTimeout(()=>no(Error('timeout')),LIMIT))])}
  catch(e){R.tests[name]={failed:e.message,after:Date.now()-t,bottleneck:e.message==='timeout'?await state():undefined}}
  clearTimeout(timer);R.tests[name].seconds=Math.round((Date.now()-t)/100)/10;console.log(name.padEnd(10),JSON.stringify(R.tests[name]))}
-const idleTiles=(ms=30000)=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){!TILES.timer||performance.now()-t>${ms}?r(performance.now()-t):setTimeout(f,20)})()})`);
+const idleTiles=(ms=30000)=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){(!TILES.timer&&!TILES.loading)||performance.now()-t>${ms}?r(performance.now()-t):setTimeout(f,20)})()})`);
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-build-scale-'));
 try{
  const file=build(scaleFixture(n,root)).out;let mem={};
@@ -46,18 +46,18 @@ try{
  await test('tiles',async()=>JSON.parse(await d.ev(`(()=>{const o={};for(const q of[2,1]){const U=TILES.T/q,a=TILES.A/q,paint=[],upload=[];
    for(const[fx,fy]of[[.1,.1],[.5,.1],[.9,.1],[.3,.5],[.7,.5],[.1,.9],[.5,.9],[.9,.9]]){const ix=Math.floor(FW*fx/U),iy=Math.floor(FH*fy/U);
     let t=performance.now();const L=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q);paint.push(performance.now()-t);
-    t=performance.now();const s=sprite(L);gl.finish();upload.push(performance.now()-t);freeSprite(s)}
+    t=performance.now();const s=tileSprite(L);gl.finish();upload.push(performance.now()-t);freeSprite(s)}
    const st=v=>({mean:Math.round(v.reduce((x,y)=>x+y)/v.length),max:Math.round(Math.max(...v))});o['q'+q]={paintMs:st(paint),uploadMs:st(upload)}}
   return JSON.stringify(o)})()`)));
  const peak={systemMB:0,gpuMB:0};
  await test('travel',async()=>{
   await d.ev(`window.__seen=new Set()`);const visits=[];
-  for(const[fx,fy]of[[.15,.2],[.5,.2],[.85,.2],[.85,.8],[.5,.8],[.15,.8]]){
-   const p0=await d.ev('TILES.painted'),ms0=await d.ev('TILES.tileMs.length');
+  for(const[fx,fy]of[[.15,.2],[.5,.2],[.85,.2],[.85,.8],[.5,.8],[.15,.8],[.15,.2]]){   // the last is a return to the first
+   const p0=await d.ev('TILES.painted'),u0=await d.ev('TILES.reused'),ms0=await d.ev('TILES.tileMs.length');
    await d.ev(`(()=>{view.z=zoomMax()/2;view.cx=FW*${fx};view.cy=FH*${fy};viewChanged()})()`);await sleep(30);
    const fill=Math.round(await idleTiles(LIMIT/2));await d.ev(`for(const t of TILES.map.values())__seen.add(t)`);
    const painted=await d.ev('TILES.painted')-p0,paintMs=painted?Math.round(await d.ev(`TILES.tileMs.slice(-${painted}).reduce((a,b)=>a+b,0)`)):0;
-   visits.push({fillMs:fill,painted,paintMs});const m=memory(d.profile);peak.systemMB=Math.max(peak.systemMB,m.systemMB);peak.gpuMB=Math.max(peak.gpuMB,m.gpuMB)}
+   visits.push({fillMs:fill,painted,reused:await d.ev('TILES.reused')-u0,paintMs});const m=memory(d.profile);peak.systemMB=Math.max(peak.systemMB,m.systemMB);peak.gpuMB=Math.max(peak.gpuMB,m.gpuMB)}
   const s=JSON.parse(await d.ev(`JSON.stringify({held:TILES.map.size,painted:TILES.painted,tileMB:Math.round(TILES.bytes/1048576),budgetMB:Math.round(TILES.budget/1048576),
    freed:[...__seen].filter(t=>![...TILES.map.values()].includes(t)).length,freedStillAlive:[...__seen].filter(t=>![...TILES.map.values()].includes(t)&&(gl.isTexture(t.a)||gl.isTexture(t.m))).length})`));
   const fill=visits.reduce((a,v)=>a+v.fillMs,0),paint=visits.reduce((a,v)=>a+v.paintMs,0);

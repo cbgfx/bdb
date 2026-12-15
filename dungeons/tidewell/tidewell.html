@@ -1096,10 +1096,12 @@ function drawWeather(t){
        until then the low-resolution map stands in. In spare moments the ring around the view is painted ahead.
      - Tiles are freed, least recently seen first, once their texture memory passes the budget: one and a half
        times what the window can show at once. Tiles on screen are never freed.
+     - A finished tile is also kept in system memory as lossless images (WebP, else PNG), up to TILES.keptBudget.
+       Returning to it decodes and uploads it in a few milliseconds instead of painting it again.
    A tile is painted from the same code and the same random numbers every time (region() in paint.js), so a
    tile painted again looks exactly as before. Rooms, fog, doors and puzzles never depend on which tiles exist.
    ========================================================================== */
-const TILES={on:false,sc:null,base:null,plan:null,qb:1,map:new Map(),bytes:0,budget:0,ver:0,timer:0,frame:0,T:512,A:16,M:128,painted:0,baseMs:0,tileMs:[],settle:120,lastView:'',movedAt:0};
+const TILES={on:false,sc:null,base:null,plan:null,qb:1,map:new Map(),bytes:0,budget:0,ver:0,timer:0,frame:0,T:512,A:16,M:128,painted:0,baseMs:0,tileMs:[],settle:120,lastView:'',movedAt:0,kept:new Map(),keptBytes:0,keptBudget:128*1048576,codec:undefined,loading:null,reused:0,reuseMs:[]};
 let maxTex=0;
 /* whole: no larger than the standard floor, and within the GPU's texture limit */
 const tiledFloor=(w,h)=>{maxTex=maxTex||gl.getParameter(gl.MAX_TEXTURE_SIZE);return w*h>W*H||Math.max(w,h)*Q>maxTex};
@@ -1108,22 +1110,26 @@ const tileBytes=()=>(TILES.T+2*TILES.A)**2*8;   // colour and material textures,
 function backingSize(){const k=Math.min(1,Math.sqrt(W*H/(innerWidth*innerHeight)));return[Math.round(innerWidth*k),Math.round(innerHeight*k),k]}
 function tileBudget(){const T=TILES.T,k=Math.SQRT2,[bw,bh]=backingSize(),n=(Math.ceil(bw*k/T)+1)*(Math.ceil(bh*k/T)+1);TILES.budget=Math.ceil(n*1.5)*tileBytes()}
 /* paint part of the floor at q pixels per unit, with m units more ground around it that is then cut away.
-   record: the one full pass that notes where every region() leaves the random numbers */
+   record: the one full pass that notes where every region() leaves the random numbers.
+   With m, returns the pixels of the part itself, {a,m} as ImageData; the relief blur covers only that part and its reach */
 function paintArea(x,y,w,h,q,record=false,m=TILES.M){
- const P=TILES.plan,was=Q;Q=q;let L;
- try{L=layer(w+2*m,h+2*m,{willReadFrequently:true});for(const c of[L.a,L.m])c.translate(m-x,m-y);Object.assign(L,{view:[x-m,y-m,x+w+m,y+h+m],plan:P,ox:(m-x)*q,oy:(m-y)*q});P.i=0;P.record=record;paintFloor(TILES.sc,L);finishMap(L)}
+ const P=TILES.plan,was=Q;Q=q;let L;const pw=Math.round(w*q),ph=Math.round(h*q),o=Math.round(m*q),r=Math.ceil(3*.8*q)+2;
+ try{L=layer(w+2*m,h+2*m,{willReadFrequently:true});for(const c of[L.a,L.m])c.translate(m-x,m-y);Object.assign(L,{view:[x-m,y-m,x+w+m,y+h+m],plan:P,ox:(m-x)*q,oy:(m-y)*q});P.i=0;P.record=record;paintFloor(TILES.sc,L);
+  finishMap(L,m?[Math.max(0,o-r),Math.max(0,o-r),Math.min(L.m.canvas.width,pw+2*r),Math.min(L.m.canvas.height,ph+2*r)]:null)}
  finally{Q=was;P.record=false}
  if(!m)return L;
- const cut=c=>{const o=document.createElement('canvas');o.width=Math.round(w*q);o.height=Math.round(h*q);o.getContext('2d').drawImage(c.canvas,-m*q,-m*q);c.canvas.width=0;return o.getContext('2d')};
- return{a:cut(L.a),m:cut(L.m)};
+ const px={a:L.a.getImageData(o,o,pw,ph),m:L.m.getImageData(o,o,pw,ph)};L.a.canvas.width=L.m.canvas.width=0;return px;
 }
+/* a tile's textures from its pixels (ImageData or ImageBitmap) */
+const tileSprite=px=>({a:tex(px.a),m:tex(px.m),w:px.a.width,h:px.a.height});
 function startTiles(sc){
  const B=Math.min(2048,maxTex);let q=Q;while(Math.max(FW,FH)*q>B)q/=2;
  Object.assign(TILES,{on:true,sc,qb:q,plan:{seeds:[],next:[],i:0,record:false},ver:TILES.ver+1});tileBudget();
+ if(TILES.codec===undefined){TILES.codec=null;tileCodec().then(c=>TILES.codec=c)}
  const t0=performance.now();TILES.base=Object.assign(sprite(paintArea(0,0,FW,FH,q,true,0)),{q,floor:true});TILES.baseMs=performance.now()-t0;
 }
 function releaseTiles(){
- clearTimeout(TILES.timer);TILES.timer=0;
+ clearTimeout(TILES.timer);TILES.timer=0;TILES.loading=null;   // kept tiles stay: changing floors and back reuses them
  for(const t of TILES.map.values())freeSprite(t);TILES.map.clear();if(TILES.base)freeSprite(TILES.base);
  Object.assign(TILES,{on:false,sc:null,base:null,plan:null,bytes:0});
 }
@@ -1151,12 +1157,46 @@ function pumpTiles(){
   if(TILES.bytes+tileBytes()>TILES.budget&&![...TILES.map.keys()].some(k=>!near1.has(k)))return;
   next=ring.filter(t=>!TILES.map.has(key(t))).sort(near)[0];if(!next)return;
  }
- const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),t=Object.assign(sprite(paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q)),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
- TILES.map.set(key(next),t);TILES.bytes+=tileBytes();TILES.painted++;
- const keep=visible?onScreen:near1;
- while(TILES.bytes>TILES.budget){let old=null;for(const[k,v]of TILES.map)if(!keep.has(k)&&(!old||v.seen<old[1].seen))old=[k,v];if(!old)break;freeSprite(old[1]);TILES.map.delete(old[0]);TILES.bytes-=tileBytes()}
- if(visible){TILES.ver++;requestFrame()}
+ const k=key(next),kk=TILES.sc.id+':'+k;if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
+ if(TILES.kept.has(kk)){reuseTile(kk,k,visible?onScreen:near1,visible);return}
+ const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),px=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q),t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
+ TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);keepTile(kk,px);
  wantTiles();
+}
+/* hold a tile's textures, then free what the budget no longer allows, never anything in keep */
+function addTile(k,t,keep,visible){
+ TILES.map.set(k,t);TILES.bytes+=tileBytes();
+ while(TILES.bytes>TILES.budget){let old=null;for(const[k2,v]of TILES.map)if(!keep.has(k2)&&(!old||v.seen<old[1].seen))old=[k2,v];if(!old)break;freeSprite(old[1]);TILES.map.delete(old[0]);TILES.bytes-=tileBytes()}
+ if(visible){TILES.ver++;requestFrame()}
+}
+/* keep a finished tile as lossless images; the browser encodes them off the main thread */
+const KEEPC=document.createElement('canvas');
+function keepTile(kk,px){
+ if(!TILES.codec||TILES.kept.has(kk))return;const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
+ const enc=d=>{x.putImageData(d,0,0);return new Promise(r=>c.toBlob(r,TILES.codec,1))};   // the canvas is copied when toBlob is called
+ const pa=enc(px.a),pm=enc(px.m);
+ Promise.all([pa,pm]).then(([a,m])=>{if(!a||!m)return;const e={a,m,bytes:a.size+m.size,used:performance.now()};TILES.kept.set(kk,e);TILES.keptBytes+=e.bytes;
+  while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}});
+}
+/* bring a kept tile back: decode off the main thread, upload, and carry on */
+function reuseTile(kk,k,keep,visible){
+ const e=TILES.kept.get(kk),sc=TILES.sc,q=+k.split(':')[0],t0=performance.now();e.used=t0;TILES.loading=kk;
+ const dec=b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ Promise.all([dec(e.a),dec(e.m)]).then(([a,m])=>{
+  if(TILES.loading===kk&&TILES.sc===sc){const t=Object.assign(tileSprite({a,m}),{q,floor:true,seen:TILES.frame});addTile(k,t,keep,visible);TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift()}
+  a.close();m.close()}).catch(()=>{TILES.kept.delete(kk);TILES.keptBytes-=e.bytes}).finally(()=>{if(TILES.loading===kk)TILES.loading=null;wantTiles()});
+}
+/* which lossless format this browser encodes exactly (canvas pixels in, the same pixels out of a texture's source): WebP, else PNG, else none */
+async function tileCodec(){
+ const n=64,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});
+ for(let i=0;i<400;i++){x.fillStyle=`rgba(${i*37%256},${i*91%256},${i*53%256},${(i%9+1)/9})`;x.fillRect(i*7%n,i*13%n,5,4)}
+ const ref=x.getImageData(0,0,n,n).data,y=document.createElement('canvas').getContext('2d',{willReadFrequently:true});y.canvas.width=y.canvas.height=n;
+ for(const type of['image/webp','image/png'])try{
+  const b=await new Promise(r=>c.toBlob(r,type,1));if(!b||b.type!==type)continue;
+  const bm=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});y.clearRect(0,0,n,n);y.drawImage(bm,0,0);bm.close();
+  const got=y.getImageData(0,0,n,n).data;let same=true;for(let i=0;i<ref.length;i++)if(Math.abs(got[i]-ref[i])>(ref[i|3]<255?2:0)){same=false;break}
+  if(same)return type}catch{}
+ return null;
 }
 /* the Entire Map of a large floor: the low-resolution map, lit, with every room's moving pieces, read back once */
 const OVI=document.createElement('canvas');
@@ -1230,7 +1270,7 @@ const hideClue=()=>{$('clue').classList.remove('on');drawDM()};
 function shake(){const s=$('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
 
 /* ---- rooms ---------------------------------------------------------------- */
-function finishMap(L){const x=L.m;x.setTransform(1,0,0,1,0,0);x.filter=`blur(${.8*Q}px)`;x.drawImage(x.canvas,0,0);x.filter='none';return L}
+function finishMap(L,r){const x=L.m;x.setTransform(1,0,0,1,0,0);x.filter=`blur(${.8*Q}px)`;if(r)x.drawImage(x.canvas,...r,...r);else x.drawImage(x.canvas,0,0);x.filter='none';return L}   // r: blur only this pixel rectangle
 /* copy the left half of a map, flipped, onto the right half */
 function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,0,0);const c=document.createElement('canvas');c.width=W*Q/2;c.height=H*Q;c.getContext('2d').drawImage(x.canvas,0,0);x.translate(W*Q,0);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}}
 /* a moving object's artwork, painted around 0,0 */

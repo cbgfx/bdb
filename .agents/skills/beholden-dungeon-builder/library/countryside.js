@@ -67,7 +67,7 @@ const speck=(L,x,y)=>{L.a.fillStyle=R()<.5?'#20140a38':'#f0d8a824';L.a.fillRect(
 PROPS.tree=(L,o)=>{
  const r=o.r||110,[sx,sy]=o.shadow||[r*.5,r*.16],c=o.color||pick(TONE.leaf),pine=o.kind==='pine',{a,m}=L;
  const out=smooth(Array.from({length:16},(_,i)=>{const t=i/16*TAU;return[Math.cos(t)*r*rr(.88,1.04),Math.sin(t)*r*rr(.88,1.04)]}));
- a.save();a.filter=`blur(${14*Q}px)`;a.translate(sx,sy);fill(L,out,'#0a0c10a0');a.restore();
+ if(L.s)castShadow(L,out,14,'#0a0c10a0');else{a.save();a.filter=`blur(${14*Q}px)`;a.translate(sx,sy);fill(L,out,'#0a0c10a0');a.restore()}   // L.s: made as reusable artwork, the shadow is placed apart
  for(let i=0;i<(o.roots??3);i++){const t=R()*TAU,l=r*rr(.98,1.06),q=line([Math.cos(t)*r*.8,Math.sin(t)*r*.8],[Math.cos(t+.04)*l*.93,Math.sin(t+.04)*l*.93],[Math.cos(t+.07)*l,Math.sin(t+.07)*l]);ink(L,q,rr(4.5,6.5),INK,mat(140));ink(L,q,rr(2.5,4),'#3e3024',mat(160,10))}
  const lit=(x,y)=>1+.28*(-x*.8-y*.6)/r;               // the sun side (upper left) is brighter
  if(pine){
@@ -96,9 +96,14 @@ PROPS.flowers=(L,o)=>{const cols=o.colors||[[232,214,120],[214,120,170],[240,236
 /* tree stump with rings; axe:true leaves an axe in it */
 PROPS.stump=(L,o)=>{const r=o.r||26,c=o.color||[150,108,66],p=smooth(ngon(10,r,R(),r*rr(.85,1)));dropShadow(L,p,12);fill(L,p,'#3a2a1c',mat(190));ink(L,p,6,'#4a3626',mat(160));wood(L,smooth(ngon(10,r*.84,R(),r*.8)),-r,-r,r*2,r*2,c,{top:225,knots:0,ink:1.6});for(let k=1;k<5;k++)ink(L,smooth(ngon(11,r*.84*k/5,R(),r*.8*k/5).map(v=>[v[0]+rr(-1,1),v[1]+rr(-1,1)])),.9,'#4a2e1a77');for(let i=0;i<4;i++)crack(L,0,0,r*.7,R()*TAU,1);
  if(o.axe){at(L,0,0,()=>{wood(L,box(-2,-3,46,6,2),-2,-3,46,6,[150,110,70],{top:235,ink:1.6,knots:0});const b=poly([[-10,-12],[4,-9],[4,9],[-10,12],[-6,0]]);fill(L,b,rgb(TONE.iron),mat(240,220));ink(L,b,1.8);ink(L,line([-9,-10],[-9,10]),1.4,'#e8eef8')},o.axe===true?.5:o.axe)}};
+/* reusable plants (engine/reuse.js): a tree's shadow is kept apart, so it falls where shadow:[dx,dy] says */
+reusableProp('tree',{n:4,box:300,sizeBy:['r',110,100],free:['shadow'],shade:o=>o.shadow||[(o.r||110)*.5,(o.r||110)*.16]});
+reusableProp('fern',{box:84,turn:TAU,sizeBy:['r',26,26]});reusableProp('flowers',{box:80,turn:TAU});reusableProp('stump',{box:130,turn:TAU,n:4,sizeBy:['r',26,26]});
 /* fallen log, long axis horizontal */
 PROPS.log=(L,o)=>{const l=o.l||130,r=o.r||16,c=o.color||[104,80,58],p=box(-l/2,-r,l,r*2,r);dropShadow(L,p,10);clipTo(L,p,()=>{for(let i=0;i<5;i++){const q=[-l/2,-r+i*r*.4,l,r*.4+.5];wood(L,box(...q),...q,c,{top:200-Math.abs(i-2)*22,ink:.8,knots:.5})}for(let i=0;i<l/14;i++)ink(L,line([-l/2+R()*l,-r+R()*r*2],[-l/2+R()*l,-r+R()*r*2]),.8,'#1a0e0844')});ink(L,p,2.2);
  const e=smooth(ngon(9,r*.95,R(),r*.95).map(v=>[v[0]+l/2-r*.3,v[1]]));wood(L,e,l/2-r*1.3,-r,r*2,r*2,[176,134,88],{top:205,knots:0,ink:1.8});for(let k=1;k<4;k++)ink(L,circle(l/2-r*.3,0,r*.95*k/4),.8,'#4a2e1a77');if(o.moss!==false)for(let i=0;i<10;i++)fill(L,circle(rr(-l/2+8,l/4),rr(-r,-r*.2),rr(2,5)),rgb([96,124,62],rr(.8,1.2)),mat(205,10))};
+
+reusableProp('log',{n:3,box:o=>[(o.l||130)+50,(o.r||16)*2+50]});
 
 /* ---- garden ------------------------------------------------------------------ */
 /* woven wattle fence along a polyline, with stakes. Break the list for a gate */

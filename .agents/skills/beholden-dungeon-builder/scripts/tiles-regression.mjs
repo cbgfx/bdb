@@ -4,7 +4,7 @@
 import fs from'node:fs';import os from'node:os';import path from'node:path';import{build}from'./build.mjs';import{launch,sleep}from'./browser.mjs';import{scaleFixture}from'./fixtures/scale.mjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-build-tiles-'));let bad=0;
 const check=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS  ':'FAIL  ')+n+(ok?'':'   '+i))};
-const idleTiles=d=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){!TILES.timer||performance.now()-t>30000?r():setTimeout(f,50)})()})`);
+const idleTiles=d=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){(!TILES.timer&&!TILES.loading)||performance.now()-t>30000?r():setTimeout(f,50)})()})`);
 try{
  // a standard-sized floor stays whole
  {const d=await launch(build(scaleFixture(4,root)).out);await d.ev('begin()');await sleep(800);
@@ -22,9 +22,9 @@ try{
  check('a larger floor is tiled, with a low-resolution map no more than 2048 pixels across',s0.on&&Math.max(...s0.base)<=Math.min(2048,s0.max),JSON.stringify(s0));
  check('the low-resolution pass records every wall',s0.walls>=32*8,s0.walls);
  // the same tile painted twice, and inside a larger piece, is identical
- const same=JSON.parse(await d.ev(`(()=>{const q=2,U=TILES.T/q,a=TILES.A/q,px=L=>[L.a,L.m].map(c=>c.getImageData(0,0,c.canvas.width,c.canvas.height).data);
+ const same=JSON.parse(await d.ev(`(()=>{const q=2,U=TILES.T/q,a=TILES.A/q,px=L=>[L.a.data,L.m.data],crop=(im,s,n)=>{const o=new Uint8ClampedArray(n*n*4);for(let y=0;y<n;y++)o.set(im.data.subarray(((s+y)*im.width+s)*4,((s+y)*im.width+s+n)*4),y*n*4);return o};
   const out=[];for(const[ix,iy]of[[3,2],[7,4],[12,1]]){const x=ix*U,y=iy*U,A=px(paintArea(x-a,y-a,U+2*a,U+2*a,q)),B=px(paintArea(x-a,y-a,U+2*a,U+2*a,q)),big=paintArea(x-U,y-U,U*3,U*3,q);
-   const C=[big.a,big.m].map(c=>c.getImageData(U*q-TILES.A,U*q-TILES.A,TILES.T+2*TILES.A,TILES.T+2*TILES.A).data);let again=0,seam=0;const n=TILES.T+2*TILES.A;
+   const C=[big.a,big.m].map(im=>crop(im,U*q-TILES.A,TILES.T+2*TILES.A));let again=0,seam=0;const n=TILES.T+2*TILES.A;
    for(let k=0;k<2;k++)for(let yy=TILES.A;yy<n-TILES.A;yy++)for(let xx=TILES.A;xx<n-TILES.A;xx++)for(let c=0;c<4;c++){const i=(yy*n+xx)*4+c;again=Math.max(again,Math.abs(A[k][i]-B[k][i]));seam=Math.max(seam,Math.abs(A[k][i]-C[k][i]))}
    out.push([again,seam])}return JSON.stringify(out)})()`));
  check('a tile painted again is identical, pixel for pixel',same.every(([a])=>a===0),JSON.stringify(same));
@@ -38,6 +38,18 @@ try{
  const st=JSON.parse(await d.ev(`JSON.stringify({painted:TILES.painted,held:TILES.map.size,level:tileLevel()})`));
  check('tile memory never exceeds the budget while travelling the floor',!over&&maxBytes>0,`${maxBytes} > ${B}`);
  check('tiles out of sight are freed and painted again when needed',st.painted>st.held,JSON.stringify(st));
+ // a tile freed from the GPU comes back from its kept copy, decoded rather than painted, and exactly the same
+ const kept=JSON.parse(await d.ev(`new Promise(async r=>{const t0=performance.now();while(!TILES.kept.size&&performance.now()-t0<10000)await new Promise(f=>setTimeout(f,100));
+  const[kk,e]=[...TILES.kept][0]||[];if(!e)return r(JSON.stringify({codec:TILES.codec,kept:0}));const[,q,ix,iy]=kk.split(':').map(Number),U=TILES.T/q,a=TILES.A/q,P=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q);
+  let diff=0;for(const k of['a','m']){const bm=await createImageBitmap(e[k],{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const g=x.getImageData(0,0,c.width,c.height).data;for(let i=0;i<g.length;i++)diff=Math.max(diff,Math.abs(g[i]-P[k].data[i]))}
+  r(JSON.stringify({codec:TILES.codec,kept:TILES.kept.size,MB:Math.round(TILES.keptBytes/1048576),budgetMB:TILES.keptBudget/1048576,diff}))})`));
+ check('finished tiles are kept as lossless images, colour and material identical to painting them',kept.kept>0&&kept.diff===0&&kept.MB<=kept.budgetMB,JSON.stringify(kept));
+ const back=JSON.parse(await d.ev(`new Promise(async r=>{const go=(fx,fy)=>{view.z=zoomMax()/2;view.cx=FW*fx;view.cy=FH*fy;viewChanged()},idle=()=>new Promise(f=>{(function w(){!TILES.timer&&!TILES.loading?f():setTimeout(w,30)})()});
+  go(.1,.15);await new Promise(f=>setTimeout(f,200));await idle();await new Promise(f=>setTimeout(f,1500));
+  for(const t of TILES.map.values())freeSprite(t);TILES.map.clear();TILES.bytes=0;   // as if travel had pushed them all out of GPU memory
+  const p0=TILES.painted,u0=TILES.reused,t0=performance.now();TILES.ver++;requestFrame();await new Promise(f=>setTimeout(f,150));await idle();
+  r(JSON.stringify({painted:TILES.painted-p0,reused:TILES.reused-u0,fillMs:Math.round(performance.now()-t0),reuseMs:Math.round(Math.max(...TILES.reuseMs.slice(-20)))}))})`));
+ check('returning to a place shows its kept tiles without painting them again',back.reused>0&&back.painted===0,JSON.stringify(back));
  // state does not depend on residency: a lever far from the sealed chamber, fog, a door
  await d.ev(`(()=>{view.z=zoomMax()/2;view.cx=300;view.cy=300;viewChanged()})()`);await sleep(60);await idleTiles(d);
  await d.ev(`(()=>{ALL.seen['u31']=false;save()})()`);

@@ -58,7 +58,7 @@ function stone(L,p,x,y,w,h,base,o={}){
 
 /* ---- helpers added for reuse ------------------------------------------- */
 const reseed=n=>{seed=n};                       // same seed = same artwork, every load
-const both=(L,f)=>{f(L.a);f(L.m)};
+const both=(L,f)=>{f(L.a);f(L.m);if(L.s)f(L.s)};   // L.s: the cast-shadow layer of reusable artwork while it is made (engine/reuse.js)
 /* run fn with both layers moved/rotated/scaled, so props are drawn around 0,0 */
 function at(L,x,y,fn,rot=0,sc=1){both(L,c=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);if(sc!==1)c.scale(sc,sc)});fn(L);both(L,c=>c.restore())}
 function clipTo(L,path,fn){both(L,c=>{c.save();c.clip(path)});fn(L);both(L,c=>c.restore())}
@@ -66,7 +66,7 @@ const poly=pts=>{const p=line(...pts);p.closePath();return p};
 const ngon=(n,r,a=0,ry=r)=>Array.from({length:n},(_,i)=>{const t=a+i/n*TAU;return[Math.cos(t)*r,Math.sin(t)*ry]});
 const lerp=(a,b,k)=>a+(b-a)*k, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 /* soft painted contact shadow (baked, colour layer only) */
-const dropShadow=(L,p,b=16)=>{L.a.save();L.a.shadowColor='#000d';L.a.shadowBlur=b*Q;L.a.shadowOffsetY=6*Q;L.a.shadowOffsetX=2*Q;fill(L,p,'#0a060c');L.a.restore()};
+const dropShadow=(L,p,b=16)=>{if(L.s){fill(L,p,'#0a060c');return castShadow(L,p,b/2,'#000d')}L.a.save();L.a.shadowColor='#000d';L.a.shadowBlur=b*Q;L.a.shadowOffsetY=6*Q;L.a.shadowOffsetX=2*Q;fill(L,p,'#0a060c');L.a.restore()};
 /* groove cut into stone, with a lit lower lip */
 const engrave=(L,p,w)=>{L.a.save();L.a.translate(1.4,1.5);ink(L,p,w*.8,'#fff0d82e');L.a.restore();ink(L,p,w,'#1a1120b8',mat(84,10))};
 /* metal bar, rail or ring with a highlight */
@@ -91,7 +91,7 @@ function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.cli
 
 /* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
 const PROPS={};
-function place(L,name,x,y,o={}){const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
+function place(L,name,x,y,o={}){if(L.reuse&&REUSE.kinds[name]?.prop&&!o.unique)return stamp(L,name,x,y,o);const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
 
 /* ---- palettes: extend or pass your own arrays ---------------------------- */
 const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,107,98]],wall:[[178,158,130],[164,146,124],[188,166,134],[154,140,124]],rock:[[78,66,62],[68,60,62],[86,72,64]],bronze:[166,116,58],iron:[112,116,130],gold:[214,166,70],silver:[176,184,200],
