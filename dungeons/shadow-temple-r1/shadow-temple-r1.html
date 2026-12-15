@@ -17,6 +17,8 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 /* messages and clues are not zoomed with the map: --fit sizes them as on the whole map */
 #say{position:fixed;left:50%;bottom:calc(118px*var(--fit,1));translate:-50% 0;scale:var(--fit,1);transform-origin:50% 100%;padding:12px 60px;font-size:27px;font-style:italic;letter-spacing:.5px;white-space:nowrap;background:linear-gradient(90deg,transparent,#09060ee8 18%,#09060ee8 82%,transparent);opacity:0;transition:opacity .5s;pointer-events:none}
 #say.on{opacity:1}
+#save-warning{position:fixed;left:14px;bottom:50px;z-index:4;color:#f0ddbb;background:#17111ddd;border-radius:4px;font:13px Georgia,serif;padding:4px 8px;pointer-events:none}
+#save-warning:empty{display:none}
 #tools,#dmtool{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:4}
 #dmtool{right:auto;left:14px}
 #tools.on,#dmtool.on{opacity:.9}
@@ -45,6 +47,7 @@ h2{font-size:15px;letter-spacing:1.5px;text-transform:uppercase;color:#b99be0;ma
 button{font:15px Georgia,serif;color:#e8dcc6;background:#2b2233;border:1px solid #7b6445;border-radius:4px;padding:7px 12px;margin:0 6px 6px 0;cursor:pointer}
 button:hover{background:#46355a}button.on{background:#7a5a24;border-color:#f0c878}.danger{border-color:#a3483c}
 table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid #2c2433}td button{margin:0 4px 0 0;padding:4px 10px}
+#ovc{display:block;width:100%;border:1px solid #443650;border-radius:4px;background:#060509}#ov{margin:4px 0 10px}#ovk{margin:6px 0 0;font-size:14px;color:#9a8ca6}
 .ok{color:#8fe0a0}.no{color:#f0a080}.log{font-size:15px;border-left:3px solid #a3483c;padding:2px 0 2px 10px;margin:0 0 8px}.log b{color:#ffd98a}small{color:#9a8ca6}
 </script>
 </head>
@@ -56,11 +59,12 @@ table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;
 <div id="say" aria-live="polite"></div><div id="clue"><div></div></div>
 <div id="tools"><button id="bFit">Fit map</button><button id="bGrid">Grid</button><button id="bFull">Fullscreen</button></div>
 <div id="dmtool"><button id="bDM" title="DM screen (Shift+D). Drag it to your own monitor.">DM</button></div>
+<div id="save-warning" role="status"></div>
 <div id="title"><h1 id="tt"></h1><div id="ts"></div></div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-/* Built with Beholden Dungeon Builder 0.1.7 */
+/* Built with Beholden Dungeon Builder 0.1.8 */
 /* ============================================================================
    PAINTER  (engine/paint.js)
    Primitives are verbatim from the Shadow Temple v1.0 golden reference.
@@ -761,7 +765,7 @@ function drawParts(dt){
      Fog: each room starts hidden unless revealed:true; the DM reveals or conceals it.
        room.shape = [[x,y,w,h],...] is what Reveal uncovers (default [area]).
    ========================================================================== */
-const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,data:null,smoke:null,drawn:false};
+const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,smoke:null,drawn:false};
 /* walls() and friends call this while a map is painted. The blocking line runs 12 units inside the wall */
 function occludeRun(pts,closed){
  if(!SIGHT.rec)return;const n=pts.length,m=closed?n:n-1;
@@ -800,10 +804,18 @@ function fogMask(){
  const c=SIGHT.mask||(SIGHT.mask=Object.assign(document.createElement('canvas'),{width:W/2,height:H/2})),x=c.getContext('2d',{willReadFrequently:true});
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(.5,0,0,.5,0,0);x.filter='blur(7px)';x.fillStyle='#fff';
  const rects=seen.flatMap(shapeOf);for(const[a,b,w,h]of rects)x.fillRect(a-26,b-26,w+52,h+52);
- x.filter='none';SIGHT.data=x.getImageData(0,0,c.width,c.height).data;
+ // Keep the soft fringe in unassigned space, but never expose a concealed room's artwork.
+ x.filter='none';x.globalCompositeOperation='destination-out';
+ for(const r of scene.rooms)if(!revealed(r))for(const rect of shapeOf(r))x.fillRect(...rect);
+ x.globalCompositeOperation='source-over';
 }
 /* can the players see this point? */
-const visibleAt=(x,y)=>{if(!fogOn())return true;fogMask();const i=((clamp(y/2|0,0,H/2-1))*W/2+clamp(x/2|0,0,W/2-1))*4;return SIGHT.data[i+3]>110};
+const visibleAt=(x,y,owner)=>!fogOn()||(
+ // An authored hit may sit just outside its room at a doorway, on the revealed approach.
+ ((owner&&revealed(owner)&&inRects(shapeOf(owner),x,y,26))||
+  scene.rooms.some(r=>revealed(r)&&inRects(shapeOf(r),x,y)))&&
+ !scene.rooms.some(r=>!revealed(r)&&inRects(shapeOf(r),x,y))
+);
 /* soft, slowly drifting smoke for the veil (tileable value noise) */
 function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),img=x.createImageData(n,n);
  const oct=[[6,.5],[12,.28],[24,.14],[48,.08]].map(([g,a])=>{const v=Array.from({length:g*g},Math.random);return{g,a,v}});
@@ -959,7 +971,11 @@ const approach=(v,goal,speed,dt)=>v+(goal-v)*(1-Math.exp(-dt*speed));
 /* Everything the table would expect back after closing the browser is in ALL, saved under this dungeon's own key
    on every change: rooms' state, current room and floor, fog, the log, day or night, light levels, grid, zoom and position. */
 const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
-const store=()=>{try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}};
+function store(){
+ const warning=$('save-warning');
+ try{localStorage.setItem(KEY(),JSON.stringify(ALL));warning.textContent=''}
+ catch{warning.textContent='Could not save progress.'}
+}
 function save(){store();drawDM()}
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
 function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
@@ -967,10 +983,10 @@ function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
 /* ---- timers that a reset or room change always cancels -------------------- */
-const timers=new Set();
-function later(ms,fn){const r=room,id=setTimeout(()=>{timers.delete(id);inRoom(r,fn)},ms);timers.add(id);return id}
+const timers=new Map();
+function later(ms,fn){const r=room,id=setTimeout(()=>{timers.delete(id);inRoom(r,fn)},ms);timers.set(id,r);return id}
 const cancel=id=>{clearTimeout(id);timers.delete(id)};
-const cancelAll=()=>{timers.forEach(clearTimeout);timers.clear()};
+const cancelAll=owner=>{for(const [id,r] of timers)if(!owner||r===owner)cancel(id)};
 
 /* ---- player messages and readable objects --------------------------------- */
 let sayT;function say(t){clearTimeout(sayT);$('say').classList.toggle('on',!!t);if(t){$('say').textContent=t;sayT=setTimeout(()=>$('say').classList.remove('on'),6000)}}
@@ -991,15 +1007,15 @@ function paintShadow(){const L=layer(160,160),g=L.a.createRadialGradient(80,80,3
 const buildMap=r=>{reseed(r.seed??7);const L=layer(W,H);r.paint(L);return finishMap(L)};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
 function buildFloor(sc){if(sc.solo)return buildMap(sc.rooms[0]);reseed(sc.cfg.seed??7);const L=layer(W,H);sc.cfg.paint?.(L);sc.rooms.forEach((r,i)=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))});return finishMap(L)}
-const quiet=()=>{cancelAll();dragging=null;parts=[];rings.length=0;say('');hideClue();$('nums').innerHTML=''};
+const quiet=owner=>{cancelAll(owner);dragging=null;parts=[];rings.length=0;say('');hideClue();$('nums').innerHTML=''};
 const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.some(r=>r.id===id));
 function loadRoom(id){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
  for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._map){freeSprite(IMG._map);freeSprite(IMG._shadow)}
- scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey='';SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
+ scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
- setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??torch;resize(true);save();
+ setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;resize(true);save();
 }
 /* the room the DM window and the tests treat as current */
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
@@ -1008,7 +1024,7 @@ function goTo(id){
  const sc=sceneOf(id),r=CFG.rooms.find(x=>x.id===id);if(!sc)return;
  if(sc===scene){if(r)focusRoom(r);return}
  loadRoom(id);Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged()}
-function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
+function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
 function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
@@ -1023,7 +1039,7 @@ function frame(ms){
  draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
  each(r=>r.draw?.(t,dt));drawWeather(t);
  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
- each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);
+ each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);drawOverview(t);
 }
 
 /* ---- presentation: fit, zoom, pan, physical scale ------------------------------
@@ -1059,15 +1075,24 @@ function begin(){if(started||!ready)return;started=true;$('title').classList.add
    With both click and drag, a movement under 14 units counts as a click. */
 const pt=e=>{const b=$('hit').getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
 /* every room of the floor, later rooms on top. Each object remembers its room, and its code runs as that room. */
-const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(o=>o&&visibleAt(o.x,o.y)).map(o=>(o.room=r,o))));   // nothing hidden in fog can be touched
-function find(x,y){const h=allHits();for(let i=h.length;i--;){const o=h[i];if(o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2)return o}return null}
+const hitVisible=o=>(!fogOn()||revealed(o.room))&&visibleAt(o.x,o.y,o.room);
+const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(Boolean).map(o=>(o.room=r,o)).filter(hitVisible)));
+function find(x,y){
+ const hits=allHits();
+ for(let i=hits.length-1;i>=0;i--){
+  const o=hits[i];
+  const inside=o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2;
+  if(inside&&visibleAt(x,y,o.room))return o;
+ }
+ return null;
+}
 const runHit=(o,f,...a)=>f&&inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a));
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
 let panning=null;
 hit.onpointerdown=e=>{if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
-hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e);if(d.moved&&d.o.drag)runHit(d.o,d.o.drag.end,x-d.x,y-d.y,x,y);else if(d.o.click&&find(x,y)?.id===d.id)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
+hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
 hit.oncontextmenu=e=>e.preventDefault();
 addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 hit.onpointercancel=()=>{panning=null;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
@@ -1086,13 +1111,15 @@ function openDM(){
  DM=window.open('','_blank','popup,width=900,height=940');
  if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
  const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
- d.body.innerHTML='<div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
+ OV=false;OVH=null;d.body.innerHTML='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
  d.getElementById('torch').value=torch;
+ const oc=d.getElementById('ovc');oc.onmousemove=e=>{const r=ovRoom(e,oc);OVH=r?.id??null;oc.style.cursor=r&&fogOn()?'pointer':'default';OVT=-1};oc.onmouseleave=()=>{OVH=null;OVT=-1};
+ oc.onclick=e=>{const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog');OVT=-1}};
  d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
  d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon()}};
  drawDM();
 }
-const CORE={...CORE_SKY,fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 function drawDM(){
  if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
@@ -1102,11 +1129,36 @@ function drawDM(){
  else{  // floor buttons only with several floors; then every room of this floor, each with its own controls
   const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
   g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
+ g('ovb').innerHTML=ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'';g('ov').hidden=!(OV&&ovOn());
+ g('ovk').textContent=fogOn()?'Bright, solid outline: revealed to the players. Dark, hatched, dashed outline: concealed. Click a room to reveal or conceal it.':'This floor has no fog: the players see every room.';
  if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
  g('p').innerHTML=(anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day')+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join('')+'<br>':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, weather, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
  g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
+
+/* ---- Entire Map (DM window): the whole current floor with the fog lifted, each room marked revealed or concealed.
+   Clicking a room reveals or conceals it. It copies the player page's own canvases after each frame, so the
+   player camera is never touched. Shown only when the current floor has more than one room. */
+let OV=false,OVH=null,OVT=-1;
+const ovOn=()=>!!scene&&scene.rooms.length>1;
+const ovRoom=(e,c)=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;return scene.rooms.find(r=>inRects(shapeOf(r),x,y))};
+function drawOverview(t){
+ if(!OV||!DM||DM.closed||!ovOn()||t-OVT<.07&&t>=OVT)return;const c=DM.document.getElementById('ovc');if(!c||!c.clientWidth)return;OVT=t;
+ const d=DM.devicePixelRatio||1,cw=Math.round(c.clientWidth*d),ch=Math.round(c.clientWidth*H/W*d);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+ const x=c.getContext('2d'),k=cw/W,fog=fogOn(),o=OVO.width===cw&&OVO.height===ch?OVO:Object.assign(OVO,{width:cw,height:ch}),y=o.getContext('2d');
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.globalCompositeOperation='screen';x.drawImage(fx.canvas,0,0,cw,ch);x.globalCompositeOperation='source-over';
+ for(const r of scene.rooms){const sh=shapeOf(r),hid=fog&&!revealed(r),hov=OVH===r.id,col=!fog?'#e2c48d':hid?'#f0a080':'#8fe0a0';
+  x.setTransform(k,0,0,k,0,0);
+  if(hid){x.save();x.beginPath();for(const s of sh)x.rect(...s);x.clip();x.fillStyle='#07050b8c';x.fillRect(0,0,W,H);x.strokeStyle='#f0a08038';x.lineWidth=4;x.beginPath();for(let v=-H;v<W;v+=26){x.moveTo(v,H);x.lineTo(v+H,0)}x.stroke();x.restore()}
+  // the outline of the room's whole shape: stroke every part, then clear the insides
+  y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,cw,ch);y.setTransform(k,0,0,k,0,0);y.strokeStyle=col;y.lineWidth=(hov?9:5)/k/1.6;y.setLineDash(hid?[14,9]:[]);for(const s of sh)y.strokeRect(...s);
+  y.globalCompositeOperation='destination-out';for(const s of sh)y.fillRect(...s);y.globalCompositeOperation='source-over';x.setTransform(1,0,0,1,0,0);x.drawImage(o,0,0);
+  const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*d;x.strokeStyle='#0a0710';
+  const lines=[r.name||r.id,...(fog?[hid?'concealed':'revealed']:[])];lines.forEach((s,i)=>{const px=(a+w/2)*k,py=b*k+fs*(1.4+i*1.15);x.fillStyle=i?col:'#f4e6c8';x.strokeText(s,px,py);x.fillText(s,px,py)});
+ }
+}
+const OVO=document.createElement('canvas');
 
 /* ---- start -------------------------------------------------------------------------- */
 function Dungeon(c){

@@ -1,5 +1,7 @@
 # Testing
 
+A passing run records which bundled HTML and browser tests passed. The release script checks the current bundle against that record before freezing a copy. Run the browser test again after editing source, bundled assets or tests. Declare secret phrases for scenes that contain private information.
+
 `node scripts/test.mjs <dungeon-folder>` builds, opens a real browser, runs the standard checks, then your `test.mjs`.
 
 Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings.
@@ -40,7 +42,7 @@ export default async d=>{
 const wins=await d.ev(`(()=>{const keep=S;let n=0;for(let i=0;i<64;i++){S={turns:[i&3,i>>2&3,i>>4&3]};if(won())n++}S=keep;return n})()`);
 d.check('only the intended solution works',wins===1,wins);
 ```
-8. With fog: only revealed rooms are visible (`visibleAt`), closed doors block (`clearLine`), opening a door reveals the room beyond and a concealed room stays concealed with its door open, Reveal/Conceal from the DM, and an unfound secret door draws nothing and has no hit.
+8. With fog: only revealed rooms are visible (`visibleAt`), closed doors block (`clearLine`), opening a door reveals the room beyond and a concealed room stays concealed with its door open, Reveal/Conceal from the DM, and an unfound secret door draws nothing and has no hit. With several rooms on a floor: the Entire Map (read its canvas `#ovc` in the DM window) shows concealed rooms' artwork, tells revealed from concealed, toggles a room on click, and leaves `view` untouched.
 9. With sky: both times of day, lamps out of doors out by day and lit at night, sunlight indoors only through openings (read `SKY.c`), and brightness from the lit frame (`gl.readPixels`), not the page. Each weather: rain and snow out of doors and not inside (draw the weather layer alone), wetness and snow cover, a lightning flash (poll frames for its peak), the choice kept after `restartBrowser()`.
 10. Screenshots of the start, mid-action, failure, a clue, solved, and the DM window. Let animations peak or settle before each.
 

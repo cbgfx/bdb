@@ -2,8 +2,11 @@
 //   node test.mjs <dungeon-folder>
 // Runs the standard checks below, then <folder>/test.mjs:  export default async d => {...}
 // `d` is documented in references/testing.md. Screenshots land in <temp>/bdb-shots/<dungeon>/, replaced on every run. LOOK AT THEM.
-import path from'node:path';import fs from'node:fs';import os from'node:os';import{pathToFileURL}from'node:url';import{build}from'./build.mjs';import{launch}from'./browser.mjs';
-const dir=path.resolve(process.argv[2]||'.'),b=build(dir),shots=path.join(os.tmpdir(),'bdb-shots',path.basename(b.out,'.html'));
+import path from'node:path';import fs from'node:fs';import os from'node:os';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{launch}from'./browser.mjs';
+const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested');
+fs.rmSync(proof,{force:true});
+const b=build(dir),shots=path.join(os.tmpdir(),'bdb-shots',path.basename(b.out,'.html'));
+const digest=fs.existsSync(path.join(dir,'test.mjs'))?testDigest(dir,b.hash):null;
 fs.rmSync(shots,{recursive:true,force:true});const old=path.join(dir,'shots');if(fs.existsSync(old)&&fs.readdirSync(old).every(f=>f.endsWith('.png')))fs.rmSync(old,{recursive:true,force:true});   // older runs kept them beside the dungeonconsole.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB)`);
 const d=await launch(b.out,{shots});let crash;
 const secrets=async()=>{const s=await d.ev('CFG.rooms.flatMap(r=>r.secrets||[])'),t=(await d.playerText()).toLowerCase();return s.filter(x=>t.includes(x.toLowerCase()))};
@@ -13,7 +16,6 @@ try{
  d.check('DM button at the bottom left',b[4]==='DM'&&b[2]<40&&b[3]<40,b.join());
  await d.tapAt(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
  d.check('nothing loaded from the internet',!d.requests.some(u=>/^(https?|wss?):/.test(u)),d.requests.join());
- d.check('room declares DM secrets to guard',await d.ev('CFG.rooms.some(r=>r.secrets?.length)'));
  const before=await d.ev('gridOn');await d.key('g');d.check('G toggles the grid',before!==await d.ev('gridOn'));await d.key('g');
  // view: wheel zoom at the pointer, right-drag pan, clicks still land on the right thing, 0 fits again
  const T=`$('stage').style.transform`,t0=await d.ev(T),o=await d.ev(`(()=>{const o=(room.hits?.()||[]).filter(Boolean)[0];return o&&[o.id,o.x,o.y]})()`);
@@ -40,7 +42,7 @@ try{
  const all0=await d.ev('JSON.stringify(ALL)');await d.dm('resetall');
  d.check('Reset Dungeon asks first, and changes nothing until Yes',!!(await d.dmEv(`document.querySelector('[data-c="resetall:yes"]')`))&&(await d.ev('JSON.stringify(ALL)'))===all0);
  await d.dm('resetall:no');d.check('Cancel keeps everything as it was',!(await d.dmEv(`document.querySelector('[data-c="resetall:yes"]')`))&&(await d.ev('JSON.stringify(ALL)'))===all0);
- if(await d.ev('CFG.rooms.length===1'))d.check('one room: no floor or room buttons in the DM window',!await d.dmEv(`!!document.querySelector('[data-c^="floor:"],[data-c^="room:"],[data-c="resetfloor"]')`));
+ if(await d.ev('CFG.rooms.length===1'))d.check('one room: no floor, room or Entire Map buttons in the DM window',!await d.dmEv(`!!document.querySelector('[data-c^="floor:"],[data-c^="room:"],[data-c="resetfloor"],[data-c="overview"]')`));
  await d.dm(await d.dmEv(`!!document.querySelector('[data-c="resetfloor"]')`)?'resetfloor':'reset');d.check('reset restores the starting state',await d.ev('JSON.stringify(S)===JSON.stringify(room.state())'));
  const leak=await secrets();d.check('no DM secrets in player text',!leak.length,leak.join(' | '));
  await d.ev('S.__probe=1,save()');await d.reload();d.check('state survives a refresh',(await d.state()).__probe===1);await d.ev('resetRoom()');
@@ -48,4 +50,6 @@ try{
  console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.check('at least 40 fps',fps>=40,fps+' fps');
 }catch(e){crash=e;console.log('CRASH '+(e.stack||e))}
 d.check('no console errors or warnings',!d.errors.length,d.errors.join('\n'));
-await d.close();console.log(d.failed||crash?`\n${d.failed} FAILED`:`\nALL PASS (${d.results.length})`);console.log('Now open the screenshots in '+shots+' and judge them against references/visual-quality.md');process.exit(d.failed||crash?1:0);
+await d.close();
+if(!d.failed&&!crash&&digest)fs.writeFileSync(proof,digest+'\n');
+console.log(d.failed||crash?`\n${d.failed} FAILED`:`\nALL PASS (${d.results.length})`);console.log('Now open the screenshots in '+shots+' and judge them against references/visual-quality.md');process.exit(d.failed||crash?1:0);

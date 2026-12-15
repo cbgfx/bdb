@@ -1,3 +1,4 @@
 /prototypes
+.bdb-tested
 # Claude Code reads the skill through this link to .agents/skills; the real files are tracked there
 /.claude/skills/beholden-dungeon-builder

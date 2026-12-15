@@ -1,5 +1,12 @@
 # Beholden Dungeon Builder
 
+## Phase 9 maintenance findings
+
+- The Tidewell and Shadow Temple room source files each have identical copies in the live dungeon and skill examples. The shared suite tests the example copies, so the copies can drift.
+- Room callbacks share mutable `room`, `S`, `anim`, `IMG` and hover globals. Audit context switching and restoration, including resets, delayed callbacks and transitions.
+- The project and user-level Claude registrations are junctions to the tracked `.agents/skills` tree. Resolve the canonical location separately and preserve one project tree.
+- The full suite sweeps every top-level HTML file in each example folder. Audit test-output isolation before broadening that suite or adding fixtures.
+
 We are creating a reusable framework for generating interactive D&D dungeons as standalone HTML files.
 
 ## Background

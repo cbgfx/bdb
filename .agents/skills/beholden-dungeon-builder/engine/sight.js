@@ -9,7 +9,7 @@
      Fog: each room starts hidden unless revealed:true; the DM reveals or conceals it.
        room.shape = [[x,y,w,h],...] is what Reveal uncovers (default [area]).
    ========================================================================== */
-const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,data:null,smoke:null,drawn:false};
+const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,smoke:null,drawn:false};
 /* walls() and friends call this while a map is painted. The blocking line runs 12 units inside the wall */
 function occludeRun(pts,closed){
  if(!SIGHT.rec)return;const n=pts.length,m=closed?n:n-1;
@@ -29,11 +29,12 @@ function visPoly(x,y,segs,R=2600){
 function clearLine(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0;return!SIGHT.segs.some(s=>{const ex=s[2]-s[0],ey=s[3]-s[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return false;const qx=s[0]-x0,qy=s[1]-y0,u=(qx*ey-qy*ex)/den,v=(qx*dy-qy*dx)/den;return u>0&&u<1&&v>=0&&v<=1})}
 /* every frame: walls plus the closed parts of doors; open doorways */
 function sightFrame(){
- if(!fogOn()&&!occOn()&&!skyOn())return;const segs=[...SIGHT.walls],ports=[],doors=SIGHT.doors=[];
+ if(!fogOn()&&!occOn()&&!skyOn()&&!OV)return;const segs=[],ports=[],doors=SIGHT.doors=[];
  for(const r of scene.rooms)inRoom(r,()=>{(r.doors?.()||[]).forEach((d,i)=>{const k=clamp(+d.open||0),[a,b]=[d.a,d.b],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   if(k<.98){const p=1-k;segs.push([a[0],a[1],lerp(a[0],m[0],p),lerp(a[1],m[1],p)],[b[0],b[1],lerp(b[0],m[0],p),lerp(b[1],m[1],p)])}
   doors.push(d);if(k>.35)ports.push(Object.assign({id:r.id+':'+i},d))})});
- const key=segs.map(s=>s.map(v=>v|0).join()).join('|');if(key!==SIGHT.key){SIGHT.key=key;SIGHT.segs=segs;SIGHT.ver++}
+ // Wall runs are fixed for this floor. Only moving doors can change the per-frame key.
+ const key=segs.map(s=>s.map(v=>v|0).join()).join('|');if(key!==SIGHT.key){SIGHT.key=key;SIGHT.segs=SIGHT.walls.concat(segs);SIGHT.ver++}
  // a door that has just opened reveals the room beyond it; doors already open when the map loads do not
  const was=SIGHT.open;SIGHT.open=new Set(ports.map(d=>d.id));if(!was||!fogOn())return;let changed=false;
  for(const d of ports){if(was.has(d.id))continue;const[a,b]=[d.a,d.b],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/l,(b[0]-a[0])/l],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -47,11 +48,26 @@ function fogMask(){
  const seen=scene.rooms.filter(revealed),key=seen.map(r=>r.id).join();if(key===SIGHT.fogKey&&SIGHT.mask)return;SIGHT.fogKey=key;
  const c=SIGHT.mask||(SIGHT.mask=Object.assign(document.createElement('canvas'),{width:W/2,height:H/2})),x=c.getContext('2d',{willReadFrequently:true});
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(.5,0,0,.5,0,0);x.filter='blur(7px)';x.fillStyle='#fff';
- const rects=seen.flatMap(shapeOf);for(const[a,b,w,h]of rects)x.fillRect(a-26,b-26,w+52,h+52);
- x.filter='none';SIGHT.data=x.getImageData(0,0,c.width,c.height).data;
+ const rects=seen.flatMap(shapeOf),bounds=[W,H,0,0];
+ for(const[a,b,w,h]of rects){
+  x.fillRect(a-26,b-26,w+52,h+52);
+  // Include the feathered fringe in the material pass's conservative bounds.
+  bounds[0]=Math.min(bounds[0],a-80);bounds[1]=Math.min(bounds[1],b-80);
+  bounds[2]=Math.max(bounds[2],a+w+80);bounds[3]=Math.max(bounds[3],b+h+80);
+ }
+ SIGHT.fogBounds=bounds;
+ // Keep the soft fringe in unassigned space, but never expose a concealed room's artwork.
+ x.filter='none';x.globalCompositeOperation='destination-out';
+ for(const r of scene.rooms)if(!revealed(r))for(const rect of shapeOf(r))x.fillRect(...rect);
+ x.globalCompositeOperation='source-over';
 }
 /* can the players see this point? */
-const visibleAt=(x,y)=>{if(!fogOn())return true;fogMask();const i=((clamp(y/2|0,0,H/2-1))*W/2+clamp(x/2|0,0,W/2-1))*4;return SIGHT.data[i+3]>110};
+const visibleAt=(x,y,owner)=>!fogOn()||(
+ // An authored hit may sit just outside its room at a doorway, on the revealed approach.
+ ((owner&&revealed(owner)&&inRects(shapeOf(owner),x,y,26))||
+  scene.rooms.some(r=>revealed(r)&&inRects(shapeOf(r),x,y)))&&
+ !scene.rooms.some(r=>!revealed(r)&&inRects(shapeOf(r),x,y))
+);
 /* soft, slowly drifting smoke for the veil (tileable value noise) */
 function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),img=x.createImageData(n,n);
  const oct=[[6,.5],[12,.28],[24,.14],[48,.08]].map(([g,a])=>{const v=Array.from({length:g*g},Math.random);return{g,a,v}});
@@ -61,7 +77,7 @@ function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'
 function drawFog(t){
  const c=$('fog').getContext('2d');
  if(!fogOn()){if(SIGHT.drawn){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=false}return}
- fogMask();SIGHT.drawn=true;const s=SIGHT.smoke||(SIGHT.smoke=smokeTile()),p=c.createPattern(s,'repeat');
+ fogMask();SIGHT.drawn=true;const p=SIGHT.smoke||(SIGHT.smoke=c.createPattern(smokeTile(),'repeat'));
  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#060509';c.fillRect(0,0,W/2,H/2);
  for(const[k,vx,vy,al]of[[2.2,7,2,.16],[3.6,-4,3,.12]]){c.save();c.globalAlpha=al;c.translate((t*vx)%(192*k),(t*vy)%(192*k));c.scale(k,k);c.fillStyle=p;c.fillRect(-192,-192,W/2/k+384,H/2/k+384);c.restore()}
  c.globalCompositeOperation='destination-out';c.drawImage(SIGHT.mask,0,0);c.globalCompositeOperation='source-over';

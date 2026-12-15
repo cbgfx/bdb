@@ -1,5 +1,6 @@
 /* The Hidden Shrine: fog of war, light and sight occlusion, a secret door and a concealed room.
-   Phase 6: everything survives closing the browser completely; Reset Dungeon; dungeons keep separate saves. */
+   Phase 6: everything survives closing the browser completely; Reset Dungeon; dungeons keep separate saves.
+   Phase 7.5: the Entire Map in the DM window. */
 import{fileURLToPath}from'node:url';import{build}from'../../.agents/skills/beholden-dungeon-builder/scripts/build.mjs';
 export default async d=>{
  const vis=(x,y)=>d.ev(`visibleAt(${x},${y})`),clear=(a,b)=>d.ev(`(sightFrame(),clearLine(${a},${b}))`);
@@ -29,6 +30,39 @@ export default async d=>{
  await d.dm('nave>fog');await d.sleep(300);
  d.check('DM reveals it again',await vis(1050,600)&&await vis(1290,880));
  await d.shot('04-nave-revealed');
+ // Phase 7.5: the Entire Map, while the Chapel and the reliquary with its secret passage are still concealed
+ const ov=(x,y,w,h)=>d.dmEv(`(()=>{const c=document.getElementById('ovc'),k=c.width/1920,g=c.getContext('2d').getImageData(Math.round(${x}*k),Math.round(${y}*k),Math.round(${w}*k),Math.round(${h}*k)).data;let s=0;for(let i=0;i<g.length;i+=4)s+=g[i]+g[i+1]+g[i+2];return s/(g.length/4)/3})()`);
+ const ovClick=(x,y)=>d.dmEv(`(()=>{const c=document.getElementById('ovc'),b=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{clientX:b.left+${x}/1920*b.width,clientY:b.top+${y}/1080*b.height,bubbles:true}));return true})()`);
+ // outline pixels of a room on the Entire Map: green when revealed, orange when concealed
+ const edge=(x,y,w,h)=>d.dmEv(`(()=>{const c=document.getElementById('ovc'),k=c.width/1920,g=c.getContext('2d').getImageData(Math.round(${x}*k),Math.round(${y}*k),Math.round(${w}*k),Math.max(2,Math.round(${h}*k))).data,n=[0,0];for(let i=0;i<g.length;i+=4){const[r,G,b]=[g[i],g[i+1],g[i+2]];if(G>r+40&&G>b+30)n[0]++;if(r>G+45&&r>b+60&&r>120)n[1]++}return n})()`);
+ const cam=()=>d.ev('JSON.stringify([view.z,view.cx,view.cy,scale,$("stage").style.transform])');
+ d.check('Entire Map button in the DM window, closed at first',await d.dmEv(`!!document.querySelector('[data-c="overview"]')&&document.getElementById('ov').hidden`));
+ await d.ev(`Object.assign(view,{z:2.5,cx:420,cy:620}),viewChanged()`);await d.sleep(300);const cam0=await cam();
+ await d.dm('overview');await d.sleep(800);
+ d.check('opening the Entire Map leaves the player camera where it was',await cam()===cam0&&!(await d.dmEv(`document.getElementById('ov').hidden`)));
+ // the same rect of the lit map itself (the WebGL canvas, under the fog)
+ const lit=(x,y,w,h)=>d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,X=Math.round(${x}*k),Y=Math.round(${y}*k),w=Math.round(${w}*k),h=Math.round(${h}*k),b=new Uint8Array(w*h*4);gl.readPixels(X,gl.canvas.height-Y-h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);let s=0;for(let i=0;i<b.length;i+=4)s+=b[i]+b[i+1]+b[i+2];return s/(b.length/4)/3})()`);
+ const oHall=await ov(240,480,200,200),oNave=await ov(860,380,200,200),oChapel=await ov(1490,530,200,200),oRel=await ov(1530,90,180,180),oPass=await ov(1270,128,200,44);
+ d.check('the whole floor is drawn, though the players are zoomed in on the hall',oNave>12&&oChapel>0,`hall ${oHall.toFixed(1)} nave ${oNave.toFixed(1)} chapel ${oChapel.toFixed(1)}`);
+ const lChapel=await lit(1490,530,200,200),lRel=await lit(1530,90,180,180),lPass=await lit(1270,128,200,44);
+ d.check('concealed rooms and the secret passage show their artwork, dimmed, not the fog',[[oChapel,lChapel],[oRel,lRel],[oPass,lPass]].every(([o,l])=>l>8&&o>l*.3)&&oChapel<lChapel*.85&&oRel<lRel*.9,`chapel ${oChapel.toFixed(1)}/${lChapel.toFixed(1)} reliquary ${oRel.toFixed(1)}/${lRel.toFixed(1)} passage ${oPass.toFixed(1)}/${lPass.toFixed(1)}`);
+ // a strip along each room's bottom edge
+ const e1=await edge(1450,778,280,6),eh=await edge(190,838,400,6);d.check('concealed rooms have an orange outline, revealed ones green',e1[1]>30&&e1[0]<e1[1]/4&&eh[0]>30&&eh[1]<eh[0]/4,`chapel ${e1} hall ${eh}`);
+ d.check('the DM window explains the marking',(await d.dmText()).includes('Click a room to reveal or conceal it'));
+ await d.dmShot('04b-entire-map');
+ await ovClick(1590,630);await d.sleep(200);
+ d.check('clicking the Chapel on the Entire Map reveals it on the player screen at once',(await d.ev('ALL.seen.chapel===true'))&&await vis(1600,640));
+ const oChapel2=await ov(1490,530,200,200),e2=await edge(1450,778,280,6);d.check('and the Entire Map shows it revealed: brighter, green outline instead of orange',oChapel2>oChapel*1.25&&e2[0]>e1[0]*4&&e2[1]<e1[1]*.6,`${oChapel.toFixed(1)} -> ${oChapel2.toFixed(1)}, edge ${e1} -> ${e2}`);
+ await d.dmShot('04c-entire-map-chapel');
+ await ovClick(1590,630);await d.sleep(200);
+ d.check('clicking it again conceals it',!(await d.ev('ALL.seen.chapel'))&&!(await vis(1600,640)));
+ await ovClick(1000,600);await d.sleep(200);d.check('the Nave can be concealed from the map too',!(await vis(1050,600)));await ovClick(1000,600);await d.sleep(200);
+ d.check('revealing and concealing from the map never moves the player camera',await cam()===cam0&&await vis(1050,600));
+ const fps=await d.ev(`new Promise(r=>{let n=0;const s=performance.now(),f=()=>{n++;performance.now()-s<2000?requestAnimationFrame(f):r(n/2)};requestAnimationFrame(f)})`);
+ d.check('at least 40 fps with the Entire Map open',fps>=40,fps+' fps');
+ await d.dm('overview');await d.sleep(200);
+ d.check('Close Entire Map hides it; the camera is still untouched',await d.dmEv(`document.getElementById('ov').hidden`)&&await cam()===cam0);
+ await d.key('0');
  // the secret door: plain wall until found
  d.check('secret door is a wall: it blocks light and sight',!(await clear('1230,330','1230,200'))&&!(await vis(1230,200)));
  d.check('secret door cannot be clicked before it is found',!(await d.ev(`allHits().some(o=>o.id==='secret')`)));
