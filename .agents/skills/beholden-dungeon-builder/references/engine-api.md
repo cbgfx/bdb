@@ -46,7 +46,7 @@ All are optional except `state` and `paint`.
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
 | `update(t,dt)` | every frame | Ease `anim`. Do not change `S` here: frames stop in hidden tabs, so rules must not depend on them |
 | `lights(t)`, `draw(t,dt)`, `fx(t,dt)` | every frame | See below |
-| `atmosphere(t,dt)` | about 30 Hz while visible and idle | Local decorative flames or ambient effects |
+| `atmosphere(t,dt)` | about 30 Hz while visible and idle | Local decorative flames or ambient effects. Sparks and ripples started here stay at this rate |
 | `animating()` | before a scheduled frame | Optional predicate for authored mechanisms that settle. Return true while full-rate animation is needed |
 | `environmentLights(t)` | when stationary light inputs change on eligible floors | Decorative illumination with a shared pulse |
 | `hits()` | pointer events | Interactive areas |
@@ -77,7 +77,7 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 - `metal(L,path,width,height,tone)`, `bronze(L,path,width,height)`, `iron(...)` draw bars and rings. `engrave(L,path,width)`, `crack(L,x,y,length)`, `dropShadow(L,path,blur)`.
 - `at(L,x,y,()=>{...},rotation,scale)` draws around a moved origin. `clipTo(L,path,()=>{...})`.
 - `art(L,'file',x,y,w,h,{rot,height,relief,shine,glow,shadow,ink})` places an imported image; see `growing-the-library.md`.
-- `spriteLayer(w,h,L=>{...},seed)` makes a sprite painted around its own centre. `maskOf(()=>path,w,h,softness)` makes a shape for `effect`.
+- `spriteLayer(w,h,L=>{...},seed)` makes a sprite painted around its own centre. `maskOf(()=>path,w,h,softness)` makes an opacity-only shape for `effect`. Use a regular painted sprite when the artwork also appears directly on the map.
 
 ## Library
 - Ground: `boulders(L,{tones,gap})`, `flagstones(L,path,{x,y,w,h,tone,cracks,shine})`, `cobbles(L,path,{...,size})`, `planks(L,path,{x,y,w,h,dir,board,tone})`, `ringTiles(L,cx,cy,r0,r1,count,{tone,top})`, `ritualCircle(L,cx,cy,r)`. Give x, y, w, h covering the path; otherwise time is wasted painting the whole map.
@@ -121,6 +121,10 @@ The player backing canvas is 1920×1080, with no depth buffer or multisample res
 Flames and particles accumulate additively within their effects canvas. The browser composites that canvas over the map with ordinary transparency, so author colors and opacity for that result. Entire Map uses the same compositing when it captures the floor.
 
 Floor artwork is painted and uploaded once per floor load. Shadow masks update on relevant geometry or light-position changes, and stationary fog redraws when reveal state changes. The player pass clips shading to the viewport and the fog bounds. Static scenes render on demand, inactive floors release their artwork textures, and hidden player pages suspend continuous drawing. Each active floor already shares a single baked color texture and material texture across its rooms. Additional per-light textures, sprite atlases or chunk grids should earn their cost on a measured workload.
+
+Regular materials pack height, shininess and emission into RGB. The shadow atlas packs four visibility masks per RGBA tile. Effects read the opacity of their masks, which share an empty material texture. The illuminated floor cache reuses one framebuffer for its textures. Switching floors releases the previous floor cache immediately, and leaving an occluded or sky-lit floor for one without that feature releases its mask buffers. Entire Map keeps its snapshot and drawing scratch surface at or below the resolution of the player map.
+
+A full-floor procedural color and material pair at 3840×2160 costs about 63 MiB before illumination buffers or browser presentation surfaces. Large imported maps will need a budget for resident chunks, including their source textures, shadows and baked illumination. Chunk bounds must use map coordinates and retain material and shadow continuity at their edges. Keep the overview independent of full-resolution chunk residency. The current renderer loads one whole floor at a time.
 
 The shadow atlas stores visibility, so changing torch intensity reuses it. The material shader skips lights outside their radius and stops evaluating lights that contribute nothing in shadow. Weather and cue-driven material lighting still update on render frames. Rendering weather, lighting or FX at a separate lower resolution adds scaling and compositing work, so measure the complete browser frame before selecting a smaller buffer.
 `light(x,y,height,radius,[r,g,b],strength)`. At most 32 per frame; extras are dropped with a warning, which fails the tests. A good torch: height 74, radius 400 to 470, `[1,.6,.28]`, strength `1.6*flick(t,phase)*torch`. Multiply ordinary flames by `torch` so the DM's light slider works. Low lights rake across the stone and bring out relief.

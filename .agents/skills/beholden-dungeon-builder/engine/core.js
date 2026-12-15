@@ -59,7 +59,11 @@ function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,
 /* a moving object's artwork, painted around 0,0 */
 function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* shape for effect(...,{mask}): covers the whole map by default. Returns a sprite function. */
-const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{const c=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')},a=c();a.filter=`blur(${soft}px)`;a.fillStyle='#fff';a.fill(pathFn());return{a,m:c()}};
+const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const a=c.getContext('2d');a.filter=`blur(${soft}px)`;a.fillStyle='#fff';a.fill(pathFn());
+ return{a};
+};
 function paintShadow(){const L=layer(160,160),g=L.a.createRadialGradient(80,80,34,80,80,78);g.addColorStop(0,'#000d');g.addColorStop(.5,'#0007');g.addColorStop(1,'#0000');L.a.fillStyle=g;L.a.fillRect(0,0,160,160);L.m.fillStyle=mat(120);L.m.fillRect(0,0,160,160);return L}
 const buildMap=r=>{reseed(r.seed??7);const L=layer(W,H);r.paint(L);return finishMap(L)};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
@@ -68,8 +72,10 @@ const quiet=owner=>{cancelAll(owner);dragging=null;parts=[];rings.length=0;say('
 const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.some(r=>r.id===id));
 function loadRoom(id){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
+ releaseFloorCache();
  for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._map){freeSprite(IMG._map);freeSprite(IMG._shadow)}
- scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
+ scene=sc;if(!occOn())releaseOcc();if(!skyOn())releaseSkyMask();
+ ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
@@ -105,10 +111,10 @@ function requestFrame(dirty=true){
  if(!target)return;
  frameWindow=target;frameId=target.requestAnimationFrame(()=>{
   frameId=0;frameWindow=null;
-  const ms=performance.now(),full=animated||skyTransitioning()||rings.length||parts.some(p=>!p.ambient)||
+  const ms=performance.now(),full=animated||skyTransitioning()||rings.some(q=>!q.ambient)||parts.some(p=>!p.ambient)||
    scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()));
   if(dirtyFrame||full||ms-lastPaint>=1000/30-1){dirtyFrame=false;lastPaint=ms;frame(ms,true)}
-  const ambient=weatherMoving()||parts.length||scene.rooms.some(atmospheric)||
+  const ambient=weatherMoving()||parts.length||rings.length||scene.rooms.some(atmospheric)||
    (environmentalSample?.steady.some(steady=>!steady)&&(!fogOn()||scene.rooms.some(r=>playerRoomInView(r,80))));
   if((full||ambient||dirtyFrame)&&!document.hidden)requestFrame(false);
  });
@@ -282,16 +288,18 @@ function drawOverview(t){
  if(!overviewNeedsFrame(t))return;
  const c=DM.document.getElementById('ovc');if(!c||!c.clientWidth)return;
  OVT=t;OVGeometry=SIGHT.ver;OVSky=overviewSky();OVState=overviewState();
- const d=DM.devicePixelRatio||1,cw=Math.round(c.clientWidth*d),ch=Math.round(c.clientWidth*H/W*d);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+ const dpr=DM.devicePixelRatio||1,cw=Math.min(W,Math.round(c.clientWidth*dpr)),ch=Math.round(cw*H/W);
+ const d=cw/c.clientWidth,strokeScale=d/dpr;
+ if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  const x=c.getContext('2d'),k=cw/W,fog=fogOn(),o=OVO.width===cw&&OVO.height===ch?OVO:Object.assign(OVO,{width:cw,height:ch}),y=o.getContext('2d');
  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.drawImage(fx.canvas,0,0,cw,ch);
  for(const r of scene.rooms){const sh=shapeOf(r),hid=fog&&!revealed(r),hov=OVH===r.id,col=!fog?'#e2c48d':hid?'#f0a080':'#8fe0a0';
   x.setTransform(k,0,0,k,0,0);
   if(hid){x.save();x.beginPath();for(const s of sh)x.rect(...s);x.clip();x.fillStyle='#07050b8c';x.fillRect(0,0,W,H);x.strokeStyle='#f0a08038';x.lineWidth=4;x.beginPath();for(let v=-H;v<W;v+=26){x.moveTo(v,H);x.lineTo(v+H,0)}x.stroke();x.restore()}
   // the outline of the room's whole shape: stroke every part, then clear the insides
-  y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,cw,ch);y.setTransform(k,0,0,k,0,0);y.strokeStyle=col;y.lineWidth=(hov?9:5)/k/1.6;y.setLineDash(hid?[14,9]:[]);for(const s of sh)y.strokeRect(...s);
+  y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,cw,ch);y.setTransform(k,0,0,k,0,0);y.strokeStyle=col;y.lineWidth=(hov?9:5)*strokeScale/k/1.6;y.setLineDash(hid?[14,9]:[]);for(const s of sh)y.strokeRect(...s);
   y.globalCompositeOperation='destination-out';for(const s of sh)y.fillRect(...s);y.globalCompositeOperation='source-over';x.setTransform(1,0,0,1,0,0);x.drawImage(o,0,0);
-  const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*d;x.strokeStyle='#0a0710';
+  const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*strokeScale;x.strokeStyle='#0a0710';
   const lines=[r.name||r.id,...(fog?[hid?'concealed':'revealed']:[])];lines.forEach((s,i)=>{const px=(a+w/2)*k,py=b*k+fs*(1.4+i*1.15);x.fillStyle=i?col:'#f4e6c8';x.strokeText(s,px,py);x.fillText(s,px,py)});
  }
 }

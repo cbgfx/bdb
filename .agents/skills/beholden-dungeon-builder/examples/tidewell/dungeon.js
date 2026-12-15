@@ -73,7 +73,7 @@ Dungeon({
  id:'tidewell',title:'The Tidewell',subtitle:'Where the drowned keep their astronomers',name:'The Tidewell',
  state:()=>({moons:[2,0,1,0],flood:0,tries:0,solved:false}),
  secrets:['touch all four mirrors','DC 14','marked'],
- seed:31,paint:paintTidewell,ambient:()=>[.3+anim.pool*.02,.42,.54],
+ seed:31,paint:paintTidewell,ambient:[.32,.42,.54],
  sprites:{
   moon:()=>spriteLayer(120,120,L=>PROPS.mirror(L,{}),3),lever:()=>spriteLayer(110,110,L=>PROPS.leverArm(L,{color:[60,170,200]}),4),
   source:()=>spriteLayer(110,130,L=>PROPS.crystal(L,{color:[190,225,255]}),5),
@@ -84,14 +84,15 @@ Dungeon({
  reset(){firing=false;Object.assign(anim,{shot:null,eye:-1,eyeHeat:0})},
  hits:()=>[{id:'plaque',x:960,y:132,w:254,h:54,click:()=>showClue(NOTES[0],'metal')},{id:'notes',x:250,y:545,w:150,h:62,click:()=>showClue(NOTES[1],'parchment')},
   ...(S.solved?[]:[...MOON.map(([x,y],i)=>({id:'moon'+i,x,y,r:52,click:()=>turnMoon(i)})),{id:'lever',x:LEVER[0],y:LEVER[1],w:60,h:84,click:fire}])],
+ animating(){return firing||!!anim.shot||anim.flash>0||anim.eyeHeat>0||moonTurn().some(d=>Math.abs(d)>1e-6)||anim.flood!==(S.solved?0:S.flood)||anim.pool!==(S.solved?0:1)||anim.lever!==(firing||S.solved?1:0)},
  update(t,dt){
-  for(let i=0;i<4;i++){const goal=S.moons[i]*TAU/8;let d=goal-anim.moon[i];d-=Math.round(d/(TAU/2))*(TAU/2);anim.moon[i]+=d*(1-Math.exp(-dt*9))}   // a mirror looks the same after half a turn
-  anim.flood=approach(anim.flood,S.solved?0:S.flood,.9,dt);anim.pool=approach(anim.pool,S.solved?0:1,.8,dt);
-  anim.lever=approach(anim.lever,firing||S.solved?1:0,8,dt);anim.flash*=Math.exp(-dt*3);anim.eyeHeat=approach(anim.eyeHeat,0,1.2,dt);
+  moonTurn().forEach((d,i)=>{anim.moon[i]+=Math.abs(d)<.002?d:d*(1-Math.exp(-dt*9))});
+  anim.flood=settle(anim.flood,S.solved?0:S.flood,.9,dt);anim.pool=settle(anim.pool,S.solved?0:1,.8,dt);
+  anim.lever=settle(anim.lever,firing||S.solved?1:0,8,dt);anim.flash=settle(anim.flash,0,3,dt);anim.eyeHeat=settle(anim.eyeHeat,0,1.2,dt);
  },
- lights(t){
-  TORCH.forEach(([x,y],i)=>light(x,y,74,380,[1,.62,.3],1.25*flick(t,i*5.1)*torch));LAMPS.forEach(([x,y],i)=>light(x,y,80,330,[1,.66,.34],1.5*flick(t,i*9.7)*torch));
-  light(960,540,60,430,[.15,.75,.95],(.9+.15*Math.sin(t*1.1))*anim.pool);light(960,540,90,520,[1,.82,.5],1.9*(1-anim.pool));
+ environmentLights(){TORCH.forEach(([x,y])=>light(x,y,74,380,[1,.62,.3],1.25*.86*torch));LAMPS.forEach(([x,y])=>light(x,y,80,330,[1,.66,.34],1.5*.86*torch))},
+ lights(){
+  light(960,540,60,430,[.15,.75,.95],.9*anim.pool);light(960,540,90,520,[1,.82,.5],1.9*(1-anim.pool));
   light(SRC.x,SRC.y-14,80,300,[.7,.88,1],1.2+anim.lever*1.2);light(LENS.x,LENS.y,80,320,[.5,.85,1],S.solved?2.6:.35);
   if(anim.eye>=0)light(EYES[anim.eye][0],EYES[anim.eye][1],80,380,[.3,.85,1],3*anim.eyeHeat);
   const p=beamPts();if(p)for(const[x,y]of p.slice(1,-1))light(x,y,70,260,[.65,.88,1],1.5);
@@ -105,13 +106,18 @@ Dungeon({
   put('source',SRC.x,SRC.y-10,{glow:.7+anim.lever*1.6,shadow:true});put('lens',LENS.x,LENS.y,{glow:S.solved?2.2:.45,shadow:true});
   MOON.forEach(([x,y],i)=>put('moon',x,y,{rot:anim.moon[i],glow:hoverId==='moon'+i?1.6:.5,shadow:true}));
  },
+ // the beam in flight and a struck gargoyle follow the lever; the rest is scenery, drawn at the slower decorative rate
  fx(t,dt){
+  if(anim.eye>=0&&anim.eyeHeat>0)blob(EYES[anim.eye][0],EYES[anim.eye][1],150,'#7fe8ff',anim.eyeHeat);
+  if(anim.shot)drawBeam(t,dt);
+ },
+ atmosphere(t,dt){
   TORCH.forEach(([x,y],i)=>flame(x,y,i*5.1,t,dt));LAMPS.forEach(([x,y],i)=>flame(x,y,i*9.7,t,dt));candleGlow(180,540,t);
-  for(const[x,y]of EYES)blob(x,y,50,'#4fd0ff',.2+.07*Math.sin(t*2+x));if(anim.eye>=0)blob(EYES[anim.eye][0],EYES[anim.eye][1],150,'#7fe8ff',anim.eyeHeat);
+  for(const[x,y]of EYES)blob(x,y,50,'#4fd0ff',.2+.07*Math.sin(t*2+x));
   blob(SRC.x,SRC.y-14,70,'#cfeaff',.35+.1*Math.sin(t*2));motes(500,120,920,840,dt,{rate:9,c:'#9fe8ff',vy:-5});
   if(anim.pool>.5&&Math.random()<dt*.9)ripple(960+(Math.random()-.5)*150,540+(Math.random()-.5)*150,'#7fd8ee',{speed:34,life:1.3,width:1.4,from:3});
   if(anim.flood>.4&&Math.random()<dt*2*anim.flood)ripple(620+Math.random()*680,200+Math.random()*700,'#7fd8ee',{speed:40,life:1.2,width:1.2,from:3});
-  const p=beamPts();if(p){for(let i=1;i<p.length;i++)beam(...p[i-1],...p[i],'#a9dcff',t+i,1,{jitter:.35,width:1.15});for(const[x,y]of p.slice(1))blob(x,y,60,'#e6f6ff',.75);const[x,y]=p[p.length-1];if(Math.random()<dt*50)burst(x,y,'#cfeeff',1,{from:4})}
+  if(!anim.shot)drawBeam(t,dt);   // the solved beam stays lit
  },
  dm(){return`<div>Puzzle: <b class="${S.solved?'ok':'no'}">${S.solved?'SOLVED, pool drained':'unsolved'}</b> &nbsp; Water: <b>${DEPTH[S.flood]}</b> &nbsp; Failed attempts: <b>${S.tries}</b></div>
  <h2>Solution</h2><div>Turn each mirror to the angle marked &#9733;, then pull the lever. The beam must touch all four mirrors before it reaches the lens.<br>Current setting leads to: <b>${{lens:isRight(trace(S.moons))?'the lens, correctly':'the lens, but it skips a mirror (fails)',eye:'a gargoyle (fails)',source:'back at the lantern (backflash)',wall:'a wall (fails)',loop:'an endless loop (fails)'}[trace(S.moons).end.kind]}</b><br><i>Each failure raises the water one level and deals 3d8 Cold, DC 14 Constitution for half. A beam sent back to the lantern instead deals 2d8 Radiant to the lever puller. Rolls appear in the log below.</i></div>
@@ -122,6 +128,15 @@ Dungeon({
   solve(){cancelAll();firing=false;anim.shot=null;S.moons=[...ANSWER];S.solved=true;S.flood=0;save()},undo(){cancelAll();firing=false;anim.shot=null;S.solved=false;save()},
   flood(d){S.flood=clamp(S.flood+d,0,3);save()},note:i=>showClue(NOTES[i],i?'parchment':'metal')}
 });
+/* approach a goal, then land on it exactly so the room can go still */
+const settle=(v,goal,speed,dt)=>Math.abs(goal-v)<.003?goal:approach(v,goal,speed,dt);
+/* how far each mirror still has to turn; a mirror looks the same after half a turn */
+const moonTurn=()=>S.moons.map((a,i)=>{let d=a*TAU/8-anim.moon[i];d-=Math.round(d/(TAU/2))*(TAU/2);return d});
+function drawBeam(t,dt){
+ const p=beamPts();if(!p)return;
+ for(let i=1;i<p.length;i++)beam(...p[i-1],...p[i],'#a9dcff',t+i,1,{jitter:.35,width:1.15});for(const[x,y]of p.slice(1))blob(x,y,60,'#e6f6ff',.75);
+ const[x,y]=p[p.length-1];if(Math.random()<dt*50)burst(x,y,'#cfeeff',1,{from:4});
+}
 /* the visible part of the beam: grows along its path, then stays lit once solved */
 function beamPts(){
  if(S.solved&&!anim.shot)return trace(S.moons).pts;if(!anim.shot)return null;let left=(now-anim.shot.born)*1100;const p=anim.shot.pts,o=[p[0]];

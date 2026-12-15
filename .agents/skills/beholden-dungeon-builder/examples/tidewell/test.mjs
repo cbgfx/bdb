@@ -11,6 +11,9 @@ export default async d=>{
  await set([2,0,0,0]);await d.tap('lever');await d.sleep(2600);d.check('beam returned to lantern: backflash, no extra water',(await d.state()).flood===s.flood&&/Backflash/.test(await d.ev('ALL.log[0].html')));
  d.check('players see no dice or damage',!/\dd\d|\bCold\b|Radiant/.test(await d.playerText()));
  await d.reload();d.check('water level survives refresh',(await d.state()).flood===s.flood);
+ // settled: only the decorative flames, motes and ripples run, at their slower rate, over the stored lit floor
+ const pace=JSON.parse(await d.ev(`new Promise(r=>{let n=0,f=0;const o=frame,od=draw;frame=(...a)=>{n++;return o(...a)};draw=(m,...a)=>{if(m===IMG._map)f++;return od(m,...a)};setTimeout(()=>{frame=o;draw=od;r(JSON.stringify([n,f,room.animating(),animated]))},1000)})`));
+ d.check('settled room paints at the decorative rate and reuses its lit floor',pace[0]>=20&&pace[0]<=36&&pace[1]===0&&!pace[2]&&!pace[3],JSON.stringify(pace));
  await d.tap('notes');await d.sleep(500);await d.shot('04-notes');await d.tapAt(960,1000);await d.sleep(400);
  await set([1,3,3,1]);await d.tap('lever');await d.sleep(900);await d.tap('moon0');d.check('mirrors lock while the beam travels',(await d.state()).moons[0]===1);
  await d.sleep(8500);s=await d.state();d.check('solution drains the pool',s.solved);await d.shot('05-solved');

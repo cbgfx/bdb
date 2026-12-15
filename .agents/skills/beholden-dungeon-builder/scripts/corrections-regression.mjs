@@ -20,7 +20,7 @@ try{
  fs.mkdirSync(fixture);
  fs.writeFileSync(path.join(fixture,'dungeon.js'),`
  Dungeon({id:'correction-fixture',title:'Correction fixture',floors:[
-  {id:'first',fog:true,light:.4},{id:'second',fog:true}
+  {id:'first',fog:true,occlusion:true,sky:{},light:.4},{id:'second',fog:true}
  ],rooms:[
   {id:'open',floor:'first',area:[0,0,320,400],revealed:true,state:()=>({ticks:0}),paint(L){fill(L,box(0,0,320,400),'#555');},
    hits:()=>[{id:'threshold',x:200,y:412,r:12,click(){S.ticks++;}}]},
@@ -62,6 +62,22 @@ try{
   })()`);
   check('repeated frames reuse the illuminated floor when its lights hold still',reused);
   check('a light change redraws immediately and the new result is reused',recalculated&&cachedAgain&&glError===0);
+  const released=await d.ev(`(()=>{
+   const old=[IMG._map.a,FLOOR_CACHE.tex,OCC.tex,SKY.tex], program=OCC.prog;
+   if(!old.every(t=>t&&gl.isTexture(t)))return false;
+   goTo('second');
+   const disposed=old.every(t=>!gl.isTexture(t))&&!FLOOR_CACHE.fb&&!OCC.fb&&!SKY.c&&!SKY.t;
+   goTo('first');frame(performance.now());
+   return disposed&&gl.isTexture(OCC.tex)&&gl.isTexture(SKY.tex)&&OCC.prog===program&&gl.getError()===0;
+  })()`);
+  check('leaving the floor releases its artwork and buffers and returning recreates them',released);
+  const masks=await d.ev(`(()=>{
+   const a=sprite(maskOf(()=>box(0,0,12,12),16,16,0)()),b=sprite(maskOf(()=>box(0,0,8,8),16,16,0)());
+   const shared=a.m===ZERO&&b.m===ZERO&&gl.isTexture(a.a)&&gl.isTexture(b.a);
+   freeSprite(a);const alive=gl.isTexture(b.m);freeSprite(b);
+   return shared&&alive&&gl.isTexture(ZERO)&&gl.getError()===0;
+  })()`);
+  check('effect masks share an empty material without owning it',masks);
   await d.ev('goTo("second")');
   check('a fully concealed floor cannot reuse the previous floor\'s fog mask',
    await d.ev('fogMask();SIGHT.mask.getContext("2d").getImageData(100,100,1,1).data[3]')===0);
@@ -100,6 +116,11 @@ try{
   await d.dm('concealed>fog');
   await d.sleep(400);
   check('a fog change refreshes the overview once',await d.dmEv('overviewCopies')===2);
+  await d.dmEv("Object.defineProperty(window,'devicePixelRatio',{value:8,configurable:true});dispatchEvent(new Event('resize'))");
+  await d.sleep(400);
+  check('wide high-DPI overview and scratch buffers stop at map resolution',
+   await d.dmEv("document.getElementById('ovc').width===1920&&document.getElementById('ovc').height===1080")&&
+   await d.ev('OVO.width===W&&OVO.height===H'));
  }finally{await d.close();}
 
  const outdoor=path.join(temp,'outdoor');

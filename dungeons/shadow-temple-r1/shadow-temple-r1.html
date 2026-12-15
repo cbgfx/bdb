@@ -9,7 +9,7 @@
 html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;font-family:"Palatino Linotype",Palatino,Georgia,serif}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#fx{mix-blend-mode:screen;pointer-events:none}
+#fx{pointer-events:none}
 #grid,#fog{pointer-events:none}
 #hit{touch-action:none}
 .shake{animation:shake .6s}
@@ -655,7 +655,7 @@ PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8
    sprite alpha, a configurable ambient colour, and a registry of shader effects.
    ========================================================================== */
 const NL=32;                                    // lights per frame (shader cost grows with this)
-const gl=$('gl').getContext('webgl',{alpha:false,antialias:true});
+const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false});
 const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
 const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
 float h(vec2 o){return texture2D(M,uv+o*px).r;}
@@ -667,7 +667,7 @@ vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+v
 g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
 vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.4*(smoothstep(.5,.98,n.z)-.5);float k=snw*o*(smoothstep(.5,.68,c)*.78+.08);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);a.rgb=mix(a.rgb,vec3(.9,.93,.98)*(.86+.2*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.55));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
 vec3 L=ambc*amb*(1.-s.r)*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
-for(int i=0;i<${NL};i++){if(LR[i]<1.)continue;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);float f=max(0.,1.-l/LR[i]);f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp(w.x/1920.,.002,.998),1.-clamp(w.y/1080.,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
+for(int i=0;i<${NL};i++){if(LR[i]<1.)break;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);if(l>=LR[i])continue;float f=1.-l/LR[i];f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp(w.x/1920.,.002,.998),1.-clamp(w.y/1080.,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;if(f==0.)continue;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
 if(sky>.5){L+=KC*s.r*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));L+=SC*s.g*max(dot(n,SD),0.)+MC*s.b*max(dot(n,MD),0.);sp+=(SC*s.g*pow(max(dot(n,normalize(SD+vec3(0,0,1))),0.),34.)+MC*s.b*pow(max(dot(n,normalize(MD+vec3(0,0,1))),0.),34.))*sh;}
 vec3 c=a.rgb*L+sp*.55*a.a+a.rgb*m.b*glow;c=c/(1.+max(max(c.r,c.g),c.b)*.22)*1.16;
 float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,0.),a.a)*alpha;}`;
@@ -698,18 +698,82 @@ function progStart(fs){const p=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VER
 function prog(fs){const{p,sh}=typeof fs==='string'?progStart(fs):fs;if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const o of sh)if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));throw Error(gl.getProgramInfoLog(p))}const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
 function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* upload a painted layer, then free its canvases */
-const sprite=L=>{const s={a:tex(L.a.canvas),m:tex(L.m.canvas),w:L.a.canvas.width,h:L.a.canvas.height};L.a.canvas.width=L.m.canvas.width=0;return s};
-const freeSprite=s=>{gl.deleteTexture(s.a);gl.deleteTexture(s.m)};
-let P1,PX={},PRE={},WHITE,QB;
+const sprite=L=>{
+ const a=L.a.canvas,m=L.m?.canvas;
+ const s={a:tex(a),m:m?tex(m):ZERO,w:a.width,h:a.height};
+ a.width=0;if(m)m.width=0;
+ return s;
+};
+const freeSprite=s=>{gl.deleteTexture(s.a);if(s.m!==ZERO)gl.deleteTexture(s.m)};
+let P1,PX={},PRE={},WHITE,ZERO,QB;
 function setupGL(){
  gl.getExtension('KHR_parallel_shader_compile');PRE.P1=progStart(FS);for(const k in EFFECTS)PRE[k]=progStart(fxShader(EFFECTS[k]));if(anySky())PRE.WFS=progStart(WFS);const b=QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
- const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
+ const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');ZERO=tex(c);x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
 }
 const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
 /* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
 function draw(s,x,y,w,h,o={}){
  if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
  gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* Cache the lit floor only when consecutive frames have identical illumination.
+   The animated path keeps drawing straight to the display. */
+const FLOOR_CACHE={map:null,w:0,h:0,fb:null,tex:null,bright:null,previous:null,key:null,program:null,pulseProgram:null};
+const FLOOR_COPY=`precision highp float;varying vec2 uv;uniform sampler2D A;
+void main(){gl_FragColor=texture2D(A,vec2(uv.x,1.-uv.y));}`;
+const FLOOR_PULSE=`precision highp float;varying vec2 uv;uniform sampler2D A,B;uniform float pulse;
+void main(){vec2 p=vec2(uv.x,1.-uv.y);gl_FragColor=mix(texture2D(A,p),texture2D(B,p),pulse);}`;
+function floorTexture(w,h){
+ const texture=gl.createTexture();bind(0,texture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+ return texture;
+}
+function pulseColours(sample,multiplier){
+ return sample.colours.map((v,i)=>sample.steady[Math.floor(i/3)]?v:v*multiplier);
+}
+function releaseFloorCache(){
+ const c=FLOOR_CACHE;
+ if(c.fb)gl.deleteFramebuffer(c.fb);
+ if(c.tex)gl.deleteTexture(c.tex);
+ if(c.bright)gl.deleteTexture(c.bright);
+ Object.assign(c,{map:null,fb:null,tex:null,bright:null,previous:null,key:null});
+}
+function drawFloor(map,glow,key,scissored,bake=null){
+ const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
+ if(c.map!==map||c.w!==w||c.h!==h){
+  releaseFloorCache();Object.assign(c,{map,w,h});
+ }
+ const stable=c.previous===key;c.previous=key;
+ if(c.tex===false||(!stable&&c.key!==key)){
+  draw(map,0,0,W,H,{glow});return;
+ }
+ if(c.key!==key){
+  if(!c.tex)c.tex=floorTexture(w,h);
+  if(bake&&!c.bright)c.bright=floorTexture(w,h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,c.fb||(c.fb=gl.createFramebuffer()));
+  if(scissored)gl.disable(gl.SCISSOR_TEST);
+  const targets=bake?[c.tex,c.bright]:[c.tex];
+  let complete=true;
+  for(const [i,texture] of targets.entries()){
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){complete=false;break}
+   if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,pulseColours(bake.sample,i?1.13:.87))}
+   gl.clear(gl.COLOR_BUFFER_BIT);draw(map,0,0,W,H,{glow});
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(scissored)gl.enable(gl.SCISSOR_TEST);
+  if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,bake.activeColours)}
+  if(!complete){
+   gl.deleteFramebuffer(c.fb);gl.deleteTexture(c.tex);if(c.bright)gl.deleteTexture(c.bright);
+   c.fb=null;c.tex=false;c.bright=null;draw(map,0,0,W,H,{glow});return;
+  }
+  c.key=key;
+ }
+ const p=bake?(c.pulseProgram||(c.pulseProgram=prog(FLOOR_PULSE))):(c.program||(c.program=prog(FLOOR_COPY)));
+ gl.useProgram(p.p);bind(0,c.tex);gl.uniform1i(p.u.A,0);
+ if(bake){bind(1,c.bright);gl.uniform1i(p.u.B,1);gl.uniform1f(p.u.pulse,bake.pulse)}
+ gl.uniform4f(p.u.r,0,0,W,H);gl.uniform2f(p.u.rot,1,0);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
 function put(s,x,y,o={}){
@@ -724,18 +788,23 @@ function effect(name,x,y,w,h,o={}){
  gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
-let LPa=[],LCa=[],LRa=[],overBudget=false;
-function light(x,y,z,r,c,k=1){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r)}
-function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[]}
+let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false;
+function light(x,y,z,r,c,k=1,steady=false){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r);steadySlots.push(steady)}
+function floorLightKey(ambient,colour,glow){
+ return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,occOn()?SIGHT.ver:null,
+  skyOn()?[SKY.key,SKY.wet,SKY.cover,...skyLight()]:null]);
+}
+function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[];steadySlots=[]}
 
 /* ============================================================================
    FX  (engine/fx.js): additive overlay. Flames, embers, sparks, beams, glows.
-   Call these from room.fx(t,dt). Colours here are '#rrggbb' strings.
+   Call these from room.fx(t,dt) for encounter effects or room.atmosphere(t,dt)
+   for slower decorative effects. Colours here are '#rrggbb' strings.
    ========================================================================== */
 const fx=$('fx').getContext('2d');let parts=[];
 const flick=(t,p)=>.86+.08*Math.sin(t*9+p)+.06*Math.sin(t*23+p*2.1)+.05*Math.sin(t*4.1+p*3);
 const soft={};function blob(x,y,r,c,al=1){if(r<=0)return;let s=soft[c];if(!s){s=soft[c]=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,c);q.addColorStop(.35,c+'77');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(0,0,64,64)}fx.globalAlpha=Math.max(0,Math.min(1,al));fx.drawImage(s,x-r,y-r,r*2,r*2)}
-const spark=p=>{if(parts.length<1400)parts.push({vx:0,vy:0,l:1,d:1,r:2,...p})};
+const spark=p=>{if(!ambientFx&&!parts.length)requestFrame();if(parts.length<1400)parts.push({vx:0,vy:0,l:1,d:1,r:2,ambient:ambientFx,...p})};
 /* ring of sparks; a big n reads as an explosion */
 function burst(x,y,c,n=14,o={}){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=40+Math.random()*(o.speed||(n>30?330:120)),q=o.from??30;spark({x:x+Math.cos(a)*q,y:y+Math.sin(a)*q,vx:Math.cos(a)*v,vy:Math.sin(a)*v,d:.7+Math.random()*.9,r:2+Math.random()*4,c})}}
 /* crackling energy between two points */
@@ -748,7 +817,7 @@ const candleGlow=(x,y,t)=>blob(x,y+4,34*flick(t,x),'#ffb04a',.4*torch);
 /* drifting motes over an area: dust, snow, spores, ash. rate is per second */
 function motes(x,y,w,h,dt,o={}){if(Math.random()<dt*(o.rate||6))spark({x:x+Math.random()*w,y:y+Math.random()*h,vx:(o.vx||0)+(Math.random()-.5)*(o.spread||14),vy:(o.vy||0)+(Math.random()-.5)*(o.spread||14),d:o.life||4,r:(o.r||1.4)*(.6+Math.random()),c:o.c||'#ffe0b0'})}
 /* expanding ring: ripples and shockwaves */
-const rings=[];const ripple=(x,y,c,o={})=>rings.push({x,y,c,r:o.from||8,v:o.speed||140,l:1,d:o.life||1.1,w:o.width||4});
+const rings=[];const ripple=(x,y,c,o={})=>{if(!ambientFx&&!rings.length)requestFrame();rings.push({x,y,c,r:o.from||8,v:o.speed||140,l:1,d:o.life||1.1,w:o.width||4,ambient:ambientFx})};
 function drawParts(dt){
  for(const p of parts){p.l-=dt/p.d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*1.4;p.vy*=1-dt*.8;blob(p.x,p.y,p.r*3,p.c,p.l)}parts=parts.filter(p=>p.l>0);
  for(let i=rings.length;i--;){const q=rings[i];q.l-=dt/q.d;q.r+=q.v*dt;if(q.l<=0){rings.splice(i,1);continue}for(const[w,a]of[[3,.2],[1,.8]]){fx.globalAlpha=q.l*a;fx.strokeStyle=q.c;fx.lineWidth=q.w*w;fx.beginPath();fx.arc(q.x,q.y,q.r,0,TAU);fx.stroke()}}
@@ -765,7 +834,7 @@ function drawParts(dt){
      Fog: each room starts hidden unless revealed:true; the DM reveals or conceals it.
        room.shape = [[x,y,w,h],...] is what Reveal uncovers (default [area]).
    ========================================================================== */
-const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,smoke:null,drawn:false};
+const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',fogVersion:0,mask:null,drawn:null};
 /* walls() and friends call this while a map is painted. The blocking line runs 12 units inside the wall */
 function occludeRun(pts,closed){
  if(!SIGHT.rec)return;const n=pts.length,m=closed?n:n-1;
@@ -785,11 +854,12 @@ function visPoly(x,y,segs,R=2600){
 function clearLine(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0;return!SIGHT.segs.some(s=>{const ex=s[2]-s[0],ey=s[3]-s[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)return false;const qx=s[0]-x0,qy=s[1]-y0,u=(qx*ey-qy*ex)/den,v=(qx*dy-qy*dx)/den;return u>0&&u<1&&v>=0&&v<=1})}
 /* every frame: walls plus the closed parts of doors; open doorways */
 function sightFrame(){
- if(!fogOn()&&!occOn()&&!skyOn())return;const segs=[...SIGHT.walls],ports=[],doors=SIGHT.doors=[];
+ if(!fogOn()&&!occOn()&&!skyOn()&&!OV)return;const segs=[],ports=[],doors=SIGHT.doors=[];
  for(const r of scene.rooms)inRoom(r,()=>{(r.doors?.()||[]).forEach((d,i)=>{const k=clamp(+d.open||0),[a,b]=[d.a,d.b],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   if(k<.98){const p=1-k;segs.push([a[0],a[1],lerp(a[0],m[0],p),lerp(a[1],m[1],p)],[b[0],b[1],lerp(b[0],m[0],p),lerp(b[1],m[1],p)])}
   doors.push(d);if(k>.35)ports.push(Object.assign({id:r.id+':'+i},d))})});
- const key=segs.map(s=>s.map(v=>v|0).join()).join('|');if(key!==SIGHT.key){SIGHT.key=key;SIGHT.segs=segs;SIGHT.ver++}
+ // Wall runs are fixed for this floor. Only moving doors can change the per-frame key.
+ const key=segs.map(s=>s.map(v=>v|0).join()).join('|');if(key!==SIGHT.key){SIGHT.key=key;SIGHT.segs=SIGHT.walls.concat(segs);SIGHT.ver++}
  // a door that has just opened reveals the room beyond it; doors already open when the map loads do not
  const was=SIGHT.open;SIGHT.open=new Set(ports.map(d=>d.id));if(!was||!fogOn())return;let changed=false;
  for(const d of ports){if(was.has(d.id))continue;const[a,b]=[d.a,d.b],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/l,(b[0]-a[0])/l],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -801,9 +871,17 @@ function sightFrame(){
 const revealed=r=>!!ALL.seen?.[r.id];
 function fogMask(){
  const seen=scene.rooms.filter(revealed),key=seen.map(r=>r.id).join();if(key===SIGHT.fogKey&&SIGHT.mask)return;SIGHT.fogKey=key;
+ SIGHT.fogVersion++;
  const c=SIGHT.mask||(SIGHT.mask=Object.assign(document.createElement('canvas'),{width:W/2,height:H/2})),x=c.getContext('2d',{willReadFrequently:true});
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(.5,0,0,.5,0,0);x.filter='blur(7px)';x.fillStyle='#fff';
- const rects=seen.flatMap(shapeOf);for(const[a,b,w,h]of rects)x.fillRect(a-26,b-26,w+52,h+52);
+ const rects=seen.flatMap(shapeOf),bounds=[W,H,0,0];
+ for(const[a,b,w,h]of rects){
+  x.fillRect(a-26,b-26,w+52,h+52);
+  // Include the feathered fringe in the material pass's conservative bounds.
+  bounds[0]=Math.min(bounds[0],a-80);bounds[1]=Math.min(bounds[1],b-80);
+  bounds[2]=Math.max(bounds[2],a+w+80);bounds[3]=Math.max(bounds[3],b+h+80);
+ }
+ SIGHT.fogBounds=bounds;
  // Keep the soft fringe in unassigned space, but never expose a concealed room's artwork.
  x.filter='none';x.globalCompositeOperation='destination-out';
  for(const r of scene.rooms)if(!revealed(r))for(const rect of shapeOf(r))x.fillRect(...rect);
@@ -816,26 +894,24 @@ const visibleAt=(x,y,owner)=>!fogOn()||(
   scene.rooms.some(r=>revealed(r)&&inRects(shapeOf(r),x,y)))&&
  !scene.rooms.some(r=>!revealed(r)&&inRects(shapeOf(r),x,y))
 );
-/* soft, slowly drifting smoke for the veil (tileable value noise) */
-function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),img=x.createImageData(n,n);
- const oct=[[6,.5],[12,.28],[24,.14],[48,.08]].map(([g,a])=>{const v=Array.from({length:g*g},Math.random);return{g,a,v}});
- const at=(o,u,w)=>{const s=u*o.g/n,t=w*o.g/n,i=Math.floor(s),j=Math.floor(t),f=s-i,h=t-j,F=f*f*(3-2*f),G=h*h*(3-2*h),q=(a,b)=>o.v[(b%o.g)*o.g+a%o.g];return lerp(lerp(q(i,j),q(i+1,j),F),lerp(q(i,j+1),q(i+1,j+1),F),G)};
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=oct.reduce((s,o)=>s+at(o,i,j)*o.a,0),k=(j*n+i)*4,e=clamp((v-.42)*2.6);img.data[k]=img.data[k+1]=138+e*30;img.data[k+2]=158+e*30;img.data[k+3]=e*255}
- x.putImageData(img,0,0);return c}
-function drawFog(t){
+function drawFog(){
+ if(!fogOn()){if(SIGHT.drawn!==null){const c=$('fog').getContext('2d');c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=null}return}
+ if(SIGHT.drawn===SIGHT.fogVersion)return;SIGHT.drawn=SIGHT.fogVersion;
  const c=$('fog').getContext('2d');
- if(!fogOn()){if(SIGHT.drawn){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=false}return}
- fogMask();SIGHT.drawn=true;const s=SIGHT.smoke||(SIGHT.smoke=smokeTile()),p=c.createPattern(s,'repeat');
  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#060509';c.fillRect(0,0,W/2,H/2);
- for(const[k,vx,vy,al]of[[2.2,7,2,.16],[3.6,-4,3,.12]]){c.save();c.globalAlpha=al;c.translate((t*vx)%(192*k),(t*vy)%(192*k));c.scale(k,k);c.fillStyle=p;c.fillRect(-192,-192,W/2/k+384,H/2/k+384);c.restore()}
  c.globalCompositeOperation='destination-out';c.drawImage(SIGHT.mask,0,0);c.globalCompositeOperation='source-over';
 }
 /* ---- light masks: one channel of a 4 x 2 atlas per light slot, redrawn only when a light moves or a door changes */
 const OCC={tex:null,fb:null,prog:null,buf:null,keys:[],TW:640,TH:360};
+function releaseOcc(){
+ if(!OCC.tex)return;
+ gl.deleteFramebuffer(OCC.fb);gl.deleteTexture(OCC.tex);OCC.fb=OCC.tex=null;OCC.keys=[];
+}
 function setupOcc(){
  const t=OCC.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,OCC.TW*4,OCC.TH*2,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
  OCC.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,OCC.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ if(OCC.prog)return;
  const p=gl.createProgram();for(const[ty,s]of[[gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p.x/960.-1.,1.-p.y/540.,0.,1.);}'],[gl.FRAGMENT_SHADER,'precision mediump float;void main(){gl_FragColor=vec4(1.);}']]){const o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o)}
  gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);OCC.prog=p;OCC.buf=gl.createBuffer();OCC.keys=[];
 }
@@ -860,15 +936,20 @@ function occUpdate(LP,LR){
      lampLit(x,y) is 0..1: ordinary lamps out of doors go out by day.
    Weather, for the same places: clear, rain, snow or storm (ALL.weather, one DM selector).
      Clouds dim the sun and moon; rain wets what is out of doors (darker, shinier under lamps);
-     snow settles on upward faces; rain and snow fall only where the sky is open (sky.cover()
-     says how much a roof covers the indoors, so rain lands on the roof); storms flash lightning,
+     snow is a stationary cover on exposed upward faces. Rain falls only where the sky is open
+     (sky.cover() says how much roof is drawn over the indoors); storms flash lightning,
      a light from the sky that also comes in at the windows.
    ========================================================================== */
-const SKY={tex:null,c:null,key:'',d:1,rain:0,snow:0,cloud:0,wet:0,cover:0,storm:0,flash:0,flashT:9,next:1.2,prog:null,
+const SKY={tex:null,c:null,key:'',d:1,rain:0,cloud:0,wet:0,cover:0,storm:0,flash:0,flashT:9,next:1.2,prog:null,
  WEATHERS:{clear:'Clear',rain:'Rain',snow:'Snow',storm:'Thunderstorm'},
  DAY:{to:[-.62,-.47],elev:.92,col:[1.02,.96,.84],sky:[.36,.42,.52]},      // sun from the north-west, matching painted shadows
  NIGHT:{to:[-.55,.62],elev:.7,col:[.2,.28,.5],sky:[.04,.06,.12]}};       // moon from the south-west
 const skyOn=()=>!!scene?.cfg.sky&&!((scene.cfg.level??0)<0);
+function releaseSkyMask(){
+ if(!SKY.tex)return;
+ gl.deleteTexture(SKY.tex);SKY.tex=null;
+ SKY.c.width=SKY.t.width=0;SKY.c=SKY.t=null;
+}
 const startWeather=()=>SCENES.find(s=>s.cfg.sky?.weather)?.cfg.sky.weather||'clear';
 const anySky=()=>SCENES.some(s=>s.cfg.sky&&!((s.cfg.level??0)<0));
 const indoorAt=(x,y)=>skyOn()&&inRects(scene.cfg.sky.indoors||[],x,y);
@@ -899,18 +980,25 @@ function skyMask(){
    y.globalAlpha=Math.min(1,into*1.8);y.fillStyle=col;y.beginPath();for(const[i,q]of[p0,p1,p2,p3].entries())i?y.lineTo(...q):y.moveTo(...q);y.fill();y.globalAlpha=1}
   y.restore()}
  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='copy';x.filter='blur(4px)';x.drawImage(t,0,0);x.filter='none';x.globalCompositeOperation='source-over';
- if(!SKY.tex){SKY.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,SKY.tex);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
- gl.bindTexture(gl.TEXTURE_2D,SKY.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ const allocate=!SKY.tex;
+ if(allocate){SKY.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,SKY.tex);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+ gl.bindTexture(gl.TEXTURE_2D,SKY.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+ if(allocate)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,c);
 }
-/* every frame, after the room updates: ease towards day or night */
-function skyFrame(dt){if(!skyOn())return;SKY.d=approach(SKY.d,ALL.night?0:1,1.4,dt);skyMask();
- const w=ALL.weather,wet=w==='rain'||w==='storm';
- SKY.rain=approach(SKY.rain,w==='storm'?1:w==='rain'?.7:0,4,dt);SKY.snow=approach(SKY.snow,w==='snow'?1:0,4,dt);SKY.storm=approach(SKY.storm,w==='storm'?1:0,4,dt);
- SKY.cloud=approach(SKY.cloud,{clear:0,rain:.55,snow:.45,storm:.8}[w]??0,2.5,dt);
- SKY.wet=approach(SKY.wet,wet?1:0,wet?1.6:.5,dt);SKY.cover=approach(SKY.cover,w==='snow'?1:0,w==='snow'?.9:.45,dt);
+const weatherMoving=()=>skyOn()&&(ALL.weather==='rain'||ALL.weather==='storm');
+const skyTransitioning=()=>skyOn()&&(Math.abs(SKY.d-(ALL.night?0:1))>.001||ALL.weather==='storm'&&SKY.flashT<.7);
+/* Clear skies and snow render once after the day/night transition finishes. */
+function skyFrame(dt){if(!skyOn())return;
+ const goal=ALL.night?0:1;SKY.d=approach(SKY.d,goal,1.4,dt);if(Math.abs(SKY.d-goal)<=.001)SKY.d=goal;
+ skyMask();
+ const w=ALL.weather;
+ SKY.rain=w==='storm'?1:w==='rain'?.7:0;SKY.storm=w==='storm'?1:0;
+ SKY.cloud={clear:0,rain:.55,snow:.45,storm:.8}[w]??0;
+ SKY.wet=SKY.rain>0?1:0;SKY.cover=w==='snow'?1:0;
  // lightning: a bright double flash every few seconds in a storm
  SKY.flashT+=dt;if(w==='storm'&&(SKY.next-=dt)<=0){SKY.flashT=0;SKY.next=3+Math.random()*7}if(w!=='storm')SKY.next=1.2;
- const f=SKY.flashT;SKY.flash=Math.exp(-f*10)+(f>.17?.75*Math.exp(-(f-.17)*13):0)}
+ const f=SKY.flashT;SKY.flash=w==='storm'&&f<.7?Math.exp(-f*10)+(f>.17?.75*Math.exp(-(f-.17)*13):0):0}
 /* sun, moon and sky light after clouds and lightning */
 function skyLight(){
  const d=SKY.d,k=d*d*(3-2*d),c=SKY.cloud,fl=SKY.flash*SKY.storm,grey=[.3,.32,.36];
@@ -923,8 +1011,8 @@ function skyBind(u){
  gl.uniform3f(u.SC,...sc);gl.uniform3f(u.MC,...mc);gl.uniform3f(u.KC,...kc);gl.uniform1f(u.wet,SKY.wet);gl.uniform1f(u.snw,SKY.cover);
 }
 const CORE_SKY={daynight(v){ALL.night=v==='night';save()},weather(v){if(v in SKY.WEATHERS){ALL.weather=v;if(v==='storm')SKY.next=.6;save()}}};
-/* rain and snow, drawn into the lit scene after the rooms, only where the sky is open (or over a roof) */
-const WFS=`precision highp float;varying vec2 uv,w;uniform sampler2D SK;uniform float t,rain,snow,cover;uniform vec2 wind;uniform vec3 lit;
+/* Rain is drawn after the rooms, only where the sky is open or over a roof. */
+const WFS=`precision highp float;varying vec2 uv,w;uniform sampler2D SK;uniform float t,rain,cover;uniform vec2 wind;uniform vec3 lit;
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){float o=max(texture2D(SK,clamp(w/vec2(1920.,1080.),.001,.999)).r,cover);if(o<.02)discard;
 vec3 c=vec3(0.);float a=0.;vec2 wd=normalize(wind),pd=vec2(-wd.y,wd.x);
@@ -933,16 +1021,13 @@ if(rain>.01){for(int i=0;i<3;i++){float fi=float(i),sc=24.+fi*14.;vec2 q=(w-wind
    float s=smoothstep(.045,.0,abs(pe))*smoothstep(L,0.,abs(al))*(.35+.65*smoothstep(-L,L,al));c+=lit*s*(.5-fi*.1);a+=s*(.22-fi*.04);}}
  vec2 q=w/30.+vec2(7.,3.);vec2 id=floor(q);float h=hh(id),ph=fract(t*1.4+h*7.);
  if(h<rain*.75){vec2 f=(fract(q)-.5-(vec2(hh(id+1.7),hh(id+5.3))-.5)*.5)*30.;float r=1.+ph*7.;float ring=smoothstep(1.1,0.,abs(length(f*vec2(1.,1.3))-r))*(1.-ph);c+=lit*ring*.4;a+=ring*.12;}}
-if(snow>.01){for(int i=0;i<3;i++){float fi=float(i),sc=30.+fi*20.;vec2 q=(w-wind*(30.+fi*16.)*t-vec2(sin(t*.5+fi*2.)*10.,0.))/sc+fi*11.;vec2 id=floor(q),f=fract(q)-.5;float h=hh(id+fi*3.);
-  if(h<snow*(.45+fi*.15)){vec2 off=(vec2(hh(id+2.2),hh(id+9.1))-.5)*.6+vec2(sin(t*(.9+h)+h*6.),cos(t*(.7+h)+h*5.))*.1;float r=(.045+.035*fi)*(.7+.6*hh(id+4.4));
-   float s=smoothstep(r,r*.25,length(f-off));c+=min(lit*1.25,vec3(1.))*s;a+=s*.85;}}}
 gl_FragColor=vec4(c*o,min(a,.9)*o);}`;
 function drawWeather(t){
- if(!skyOn()||SKY.rain<.01&&SKY.snow<.01)return;const P=SKY.prog||(SKY.prog=prog(PRE.WFS||WFS)),u=P.u;
+ if(!weatherMoving())return;const P=SKY.prog||(SKY.prog=prog(PRE.WFS||WFS)),u=P.u;
  inRoom(scene.rooms[0],()=>{SKY.coverRoof=clamp(+(scene.cfg.sky.cover?.()??0))});
  const[sc,mc,kc]=skyLight(),lit=kc.map((v,i)=>Math.min(1.6,v*1.4+sc[i]*.75+mc[i]*.9+.04));
  gl.useProgram(P.p);bind(3,SKY.tex||WHITE);gl.uniform1i(u.SK,3);gl.uniform4f(u.r,0,0,W,H);gl.uniform2f(u.rot,1,0);gl.uniform1f(u.t,t);
- gl.uniform1f(u.rain,SKY.rain);gl.uniform1f(u.snow,SKY.snow);gl.uniform1f(u.cover,SKY.coverRoof);gl.uniform2f(u.wind,...(SKY.storm>.5?[.78,.62]:SKY.snow>.5?[.45,.35]:[.4,.9]));gl.uniform3f(u.lit,...lit);
+ gl.uniform1f(u.rain,SKY.rain);gl.uniform1f(u.cover,SKY.coverRoof);gl.uniform2f(u.wind,...(SKY.storm>.5?[.78,.62]:[.4,.9]));gl.uniform3f(u.lit,...lit);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 
@@ -976,7 +1061,12 @@ function store(){
  try{localStorage.setItem(KEY(),JSON.stringify(ALL));warning.textContent=''}
  catch{warning.textContent='Could not save progress.'}
 }
-function save(){store();drawDM()}
+function save(){
+ environmentalSample=null;
+ store();drawDM();
+ if(OV&&DM&&!DM.closed&&overviewState()!==OVState)OVT=-1;
+ requestFrame();
+}
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
 function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
@@ -1002,7 +1092,11 @@ function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,
 /* a moving object's artwork, painted around 0,0 */
 function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* shape for effect(...,{mask}): covers the whole map by default. Returns a sprite function. */
-const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{const c=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')},a=c();a.filter=`blur(${soft}px)`;a.fillStyle='#fff';a.fill(pathFn());return{a,m:c()}};
+const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const a=c.getContext('2d');a.filter=`blur(${soft}px)`;a.fillStyle='#fff';a.fill(pathFn());
+ return{a};
+};
 function paintShadow(){const L=layer(160,160),g=L.a.createRadialGradient(80,80,34,80,80,78);g.addColorStop(0,'#000d');g.addColorStop(.5,'#0007');g.addColorStop(1,'#0000');L.a.fillStyle=g;L.a.fillRect(0,0,160,160);L.m.fillStyle=mat(120);L.m.fillRect(0,0,160,160);return L}
 const buildMap=r=>{reseed(r.seed??7);const L=layer(W,H);r.paint(L);return finishMap(L)};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
@@ -1011,11 +1105,17 @@ const quiet=owner=>{cancelAll(owner);dragging=null;parts=[];rings.length=0;say('
 const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.some(r=>r.id===id));
 function loadRoom(id){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
+ releaseFloorCache();
  for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._map){freeSprite(IMG._map);freeSprite(IMG._shadow)}
- scene=sc;ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key='';SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
+ scene=sc;if(!occOn())releaseOcc();if(!skyOn())releaseSkyMask();
+ ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map;try{map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:sprite(map),_shadow:sprite(paintShadow())};const shared=IMG;
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
- setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;resize(true);save();
+ setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
+ environmentalSample=null;
+ sampledFloor=!skyOn()&&typeof sc.cfg.ambient!=='function'&&sc.rooms.some(r=>r.environmentLights)&&!sc.rooms.some(r=>r.lights);
+ animated=typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>!r.animating&&(r.update||r.lights||r.draw||r.fx||r.doors));
+ resize(true);save();
 }
 /* the room the DM window and the tests treat as current */
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
@@ -1029,17 +1129,86 @@ const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
 function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
-let last=0;
-function frame(ms){
- requestAnimationFrame(frame);const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
- each(r=>{r.update?.(t,dt);r.lights?.(t)});sightFrame();skyFrame(dt);
+let last=0,frameId=0,frameWindow=null,animated=false,sampledFloor=false,environmentalSample=null;
+let dirtyFrame=false,lastPaint=-Infinity,ambientFx=false,fxPainted=false;
+function playerRoomInView(r,margin){
+ if(fogOn()&&!revealed(r))return false;
+ const dx=innerWidth/2/scale+margin,dy=innerHeight/2/scale+margin;
+ return shapeOf(r).some(([x,y,w,h])=>x<=view.cx+dx&&x+w>=view.cx-dx&&y<=view.cy+dy&&y+h>=view.cy-dy);
+}
+const atmospheric=r=>!!r.atmosphere&&playerRoomInView(r,160);
+function requestFrame(dirty=true){
+ dirtyFrame||=dirty;
+ if(!ready||frameId)return;
+ const target=!document.hidden?window:OV&&ovOn()&&OVT<0&&DM&&!DM.closed&&!DM.document.hidden?DM:null;
+ if(!target)return;
+ frameWindow=target;frameId=target.requestAnimationFrame(()=>{
+  frameId=0;frameWindow=null;
+  const ms=performance.now(),full=animated||skyTransitioning()||rings.some(q=>!q.ambient)||parts.some(p=>!p.ambient)||
+   scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()));
+  if(dirtyFrame||full||ms-lastPaint>=1000/30-1){dirtyFrame=false;lastPaint=ms;frame(ms,true)}
+  const ambient=weatherMoving()||parts.length||rings.length||scene.rooms.some(atmospheric)||
+   (environmentalSample?.steady.some(steady=>!steady)&&(!fogOn()||scene.rooms.some(r=>playerRoomInView(r,80))));
+  if((full||ambient||dirtyFrame)&&!document.hidden)requestFrame(false);
+ });
+}
+function renderingVisibilityChanged(){
+ if(frameId){frameWindow.cancelAnimationFrame(frameId);frameId=0;frameWindow=null}
+ requestFrame();
+}
+document.addEventListener('visibilitychange',renderingVisibilityChanged);
+function frame(ms,clipToPlayer=false){
+ const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
+ each(r=>{if(!r.animating||r.animating())r.update?.(t,dt);if(!sampledFloor||!clipToPlayer){r.environmentLights?.(t);r.lights?.(t)}});
+ sightFrame();skyFrame(dt);
+ if(sampledFloor&&clipToPlayer){
+  if(!environmentalSample||environmentalSample.geometry!==SIGHT.ver||environmentalSample.torch!==torch){
+   each(r=>r.environmentLights?.(t));
+   environmentalSample={geometry:SIGHT.ver,torch,positions:LPa.slice(),colours:LCa.slice(),radii:LRa.slice(),steady:steadySlots.slice()};
+  }else{
+   const {positions,colours,radii}=environmentalSample;
+   LPa=positions.slice();LCa=colours.slice();LRa=radii.slice();
+  }
+ }
+ if(fogOn())fogMask();
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
- beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52],occOn());
- draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
+ const ambient=.78+.22*torch+flash*1.2,colour=typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52];
+ const glow=(c.mapGlow??1.1)*Math.max(.25,torch),key=floorLightKey(ambient,colour,glow);
+ const sample=sampledFloor&&clipToPlayer&&environmentalSample.colours.length?environmentalSample:null;
+ const pulse=sample ? .5+.3*Math.sin(t*9)+.15*Math.sin(t*18.3)+.05*Math.sin(t*4.1) : null;
+ const activeColours=sample?pulseColours(sample,.87+.26*pulse):null;
+ if(activeColours)LCa=activeColours;
+ beginLit(ambient,colour,occOn());
+ const clipped=clipToPlayer&&!overviewNeedsFrame(t)&&clipPlayerPass();
+ const bake=sample&&flash===0?{sample,pulse,activeColours}:null;
+ if(sample&&!bake)draw(IMG._map,0,0,W,H,{glow});
+ else drawFloor(IMG._map,glow,bake?key+'|'+sample.steady:key,clipped,bake);
  each(r=>r.draw?.(t,dt));drawWeather(t);
- const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
- each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);drawOverview(t);
+ if(clipped)gl.disable(gl.SCISSOR_TEST);
+ const paintFx=parts.length||rings.length||rs.some(r=>r.fx||atmospheric(r));
+ if(paintFx||fxPainted){
+  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
+  each(r=>r.fx?.(t,dt));
+  ambientFx=true;try{each(r=>{if(atmospheric(r))r.atmosphere(t,dt)})}finally{ambientFx=false}
+  drawParts(dt);fxPainted=!!paintFx;
+ }
+ drawFog();drawOverview(t);
+}
+
+function clipPlayerPass(){
+ const dx=innerWidth/2/scale,dy=innerHeight/2/scale;
+ let left=view.cx-dx,top=view.cy-dy,right=view.cx+dx,bottom=view.cy+dy;
+ if(fogOn()){
+  const [x0,y0,x1,y1]=SIGHT.fogBounds;
+  left=Math.max(left,x0);top=Math.max(top,y0);right=Math.min(right,x1);bottom=Math.min(bottom,y1);
+ }
+ const w=gl.canvas.width,h=gl.canvas.height;
+ const x0=Math.max(0,Math.floor(left*w/W)-2),x1=Math.min(w,Math.ceil(right*w/W)+2);
+ const y0=Math.max(0,Math.floor(top*h/H)-2),y1=Math.min(h,Math.ceil(bottom*h/H)+2);
+ if(x0===0&&y0===0&&x1===w&&y1===h)return false;
+ gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,h-y1,Math.max(0,x1-x0),Math.max(0,y1-y0));
+ return true;
 }
 
 /* ---- presentation: fit, zoom, pan, physical scale ------------------------------
@@ -1051,8 +1220,8 @@ function resize(force){
  const half=(n,size)=>n*scale<=size?n/2:null,keep=(v,n,size)=>half(n,size)??clamp(v,size/2/scale,n-size/2/scale);
  view.cx=keep(view.cx,W,innerWidth);view.cy=keep(view.cy,H,innerHeight);
  $('stage').style.transform=`translate(${innerWidth/2-view.cx*scale}px,${innerHeight/2-view.cy*scale}px) scale(${scale})`;document.documentElement.style.setProperty('--fit',fit);
- const r=scale*devicePixelRatio,q=Math.max(1,Math.min(2,view.z===1?r:Math.ceil(r*4)/4)),w=Math.round(W*q),h=Math.round(H*q),n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q)}
-const viewChanged=()=>{resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM()};
+ const q=1,w=W,h=H,n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q);if(n||force===true)requestFrame()}
+const viewChanged=()=>{resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM();requestFrame()};
 /* zoom by factor f around a point of the window (default: its centre) */
 function zoomAt(f,px=innerWidth/2,py=innerHeight/2){const x=view.cx+(px-innerWidth/2)/scale,y=view.cy+(py-innerHeight/2)/scale;view.z=clamp(view.z*f,1,4);const s=fit*view.z;view.cx=x-(px-innerWidth/2)/s;view.cy=y-(py-innerHeight/2)/s;viewChanged()}
 const pan=(dx,dy)=>{view.cx+=dx/scale;view.cy+=dy/scale;viewChanged()};          // in window pixels
@@ -1086,12 +1255,12 @@ function find(x,y){
  }
  return null;
 }
-const runHit=(o,f,...a)=>f&&inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a));
+const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a))}};
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
 let panning=null;
 hit.onpointerdown=e=>{if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id)requestFrame();HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
 hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
 hit.oncontextmenu=e=>e.preventDefault();
 addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
@@ -1099,7 +1268,7 @@ hit.onpointercancel=()=>{panning=null;const d=dragging;dragging=null;if(d?.moved
 $('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
 let idle;addEventListener('pointermove',()=>{for(const t of['tools','dmtool'])$(t).classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{for(const t of['tools','dmtool'])$(t).classList.remove('on')},2200)});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
-addEventListener('resize',resize);
+addEventListener('resize',()=>{resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
    room.dm() returns HTML. Buttons: btn('command:arg','Label',isOn) -> room.commands.command(arg) */
@@ -1113,13 +1282,17 @@ function openDM(){
  const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
  OV=false;OVH=null;d.body.innerHTML='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
  d.getElementById('torch').value=torch;
- const oc=d.getElementById('ovc');oc.onmousemove=e=>{const r=ovRoom(e,oc);OVH=r?.id??null;oc.style.cursor=r&&fogOn()?'pointer':'default';OVT=-1};oc.onmouseleave=()=>{OVH=null;OVT=-1};
+ const oc=d.getElementById('ovc');
+ const hoverOverview=id=>{if(OVH!==id){OVH=id;OVT=-1;requestFrame()}};
+ oc.onmousemove=e=>{const r=ovRoom(e,oc);hoverOverview(r?.id??null);oc.style.cursor=r&&fogOn()?'pointer':'default'};oc.onmouseleave=()=>hoverOverview(null);
+ DM.addEventListener('resize',()=>{OVT=-1;requestFrame()});
+ d.addEventListener('visibilitychange',()=>{OVT=-1;renderingVisibilityChanged()});
  oc.onclick=e=>{const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog');OVT=-1}};
  d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
- d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon()}};
+ d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon();OVT=-1;requestFrame()}};
  drawDM();
 }
-const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 function drawDM(){
  if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
@@ -1138,25 +1311,35 @@ function drawDM(){
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
 /* ---- Entire Map (DM window): the whole current floor with the fog lifted, each room marked revealed or concealed.
-   Clicking a room reveals or conceals it. It copies the player page's own canvases after each frame, so the
-   player camera is never touched. Shown only when the current floor has more than one room. */
-let OV=false,OVH=null,OVT=-1;
+   Clicking a room reveals or conceals it. The overview is a snapshot of changes to the floor, not another
+   animation loop. Shown only when the current floor has more than one room. */
+let OV=false,OVH=null,OVT=-1,OVGeometry=-1,OVSky=-1,OVState='';
 const ovOn=()=>!!scene&&scene.rooms.length>1;
+const overviewState=()=>JSON.stringify([scene.id,torch,ALL.night,ALL.weather,scene.rooms.map(r=>[ALL.seen[r.id],ALL.rooms[r.id]])]);
 const ovRoom=(e,c)=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;return scene.rooms.find(r=>inRects(shapeOf(r),x,y))};
 function drawOverview(t){
- if(!OV||!DM||DM.closed||!ovOn()||t-OVT<.07&&t>=OVT)return;const c=DM.document.getElementById('ovc');if(!c||!c.clientWidth)return;OVT=t;
- const d=DM.devicePixelRatio||1,cw=Math.round(c.clientWidth*d),ch=Math.round(c.clientWidth*H/W*d);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+ if(!overviewNeedsFrame(t))return;
+ const c=DM.document.getElementById('ovc');if(!c||!c.clientWidth)return;
+ OVT=t;OVGeometry=SIGHT.ver;OVSky=overviewSky();OVState=overviewState();
+ const dpr=DM.devicePixelRatio||1,cw=Math.min(W,Math.round(c.clientWidth*dpr)),ch=Math.round(cw*H/W);
+ const d=cw/c.clientWidth,strokeScale=d/dpr;
+ if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  const x=c.getContext('2d'),k=cw/W,fog=fogOn(),o=OVO.width===cw&&OVO.height===ch?OVO:Object.assign(OVO,{width:cw,height:ch}),y=o.getContext('2d');
- x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.globalCompositeOperation='screen';x.drawImage(fx.canvas,0,0,cw,ch);x.globalCompositeOperation='source-over';
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.drawImage(fx.canvas,0,0,cw,ch);
  for(const r of scene.rooms){const sh=shapeOf(r),hid=fog&&!revealed(r),hov=OVH===r.id,col=!fog?'#e2c48d':hid?'#f0a080':'#8fe0a0';
   x.setTransform(k,0,0,k,0,0);
   if(hid){x.save();x.beginPath();for(const s of sh)x.rect(...s);x.clip();x.fillStyle='#07050b8c';x.fillRect(0,0,W,H);x.strokeStyle='#f0a08038';x.lineWidth=4;x.beginPath();for(let v=-H;v<W;v+=26){x.moveTo(v,H);x.lineTo(v+H,0)}x.stroke();x.restore()}
   // the outline of the room's whole shape: stroke every part, then clear the insides
-  y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,cw,ch);y.setTransform(k,0,0,k,0,0);y.strokeStyle=col;y.lineWidth=(hov?9:5)/k/1.6;y.setLineDash(hid?[14,9]:[]);for(const s of sh)y.strokeRect(...s);
+  y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,cw,ch);y.setTransform(k,0,0,k,0,0);y.strokeStyle=col;y.lineWidth=(hov?9:5)*strokeScale/k/1.6;y.setLineDash(hid?[14,9]:[]);for(const s of sh)y.strokeRect(...s);
   y.globalCompositeOperation='destination-out';for(const s of sh)y.fillRect(...s);y.globalCompositeOperation='source-over';x.setTransform(1,0,0,1,0,0);x.drawImage(o,0,0);
-  const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*d;x.strokeStyle='#0a0710';
+  const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*strokeScale;x.strokeStyle='#0a0710';
   const lines=[r.name||r.id,...(fog?[hid?'concealed':'revealed']:[])];lines.forEach((s,i)=>{const px=(a+w/2)*k,py=b*k+fs*(1.4+i*1.15);x.fillStyle=i?col:'#f4e6c8';x.strokeText(s,px,py);x.fillText(s,px,py)});
  }
+}
+const overviewSky=()=>skyOn()?Math.round(SKY.d*32):0;
+function overviewNeedsFrame(t){
+ return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&
+  (OVT<0||((OVGeometry!==SIGHT.ver||OVSky!==overviewSky())&&(t-OVT>=.07||t<OVT)));
 }
 const OVO=document.createElement('canvas');
 
@@ -1166,7 +1349,7 @@ function Dungeon(c){
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
-  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);P1=prog(PRE.P1);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
+  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);P1=prog(PRE.P1);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame()}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
 }
 
 const ASSETS={};

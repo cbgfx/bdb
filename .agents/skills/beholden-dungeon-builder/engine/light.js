@@ -47,12 +47,17 @@ function progStart(fs){const p=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VER
 function prog(fs){const{p,sh}=typeof fs==='string'?progStart(fs):fs;if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const o of sh)if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));throw Error(gl.getProgramInfoLog(p))}const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
 function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* upload a painted layer, then free its canvases */
-const sprite=L=>{const s={a:tex(L.a.canvas),m:tex(L.m.canvas),w:L.a.canvas.width,h:L.a.canvas.height};L.a.canvas.width=L.m.canvas.width=0;return s};
-const freeSprite=s=>{gl.deleteTexture(s.a);gl.deleteTexture(s.m)};
-let P1,PX={},PRE={},WHITE,QB;
+const sprite=L=>{
+ const a=L.a.canvas,m=L.m?.canvas;
+ const s={a:tex(a),m:m?tex(m):ZERO,w:a.width,h:a.height};
+ a.width=0;if(m)m.width=0;
+ return s;
+};
+const freeSprite=s=>{gl.deleteTexture(s.a);if(s.m!==ZERO)gl.deleteTexture(s.m)};
+let P1,PX={},PRE={},WHITE,ZERO,QB;
 function setupGL(){
  gl.getExtension('KHR_parallel_shader_compile');PRE.P1=progStart(FS);for(const k in EFFECTS)PRE[k]=progStart(fxShader(EFFECTS[k]));if(anySky())PRE.WFS=progStart(WFS);const b=QB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
- const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
+ const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');ZERO=tex(c);x.fillStyle='#fff';x.fillRect(0,0,2,2);WHITE=tex(c);
 }
 const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
 /* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
@@ -76,13 +81,17 @@ function floorTexture(w,h){
 function pulseColours(sample,multiplier){
  return sample.colours.map((v,i)=>sample.steady[Math.floor(i/3)]?v:v*multiplier);
 }
+function releaseFloorCache(){
+ const c=FLOOR_CACHE;
+ if(c.fb)gl.deleteFramebuffer(c.fb);
+ if(c.tex)gl.deleteTexture(c.tex);
+ if(c.bright)gl.deleteTexture(c.bright);
+ Object.assign(c,{map:null,fb:null,tex:null,bright:null,previous:null,key:null});
+}
 function drawFloor(map,glow,key,scissored,bake=null){
  const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
  if(c.map!==map||c.w!==w||c.h!==h){
-  if(c.fb)gl.deleteFramebuffer(c.fb);
-  if(c.tex)gl.deleteTexture(c.tex);
-  if(c.bright)gl.deleteTexture(c.bright);
-  Object.assign(c,{map,w,h,fb:null,tex:null,bright:null,previous:null,key:null});
+  releaseFloorCache();Object.assign(c,{map,w,h});
  }
  const stable=c.previous===key;c.previous=key;
  if(c.tex===false||(!stable&&c.key!==key)){

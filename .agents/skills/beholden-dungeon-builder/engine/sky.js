@@ -19,6 +19,11 @@ const SKY={tex:null,c:null,key:'',d:1,rain:0,cloud:0,wet:0,cover:0,storm:0,flash
  DAY:{to:[-.62,-.47],elev:.92,col:[1.02,.96,.84],sky:[.36,.42,.52]},      // sun from the north-west, matching painted shadows
  NIGHT:{to:[-.55,.62],elev:.7,col:[.2,.28,.5],sky:[.04,.06,.12]}};       // moon from the south-west
 const skyOn=()=>!!scene?.cfg.sky&&!((scene.cfg.level??0)<0);
+function releaseSkyMask(){
+ if(!SKY.tex)return;
+ gl.deleteTexture(SKY.tex);SKY.tex=null;
+ SKY.c.width=SKY.t.width=0;SKY.c=SKY.t=null;
+}
 const startWeather=()=>SCENES.find(s=>s.cfg.sky?.weather)?.cfg.sky.weather||'clear';
 const anySky=()=>SCENES.some(s=>s.cfg.sky&&!((s.cfg.level??0)<0));
 const indoorAt=(x,y)=>skyOn()&&inRects(scene.cfg.sky.indoors||[],x,y);
