@@ -19,6 +19,7 @@ export default async d=>{
  await d.shot('03-door-open');
  // the DM reveals the Nave
  d.check('DM window opens',await d.openDM());
+ d.check('underground: no day/night switch, the sky never reaches it',!(await d.dmText()).includes('Make it')&&!(await d.ev('skyOn()')));
  const t=await d.dmText();d.check('DM window: Reveal buttons for hidden chambers, Conceal for the hall',t.includes('Conceal')&&t.includes('Reveal'));
  await d.dm('nave>fog');await d.sleep(500);
  d.check('DM conceals the Nave at once, and it stays hidden with the door open',!(await vis(1050,600))&&(await d.stateOf('hall')).door);

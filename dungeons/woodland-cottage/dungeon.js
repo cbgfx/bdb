@@ -1,5 +1,7 @@
-/* The Woodland Cottage: the Phase 3 acceptance map. An ordinary place, no puzzle.
-   A small timber-framed cottage at the edge of a wood, at dusk: furnished room, garden, dirt path.
+/* The Woodland Cottage: the Phase 3 acceptance map, given day and night in Phase 5 (the original is releases/v1).
+   A small timber-framed cottage at the edge of a wood: furnished room, garden, dirt path.
+   Sun by day, moon by night out of doors. Indoors is always lit; sun or moon also falls in through the windows and the open door.
+   The lantern burns at night.
    The DM lifts the thatched roof to show the inside. Players open the door and tend the hearth.
    Neutral wording only: who lives here is the DM's to decide. */
 const IN=[520,300,600,420];                               // the room inside the walls
@@ -12,9 +14,11 @@ const FIRE=[1,.6,.3],WARM=[1,.7,.42],SMOKE=[TAU/2+.45,440,230];   // drifts west
 const WOOD=smooth([[-60,-60],[1980,-60],[1980,110],[1760,150],[1520,196],[1280,186],[1020,212],[760,196],[560,226],[408,300],[372,450],[396,640],[338,820],[430,1000],[500,1140],[-60,1140]]);
 
 Dungeon({
- id:'woodland-cottage',title:'The Woodland Cottage',subtitle:'At the edge of the wood, as the sun goes down',
+ id:'woodland-cottage',title:'The Woodland Cottage',subtitle:'At the edge of the wood',
  seed:31,
- ambient:[.42,.41,.55],
+ ambient:[.66,.61,.56],                                    // indoors: the room's own lamps, assumed, at any hour (the DM's light level); outside is the sky's
+ occlusion:true,                                           // walls stop the hearth's light; the sun comes in by the windows
+ sky:{indoors:[IN],windows:WINDOWS.map(([x,y,r])=>[[x-Math.cos(r)*28,y-Math.sin(r)*28],[x+Math.cos(r)*28,y+Math.sin(r)*28]])},
  state:()=>({roof:true,door:false,fire:true}),
  secrets:['lift the roof to show the players'],
  paint(L){
@@ -66,24 +70,25 @@ Dungeon({
   glass:()=>windowGlass(56),
   door:()=>spriteLayer(66,16,L=>{const b=box(-30,-6,60,12,2);dropShadow(L,b,5);for(let i=0;i<4;i++){const q=[-30+i*15,-6,14.6,12];wood(L,box(...q,1),...q,[112,74,46],{top:200,ink:1.2,knots:0})}for(const x of[-18,12])iron(L,line([x,-6],[x,6]),2.6,220);fill(L,circle(22,0,3),rgb(TONE.iron),mat(240,220));ink(L,b,2)},5)
  },
+ doors:()=>[{a:[810,732],b:[870,732],open:anim.door}],
  enter(){Object.assign(anim,{roof:S.roof?1:0,door:S.door?1:0,fire:S.fire?1:.12})},
  hits:()=>[{id:'door',x:DOOR[0],y:DOOR[1],w:72,h:60,click:toggleDoor},...(S.roof?[]:[{id:'hearth',x:HEARTH[0]+10,y:HEARTH[1],r:58,click:toggleFire}])],
  update(t,dt){anim.roof=approach(anim.roof,S.roof?1:0,2.2,dt);anim.door=approach(anim.door,S.door?1:0,5,dt);anim.fire=approach(anim.fire,S.fire?1:.12,1.2,dt)},
  lights(t){
   const f=anim.fire*flick(t,1)*torch,inside=1-.85*anim.roof;
-  light(-600,700,300,3200,[1,.56,.3],1.6);                                      // low sun in the west
   light(HEARTH[0]+40,HEARTH[1],50,540,FIRE,2*f*inside);
   light(...CANDLE,40,190,WARM,.9*flick(t,4)*torch*inside);
   WINDOWS.forEach((w,i)=>light(...out(w,100),30,190,WARM,.9*f));
   light(DOOR[0],DOOR[1]+70,34,330,WARM,1.5*f*anim.door);
-  light(...LANTERN,70,330,[1,.68,.38],1.3*flick(t,7)*torch);
+  light(...LANTERN,70,330,[1,.68,.38],1.3*flick(t,7)*torch*lampLit(...LANTERN));   // out by day
  },
  draw(t){
   put('coals',...HEARTH,{rot:-TAU/4,glow:.15+1.4*anim.fire*flick(t,1),alpha:.3+.7*anim.fire});
-  WINDOWS.forEach(w=>put('glass',...out(w,21),{rot:w[2],glow:.05+1.2*anim.fire*flick(t,2),alpha:.15+.85*anim.fire}));
+  const dim=.3+.7*(1-SKY.d);   // firelight in the glass is lost in daylight
+  WINDOWS.forEach(w=>put('glass',...out(w,21),{rot:w[2],glow:.05+1.2*anim.fire*flick(t,2)*dim,alpha:.15+.85*anim.fire*dim}));
   const a=-anim.door*TAU*.24;put('door',HINGE[0]+Math.cos(a)*29,HINGE[1]+Math.sin(a)*29,{rot:a,glow:hoverId==='door'?1.5:.35});
-  if(anim.roof>.01)draw('roof',ROOF[0]-PAD,ROOF[1]-PAD,ROOF[2]+PAD*2,ROOF[3]+PAD*2,{alpha:anim.roof,glow:0});
-  put('chimney',...CHIMNEY,{glow:.2});
+  if(anim.roof>.01)draw('roof',ROOF[0]-PAD,ROOF[1]-PAD,ROOF[2]+PAD*2,ROOF[3]+PAD*2,{alpha:anim.roof,glow:0,sky:1});
+  put('chimney',...CHIMNEY,{glow:.2,sky:1});
   const[sa,sl,sw]=SMOKE,cx=CHIMNEY[0]+Math.cos(sa)*sl/2,cy=CHIMNEY[1]+Math.sin(sa)*sl/2;effect('smoke',cx-sl/2,cy-sw/2,sl,sw,{rot:sa,amt:1,k:smoke(),c1:[.62,.58,.62]});
  },
  fx(t,dt){
@@ -91,16 +96,17 @@ Dungeon({
   if(show>.05&&anim.fire>.15)flame(HEARTH[0]+6,HEARTH[1],1,t,dt,1.25*anim.fire*show);
   if(show>.05)candleGlow(...CANDLE,t);
   blob(HEARTH[0]+6,HEARTH[1],60,'#ff7a2a',.35*anim.fire*show);
-  WINDOWS.forEach(w=>blob(...out(w,70),70,'#ffb060',.16*anim.fire*torch));
+  WINDOWS.forEach(w=>blob(...out(w,70),70,'#ffb060',.16*anim.fire*torch*(1-SKY.d)));
   if(anim.door>.05)blob(DOOR[0],DOOR[1]+40,90,'#ffb060',.3*anim.door*anim.fire*torch);
-  flame(...LANTERN,7,t,dt,.42);
+  if(lampLit(...LANTERN)>.05)flame(...LANTERN,7,t,dt,.42*lampLit(...LANTERN));
   if(anim.fire>.5&&Math.random()<dt*1.2)spark({x:CHIMNEY[0]+Math.random()*10-5,y:CHIMNEY[1],vx:30+Math.random()*30,vy:-8+Math.random()*16,d:1.6,r:1.4,c:'#ffb347'});
-  motes(1240,700,520,380,dt,{rate:1.6,c:'#d8ff86',r:1.3,life:3,spread:12});motes(380,700,500,360,dt,{rate:1,c:'#d8ff86',r:1.2,life:3,spread:12});
+  const night=1-SKY.d;   // fireflies after dark
+  if(night>.3){motes(1240,700,520,380,dt,{rate:1.6*night,c:'#d8ff86',r:1.3,life:3,spread:12});motes(380,700,500,360,dt,{rate:night,c:'#d8ff86',r:1.2,life:3,spread:12})}
  },
  dm:()=>`<div>Roof: <b class="${S.roof?'no':'ok'}">${S.roof?'ON':'LIFTED'}</b> &nbsp; Door: <b>${S.door?'open':'closed'}</b> &nbsp; Hearth: <b>${S.fire?'lit':'banked'}</b></div>
- <h2>Controls</h2>${btn('roof',S.roof?'Lift the roof':'Put the roof back',!S.roof)}${btn('door',S.door?'Close the door':'Open the door',S.door)}${btn('fire',S.fire?'Bank the hearth':'Light the hearth',S.fire)}
- <div>Lift the roof to show the players the inside of the cottage; put it back when they leave. Players can open the door themselves, and tend the hearth once the roof is lifted. The hearth lights the windows from inside.</div>`,
- commands:{roof(){S.roof=!S.roof;save()},door:()=>toggleDoor(),fire:()=>toggleFire()}
+ <h2>Controls</h2>${btn('roof',S.roof?'Lift the roof':'Put the roof back',!S.roof)}
+ <div>Lift the roof to show the players the inside of the cottage; put it back when they leave. The door and the hearth are clicked on the map.</div>`,
+ commands:{roof(){S.roof=!S.roof;save()}}
 });
 function toggleDoor(){S.door=!S.door;save()}
 function toggleFire(){S.fire=!S.fire;if(S.fire)burst(HEARTH[0]+6,HEARTH[1],'#ffb347',14,{from:10});save()}

@@ -1,6 +1,6 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Fog of war and occlusion · Day and night · Reserved names
 
 The world is always 1920 x 1080 units (`W`, `H`) and scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
@@ -13,7 +13,7 @@ const won=()=>S.turns.every((t,i)=>t===[2,0,3][i]);
 
 Dungeon({
  id:'my-room',                       // letters, digits, hyphens. Names the file and the save slot
- title:'My Room', subtitle:'A line of flavour',
+ title:'My Room', subtitle:'A line of flavour',   // optional; kept for reference, not shown (no title screen)
  state:()=>({turns:[0,0,0],solved:false}),     // fresh saved state; a new object each time
  secrets:['phrases found only in the solution'],
  seed:12,                            // change for a different arrangement of cracks and stones
@@ -88,7 +88,7 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 - `mirrorLeft(L)` copies the left half of the map to the right, flipped.
 
 ## Drawing each frame (in `draw`, back to front)
-- `put('sprite',x,y,{rot,scale,glow,alpha,shadow})` places by centre. `draw('sprite',x,y,w,h,{clip:[x0,y0,x1,y1],...})` places by corner.
+- `put('sprite',x,y,{rot,scale,glow,alpha,shadow,sky})` places by centre. `draw('sprite',x,y,w,h,{clip:[x0,y0,x1,y1],...})` places by corner.
 - `effect(name,x,y,w,h,{amt,c1,c2,c3,k,rot,mask})`. Colours are `[r,g,b]` from 0 to 1.
 
 | Effect | Looks like | Notes |
@@ -155,5 +155,19 @@ Opt in per floor: `fog:true` covers every unrevealed room with a dark, drifting 
 - `visibleAt(x,y)` and `clearLine(x0,y0,x1,y1)` (after `sightFrame()`) are for tests.
 - Pattern: secret door, in `references/mechanics.md`. Example: `dungeons/hidden-shrine`.
 
+## Day and night
+For places under the open sky. A floor (or a single room) that is not underground sets `sky`:
+```js
+sky:{indoors:[[520,300,600,420]],                     // roofed rooms, as rects; the rest is open sky
+     windows:[[[672,300],[728,300]], ...],            // each window as a line along its wall
+     start:'night'}                                   // optional; default day
+```
+- The DM window gains one switch, Day / Night, for the whole dungeon. It eases over about two seconds and is kept through a refresh and resets.
+- Sun and moon are real lights in the material shader: daylight is warm, from the north-west (matching the painted shadows), with a bright skylight; the moon is cool, from the south-west, with a faint one. Every bump and shine responds. Nothing is tinted or overlaid.
+- Indoors is always lit, as by day: the floor's `ambient` is the room's own lamps and fittings, assumed rather than drawn, and the DM's light level sets it. Outdoors that ambient is replaced by the sky. Direct sun or moon also falls in through `windows` and the open part of `doors()`, clipped by walls (set `occlusion:true` too, so hearths stay inside). Rooms without `sky`, and underground floors, are untouched.
+- Lamps: scale an ordinary lamp's light and flame by `lampLit(x,y)`: 0 out of doors by day, else 1. Hearths, magic and puzzle lights ignore the time of day. `SKY.d` is 1 by day and 0 at night, eased, for anything else that should follow it (fireflies, firelight lost in daylight).
+- Roofs and chimneys drawn over a building: `draw`/`put` with `{sky:1}` so they take the sky and walls do not shade them.
+- Example: `dungeons/woodland-cottage`.
+
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.

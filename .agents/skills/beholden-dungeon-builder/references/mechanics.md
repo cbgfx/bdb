@@ -27,6 +27,7 @@ Building blocks to combine. Avoid repeating a whole puzzle.
 - **Doubling damage:** compute the dice from the failure count. Confirm any cap with the user, and show the DM what the next failure will cost.
 
 ## Rules of thumb
+- The DM window holds only what players cannot do on the map (lifting a roof, revealing, overriding a puzzle). Doors, hearths and levers the players can click need no DM button; a room with many of them gets unruly.
 - Write the win test as a pure function of state, so tests can try every combination.
 - Hunt for shortcuts. In the Tidewell, light could pass straight to the lens with two mirrors edge-on, so the rule became "touch all four", and a clue says so.
 - Every clue must be true and sufficient. Solve the puzzle from the clues alone before delivering. If you invent a rule, give players a fair way to learn it.

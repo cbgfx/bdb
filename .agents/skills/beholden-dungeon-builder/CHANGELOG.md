@@ -2,6 +2,16 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## 0.1.5 (2026-12-14)
+- Day and night: floors or rooms under the open sky set `sky:{indoors,windows}`. One DM switch, Day / Night, for the whole dungeon, kept through a refresh.
+- Sun and moon are directional lights in the material shader, with skylight, out of doors. Indoors stays lit as by day (assumed lamps and fittings, set by the DM's light level); sun or moon also falls in through windows and open doors, clipped by walls. Not a brightness change or overlay.
+- No loading title: the page is plain dark for the moment the map takes to paint (errors still show there).
+- DM window: "Hide clue" appears only while a clue is shown. The cottage's DM window keeps only the roof; players use the door and hearth on the map.
+- `lampLit(x,y)`: ordinary lamps out of doors go out by day and light at night. Hearths, magic and puzzle lights are unaffected.
+- `{sky:1}` on a sprite (roofs) takes the open sky and ignores wall shading beneath it.
+- Underground floors and dungeons without `sky` are unchanged; the golden regression still matches.
+- Acceptance test: `dungeons/woodland-cottage` now has day and night, the hearth light kept inside its walls, and fireflies only after dark. The approved original is frozen as `releases/woodland-cottage-v1.html`; this version is v2.
+
 ## 0.1.4 (2026-12-14)
 - Fog of war: floors with `fog:true` cover each unrevealed room with a dark, drifting veil. The DM window gives every room Reveal/Conceal, effective on the player screen at once and kept through a refresh. Clicks in the fog do nothing.
 - Light and sight occlusion: floors with `occlusion:true` stop light at walls and closed doors (one mask per light, redrawn only when a light or door moves). Rooms declare `doors()`; an open door lets light through, and opening it reveals the whole room beyond.

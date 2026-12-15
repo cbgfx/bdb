@@ -14,7 +14,7 @@ export function build(dir,out){
   if(Object.keys(assets).length&&!fs.existsSync(path.join(ad,'CREDITS.md')))console.warn('WARNING: assets/ has no CREDITS.md. Record the source and licence of each image.')}
  const lib=fs.readdirSync(path.join(ROOT,'library')).filter(f=>f.endsWith('.js')).sort().map(f=>rd(path.join(ROOT,'library',f)));
  const e=f=>rd(path.join(ROOT,'engine',f)),version=rd(path.join(ROOT,'VERSION')).trim();
- const js=[`/* Built with Beholden Dungeon Builder ${version} */`,e('paint.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,opt('library.js'),code].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
+ const js=[`/* Built with Beholden Dungeon Builder ${version} */`,e('paint.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,opt('library.js'),code].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
  const html=e('shell.html').replace('{{TITLE}}',()=>esc(title)).replace('{{CSS}}',()=>opt('dungeon.css')).replace('{{JS}}',()=>js);
  const bad=html.match(/(?:src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|\bfetch\(|\bimport\(/g);if(bad)throw Error('Output would need the internet: '+bad.join(', '));
