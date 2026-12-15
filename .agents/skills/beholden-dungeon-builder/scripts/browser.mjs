@@ -17,11 +17,14 @@ async function attach(t){
 /* test browsers left behind by a run that crashed or was stopped: removed once they are an hour old */
 function sweep(){const t=os.tmpdir();for(const n of fs.readdirSync(t))if(/^bdb-(?!shots$|build-)/.test(n)){const p=path.join(t,n);try{if(Date.now()-fs.statSync(p).mtimeMs>36e5)fs.rmSync(p,{recursive:true,force:true})}catch{}}}
 export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={}){
- sweep();const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));
- const ch=spawn(findBrowser(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+prof,`--window-size=${width},${height}`,'--disable-popup-blocking','--no-first-run','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:'ignore'});
- let port;for(let i=0;i<80&&!port;i++){await sleep(250);try{port=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}if(!port)throw Error('Browser did not start');
+ sweep();const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));let ch,port,first,p,old=[],oldReq=[];
  const pages=async()=>(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(t=>t.type==='page');
- const first=(await pages())[0],p=await attach(first);await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+ // start (or start again) the browser on the same profile, so its saved storage is what a real restart would find
+ const start=async()=>{fs.rmSync(path.join(prof,'DevToolsActivePort'),{force:true});port=null;
+  ch=spawn(findBrowser(),['--headless=new','--remote-debugging-port=0','--user-data-dir='+prof,`--window-size=${width},${height}`,'--disable-popup-blocking','--no-first-run','--enable-unsafe-swiftshader',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:'ignore'});
+  for(let i=0;i<80&&!port;i++){await sleep(250);try{port=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}}if(!port)throw Error('Browser did not start');
+  first=(await pages())[0];p=await attach(first);await p.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})};
+ await start();
  if(shots)fs.mkdirSync(shots,{recursive:true});const url=pathToFileURL(path.resolve(file)).href;
  const settle=async()=>{for(let i=0;i<160;i++){await sleep(400);try{if(await p.ev(ready))return;const m=await p.ev(`$('ts').textContent`);if(/could not start/.test(m))throw Error('FATAL '+m)}catch(e){if(/FATAL/.test(e.message))throw e}}throw Error('Dungeon never became ready: '+p.errors.join('\n'))};
  const k=()=>p.ev(`(()=>{const b=$('hit').getBoundingClientRect();return[b.left,b.top,b.width/W]})()`);
@@ -29,7 +32,7 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
  const where=async id=>{const o=await p.ev(`(()=>{const o=(typeof allHits==='function'?allHits():(room.hits?.()||[]).filter(Boolean)).find(o=>String(o.id)===${JSON.stringify(String(id))});return o&&[o.x,o.y]})()`);if(!o)throw Error('Nothing interactive called '+id);return o};
  let bad=0,dm=null;const results=[];
  const d={
-  ev:p.ev,errors:p.errors,requests:p.requests,sleep,
+  ev:e=>p.ev(e),get errors(){return[...old,...p.errors]},get requests(){return[...oldReq,...p.requests]},sleep,
   state:()=>p.ev('JSON.parse(JSON.stringify(S))'),
   stateOf:id=>p.ev(`JSON.parse(JSON.stringify(ALL.rooms[${JSON.stringify(id)}]))`),   // any room's saved state, on any floor
   check(name,ok,info=''){if(!ok)bad++;results.push({name,ok:!!ok});console.log((ok?'PASS  ':'FAIL  ')+name+(ok||info===''?'':'   '+info));return!!ok},
@@ -40,6 +43,12 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
   async rightDrag(x,y,dx,dy){const m=(type,k,b)=>p.send('Input.dispatchMouseEvent',{type,x:x+dx*k,y:y+dy*k,button:'right',buttons:b,clickCount:1});await m('mousePressed',0,2);for(let i=1;i<=6;i++)await m('mouseMoved',i/6,2);await m('mouseReleased',1,0);await sleep(120)},
   async key(key,shift=false){const code='Key'+key.toUpperCase();for(const type of['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:shift?key.toUpperCase():key,code,modifiers:shift?8:0,windowsVirtualKeyCode:key.toUpperCase().charCodeAt(0)});await sleep(120)},
   async shot(name){const r=await p.send('Page.captureScreenshot',{format:'png'});const f=path.join(shots||'.',name+'.png');fs.writeFileSync(f,Buffer.from(r.result.data,'base64'));return f},
+  // close the whole browser the way a person does (it saves its storage), start it again on the same profile, open the same file
+  async restartBrowser(){old.push(...p.errors);oldReq.push(...p.requests);const v=await(await fetch(`http://127.0.0.1:${port}/json/version`)).json(),ws=new WebSocket(v.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
+   const gone=new Promise(r=>ch.once('exit',r));ws.send(JSON.stringify({id:1,method:'Browser.close'}));await Promise.race([gone,sleep(15000)]);if(ch.exitCode===null)throw Error('Browser did not close');
+   dm=null;await start();await p.send('Page.navigate',{url});await settle();await sleep(1800)},
+  // open another built dungeon in the same browser (same storage), or the one under test with no argument
+  async open(other){dm=null;await p.send('Page.navigate',{url:other?pathToFileURL(path.resolve(other)).href:url});await sleep(400);await settle();await sleep(1500)},
   async reload(){await p.send('Page.reload');await sleep(600);await settle();dm=null;await p.ev('begin()');await sleep(1800)},
   async openDM(){await d.key('d',true);await sleep(900);const t=(await pages()).find(t=>t.id!==first.id);if(!t)return false;dm=await attach(t);return true},
   async dm(cmd){if(!dm)throw Error('Call openDM first');const ok=await dm.ev(`(()=>{const b=document.querySelector('[data-c="${cmd}"]');b?.click();return!!b})()`);if(!ok)throw Error('No DM button '+cmd);await sleep(80)},  // clicks the real button

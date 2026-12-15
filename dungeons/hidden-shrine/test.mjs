@@ -1,4 +1,6 @@
-/* The Hidden Shrine: fog of war, light and sight occlusion, a secret door and a concealed room. */
+/* The Hidden Shrine: fog of war, light and sight occlusion, a secret door and a concealed room.
+   Phase 6: everything survives closing the browser completely; Reset Dungeon; dungeons keep separate saves. */
+import{fileURLToPath}from'node:url';import{build}from'../../.agents/skills/beholden-dungeon-builder/scripts/build.mjs';
 export default async d=>{
  const vis=(x,y)=>d.ev(`visibleAt(${x},${y})`),clear=(a,b)=>d.ev(`(sightFrame(),clearLine(${a},${b}))`);
  // light in a 9x9 patch of the lit frame, at a fixed time so flicker is the same each time
@@ -54,4 +56,48 @@ export default async d=>{
  await d.reload();d.check('fog, doors and the secret door survive a refresh',(await d.ev('ALL.seen.reliquary&&ALL.seen.chapel'))&&(await d.stateOf('nave')).secret&&(await d.stateOf('hall')).door);
  await d.openDM();await d.dm('resetfloor');await d.sleep(300);
  d.check('reset hides everything but the hall again and shuts the doors',await vis(400,600)&&!(await vis(1050,600))&&!(await d.stateOf('nave')).found&&!(await d.stateOf('hall')).door);
+
+ // ---- Phase 6: close the browser completely, open it again ----
+ const snap=()=>d.ev(`JSON.stringify({rooms:ALL.rooms,seen:ALL.seen,log:ALL.log.map(l=>l.html),room:room.id,floor:scene.id,view:[view.z,view.cx,view.cy].map(v=>Math.round(v*100)),grid:gridOn,torch,light:LIGHT})`);
+ await d.tap('door');await settle();await d.dm('nave>found');await d.tap('secret');await settle();
+ await d.dm('chapel>fog');await d.dm('nave>door');await d.dm('reliquary>fog');await d.dm('reliquary>fog');await settle();
+ await d.dmEv(`(()=>{const i=document.getElementById('torch');i.value=.55;i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+ await d.dm('grid');
+ await d.wheel(1100,420,-500);await d.rightDrag(900,600,-160,90);await d.sleep(700);
+ const saved=JSON.parse(await snap());
+ d.check('a lived-in shrine to save: doors, secret, fog, view, grid, light, log',saved.rooms.hall.door&&saved.rooms.nave.secret&&saved.rooms.nave.door&&saved.seen.chapel&&!saved.grid&&saved.torch===.55&&saved.view[0]>100&&saved.log.length>0,JSON.stringify(saved));
+ await d.shot('10-before-closing');
+ await d.restartBrowser();
+ const reopened=JSON.parse(await snap());
+ d.check('closed and reopened: a new browser process on the same profile, nothing pressed',(await d.ev('started&&!DM'))===true);
+ d.check('door states and the found and opened secret door come back',JSON.stringify(reopened.rooms)===JSON.stringify(saved.rooms));
+ d.check('fog of war comes back: the same rooms revealed',JSON.stringify(reopened.seen)===JSON.stringify(saved.seen)&&await vis(1620,170)&&await vis(1600,640)&&await vis(400,600));
+ d.check('light and sight still pass the open doors',await clear('1230,330','1230,200')&&await clear('930,600','700,630'));
+ d.check('current floor and room come back',reopened.floor===saved.floor&&reopened.room===saved.room,reopened.room+' / '+saved.room);
+ d.check('zoom and map position come back',JSON.stringify(reopened.view)===JSON.stringify(saved.view)&&(await d.ev(`$('stage').style.transform`)).includes('scale('),JSON.stringify([reopened.view,saved.view]));
+ d.check('grid visibility comes back',reopened.grid===false);
+ d.check('the DM\'s light level comes back',reopened.torch===.55&&JSON.stringify(reopened.light)===JSON.stringify(saved.light));
+ d.check('the DM log comes back',JSON.stringify(reopened.log)===JSON.stringify(saved.log));
+ await d.shot('11-after-reopening');
+ // another dungeon in the same browser keeps its own save
+ const cottage=build(fileURLToPath(new URL('../woodland-cottage/',import.meta.url))).out;   // built fresh with this engine
+ await d.open(cottage);
+ d.check('another dungeon opens with its own state, not the shrine\'s',(await d.ev(`CFG.id==='woodland-cottage'&&S.roof===true&&gridOn&&view.z===1&&!('hall' in ALL.rooms)`))===true);
+ await d.ev('S.roof=false;ALL.night=true;setGrid(false);save()');
+ await d.open();
+ d.check('…and changing it leaves the shrine\'s save alone',(await snap())===JSON.stringify(reopened)&&(await d.ev(`Object.keys(localStorage).filter(k=>k.startsWith('bdb:')).sort().join()`))==='bdb:hidden-shrine:v1,bdb:woodland-cottage:v1');
+ // Reset Dungeon, with confirmation; room resets stay
+ await d.openDM();
+ d.check('each room keeps its own Reset',(await d.dmEv(`['hall','reliquary','nave','chapel'].every(r=>document.querySelector('[data-c="'+r+'>reset"]'))`))===true);
+ await d.dm('resetall');
+ d.check('Reset Dungeon asks first',(await d.dmText()).includes('Reset the whole dungeon')&&(await snap())===JSON.stringify(reopened));
+ await d.dm('resetall:yes');await settle();
+ const fresh=JSON.parse(await snap());
+ d.check('Reset Dungeon restores the authored state: doors shut, secret unfound, only the hall revealed',JSON.stringify(fresh.rooms)===(await d.ev(`JSON.stringify(Object.fromEntries(CFG.rooms.map(r=>[r.id,r.state()])))`))&&JSON.stringify(fresh.seen)==='{"hall":true,"reliquary":false,"nave":false,"chapel":false}'&&await vis(400,600)&&!(await vis(1050,600)));
+ d.check('…and the view, grid, light level, log and room too',fresh.view.join()==='100,96000,54000'&&fresh.grid&&fresh.torch===1&&!fresh.log.length&&fresh.room==='hall',JSON.stringify(fresh));
+ await d.shot('12-reset-dungeon');
+ await d.restartBrowser();
+ d.check('the reset is what comes back after closing the browser',(await snap())===JSON.stringify(fresh));
+ await d.open(cottage);d.check('the other dungeon\'s save was not touched by the reset',(await d.ev('S.roof===false&&ALL.night===true&&gridOn===false'))===true);
+ await d.open();
 };

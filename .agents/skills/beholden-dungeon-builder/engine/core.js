@@ -20,9 +20,13 @@ function roll(a,n){let c=a,mod=0;if(typeof a==='string'){const m=a.replace(/\s/g
 const approach=(v,goal,speed,dt)=>v+(goal-v)*(1-Math.exp(-dt*speed));
 
 /* ---- saved state --------------------------------------------------------- */
+/* Everything the table would expect back after closing the browser is in ALL, saved under this dungeon's own key
+   on every change: rooms' state, current room and floor, fog, the log, day or night, light levels, grid, zoom and position. */
 const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
-function save(){try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}drawDM()}
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+const store=()=>{try{localStorage.setItem(KEY(),JSON.stringify(ALL))}catch{}};
+function save(){store();drawDM()}
+let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -70,7 +74,7 @@ function goTo(id){
  loadRoom(id);Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged()}
 function resetRoom(){quiet();ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
-function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];for(const r of scene.rooms)inRoom(r,()=>r.reset?.());setRoom(room);save();if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 let last=0;
@@ -96,7 +100,7 @@ function resize(force){
  view.cx=keep(view.cx,W,innerWidth);view.cy=keep(view.cy,H,innerHeight);
  $('stage').style.transform=`translate(${innerWidth/2-view.cx*scale}px,${innerHeight/2-view.cy*scale}px) scale(${scale})`;document.documentElement.style.setProperty('--fit',fit);
  const r=scale*devicePixelRatio,q=Math.max(1,Math.min(2,view.z===1?r:Math.ceil(r*4)/4)),w=Math.round(W*q),h=Math.round(H*q),n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q)}
-const viewChanged=()=>{resize();drawDM()};
+const viewChanged=()=>{resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM()};
 /* zoom by factor f around a point of the window (default: its centre) */
 function zoomAt(f,px=innerWidth/2,py=innerHeight/2){const x=view.cx+(px-innerWidth/2)/scale,y=view.cy+(py-innerHeight/2)/scale;view.z=clamp(view.z*f,1,4);const s=fit*view.z;view.cx=x-(px-innerWidth/2)/s;view.cy=y-(py-innerHeight/2)/s;viewChanged()}
 const pan=(dx,dy)=>{view.cx+=dx/scale;view.cy+=dy/scale;viewChanged()};          // in window pixels
@@ -108,7 +112,7 @@ function drawGrid(q){const c=$('grid').getContext('2d');c.setTransform(q,0,0,q,0
  if(!scene.solo){c.save();scene.cfg.labels?.(c);c.restore()}for(const r of scene.rooms)inRoom(r,()=>{c.save();r.labels?.(c);c.restore()})}
 /* engraved map lettering, for room.labels(c) */
 function mapLabel(c,s,x,y,o={}){c.font=`bold ${o.size||25}px "Palatino Linotype",Georgia,serif`;c.textAlign='center';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle='#09060cd9';c.fillStyle=o.color||'#d9bd88';c.letterSpacing=(o.spacing??7)+'px';c.strokeText(s,x,y);c.fillText(s,x,y)}
-function setGrid(v){gridOn=v;resize(true);drawDM()}
+function setGrid(v){ALL.grid=gridOn=v;resize(true);save()}
 const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 function begin(){if(started||!ready)return;started=true;$('title').classList.add('off');room.begin?.()}
 
@@ -139,7 +143,7 @@ addEventListener('resize',resize);
 /* ---- DM window --------------------------------------------------------------------
    room.dm() returns HTML. Buttons: btn('command:arg','Label',isOn) -> room.commands.command(arg) */
 let DM=null;
-let DMROOM=null;                                // set while a room on a floor of several writes its dm(), so its buttons reach it
+let DMROOM=null,CONFIRM=false;   // CONFIRM: Reset Dungeon waits for Yes                                // set while a room on a floor of several writes its dm(), so its buttons reach it
 const btn=(c,t,on=false,k='')=>`<button data-c="${DMROOM?DMROOM+'>'+c:c}" class="${on?'on':''} ${k}">${t}</button>`;
 function openDM(){
  if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
@@ -149,10 +153,10 @@ function openDM(){
  d.body.innerHTML='<div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
  d.getElementById('torch').value=torch;
  d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
- d.body.oninput=e=>{if(e.target.id==='torch')LIGHT[scene.id]=torch=+e.target.value};
+ d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon()}};
  drawDM();
 }
-const CORE={...CORE_SKY,fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall:resetAll,room:i=>goTo(CFG.rooms[i].id)};
+const CORE={...CORE_SKY,fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 function drawDM(){
  if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
@@ -163,10 +167,10 @@ function drawDM(){
   const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
   g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
  if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
- g('p').innerHTML=(anySky()?btn('daynight:day','Day',!ALL.night)+btn('daynight:night','Night',ALL.night)+' ':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(many?btn('resetall','Reset whole dungeon',false,'danger'):'');
+ g('p').innerHTML=(anySky()?btn('daynight:day','Day',!ALL.night)+btn('daynight:night','Night',ALL.night)+' ':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
  g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
 }
-addEventListener('pagehide',()=>{if(DM&&!DM.closed)DM.close()});
+addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
 /* ---- start -------------------------------------------------------------------------- */
 function Dungeon(c){
@@ -174,5 +178,5 @@ function Dungeon(c){
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
-  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();loadRoom(ALL.room);ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
+  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestAnimationFrame(frame)}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}},60);
 }

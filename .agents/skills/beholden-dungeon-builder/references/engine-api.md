@@ -54,6 +54,8 @@ All are optional except `state` and `paint`.
 
 ## State and time
 - `S` is this room's saved state; `save()` writes it and refreshes the DM window. `anim` holds transient values; `anim.flash` (0 to 1) also brightens the whole room.
+- Saving is automatic and survives closing the browser: every room's `S`, the current room and floor, fog, the DM log, day or night, light levels, grid, zoom and position, all under this dungeon's own key (`bdb:<id>:v<stateVersion>`), so dungeons never share a save. Keep everything that should come back in `S`; `anim` is rebuilt from it by `enter()`. Give every dungeon its own `id`.
+- The DM window has Reset for each room (or floor) and Reset Dungeon, which asks first and then restores everything as authored.
 - If the shape of `S` changes after release, raise `stateVersion` on the dungeon so old saves are ignored.
 - `later(ms,fn)` returns an id for `cancel(id)`. Reset and room change clear it.
 - `roll('3d8+2')` or `roll(3,8)` gives `{dice,total,text}`; `text` is ready for `dmLog`. `die(20)` is a single die.

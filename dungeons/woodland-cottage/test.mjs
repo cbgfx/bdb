@@ -54,7 +54,7 @@ export default async d=>{
  await d.ev('Object.assign(view,{z:2.2,cx:820,cy:520}),viewChanged()');await d.sleep(300);await d.shot('08-night-inside');await d.key('0');await d.shot('08b-night');
  await d.dm('roof');await d.sleep(2500);await d.shot('08c-night-roof-on');
  await d.reload();d.check('night survives a refresh',await d.ev('ALL.night&&SKY.d===0'));
- await d.openDM();await d.dm('resetall').catch(()=>{});await d.dm('reset');d.check('resetting the room leaves the time of day alone',await d.ev('ALL.night'));
+ await d.openDM();await d.dm('reset');d.check('resetting the room leaves the time of day alone',await d.ev('ALL.night'));
  await d.dm('daynight:day');await d.sleep(4500);await d.shot('09-day-again');d.check('and back to day',await d.ev('!ALL.night&&SKY.d>.98'));
  await d.dm('roof');
  d.check('DM window has no floor or room buttons',!(await d.dmEv(`!!document.querySelector('[data-c^="floor:"],[data-c^="room:"]')`)));

@@ -19,7 +19,7 @@ const hall={
  shape:[[180,420,420,420],[600,570,150,120]],
  grid:{area:()=>[box(180,420,420,420),box(600,570,180,120)]},
  state:()=>({door:false}),
- secrets:['opening the iron door reveals the Nave'],
+ secrets:['opening the iron door reveals the whole Nave'],
  paint(L){
   flagstones(L,box(180,420,420,420),{x:180,y:420,w:480,h:480,cracks:.4});cobbles(L,box(600,570,180,120),{x:600,y:570,w:180,h:120});
   spiralStair(L,300,540,80,16,[110,104,116]);

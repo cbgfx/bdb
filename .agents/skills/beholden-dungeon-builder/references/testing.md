@@ -24,6 +24,8 @@ export default async d=>{
 | `openDM()`, then `dm('command:args')` | clicks the real DM button |
 | `playerText()`, `dmText()` | visible text |
 | `reload()` | refreshes and re-enters; the DM window closes |
+| `restartBrowser()` | closes the whole browser as a person would, starts it again on the same profile and reopens the dungeon: proves the save survives |
+| `open(file)` | opens another built dungeon in the same browser (same storage); `open()` returns to this one |
 | `sleep(ms)` | waits |
 
 ## Always cover
