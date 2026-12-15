@@ -38,9 +38,8 @@ const hall={
  lights(t){torchLight(HALL_T,t);light(380,520,40,170,[1,.7,.4],.8*flick(t,9)*torch)},
  draw(){sideDoors(...WEST,anim.door,hoverId==='door')},
  fx(t,dt){HALL_T.forEach(([x,y],i)=>flame(x,y,i*7.3,t,dt));candleGlow(380,520,t)},
- dm:()=>`<div>Door to the Nave: <b>${S.door?'open':'closed'}</b></div>${btn('door',S.door?'Close the door':'Open the door',S.door)}
+ dm:()=>`<div>Door to the Nave: <b>${S.door?'open':'closed'}</b></div>
  <div>The players start here, by the stair. Opening the iron door reveals the whole Nave and lets its light into this hall.</div>`,
- commands:{door(){S.door=!S.door;save()}}
 };
 
 /* ---- the concealed reliquary and the secret passage that leads to it. Painted before the Nave, whose floor covers any spill */
@@ -95,20 +94,20 @@ const nave={
   slab:()=>spriteLayer(70,52,L=>{at(L,-30,21,()=>wallSlab(L,60,{tone:WALL}))},8)},
  enter(){Object.assign(anim,{door:S.door?1:0,secret:S.secret?1:0})},
  doors:()=>[{a:[1428,570],b:[1428,690],open:anim.door},{a:[1200,288],b:[1260,288],open:anim.secret}],
- hits:()=>[{id:'door',x:EAST[0],y:EAST[1],w:60,h:120,click:()=>{S.door=!S.door;save()}},...(S.found?[{id:'secret',x:SECRET[0],y:SECRET[1],w:72,h:56,click:toggleSecret}]:[])],
+ hits:()=>[{id:'chapelDoor',x:EAST[0],y:EAST[1],w:60,h:120,click:()=>{S.door=!S.door;save()}},...(S.found?[{id:'secret',x:SECRET[0],y:SECRET[1],w:72,h:56,click:toggleSecret}]:[])],
  update(t,dt){anim.door=approach(anim.door,S.door?1:0,3,dt);anim.secret=approach(anim.secret,S.secret?1:0,2,dt)},
  lights(t){torchLight(NAVE_T,t,3);BRAZ.forEach(([x,y],i)=>light(x,y,80,430,[1,.58,.26],1.9*flick(t,i*3+2)*torch));light(1050,600,40,220,[1,.72,.42],.9*flick(t,5)*torch)},
  draw(){
-  sideDoors(...EAST,anim.door,hoverId==='door');
+  sideDoors(...EAST,anim.door,hoverId==='chapelDoor');
   const g=hoverId==='secret'?1.3:0;
   if(anim.secret>.01){put('gap',...SECRET,{glow:0});if(anim.secret<.99)put('slab',SECRET[0]+60*anim.secret,SECRET[1],{glow:g,clip:[1200,250,1260,310]})}
   else if(S.found)put('seam',...SECRET,{glow:g});
  },
  fx(t,dt){NAVE_T.forEach(([x,y],i)=>flame(x,y,i*7.3+3,t,dt));BRAZ.forEach(([x,y],i)=>flame(x,y,i*2+1,t,dt,1.5));candleGlow(1002,582,t);candleGlow(1094,614,t)},
  dm:()=>`<div>Door to the Chapel: <b>${S.door?'open':'closed'}</b> &nbsp; Secret door: <b class="${S.found?'ok':'no'}">${S.found?'found':'not found'}</b>, <b>${S.secret?'open':'closed'}</b></div>
- ${btn('door',S.door?'Close the Chapel door':'Open the Chapel door',S.door)}${btn('found',S.found?'Hide the secret door again':'Secret door found',S.found)}${btn('secret',S.secret?'Close the secret door':'Open the secret door',S.secret)}
+ ${btn('found',S.found?'Hide the secret door again':'Secret door found',S.found)}
  <div>The secret door in the north wall, east of centre, looks exactly like the wall around it. When the players find it, press <i>Secret door found</i>: a faint seam appears and they can open it themselves. Opening it reveals the narrow passage behind it and the Hidden Reliquary.</div>`,
- commands:{door(){S.door=!S.door;save()},found(){S.found=!S.found;if(!S.found)S.secret=false;save()},secret(){S.found=true;toggleSecret()}}
+ commands:{found(){S.found=!S.found;if(!S.found)S.secret=false;save()}}   // doors are opened on the map
 };
 function toggleSecret(){S.secret=!S.secret;if(S.secret)dmLog('<b>Nave:</b> the secret door has been opened.');save()}
 

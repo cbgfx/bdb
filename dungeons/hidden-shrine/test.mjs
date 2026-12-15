@@ -21,6 +21,7 @@ export default async d=>{
  await d.shot('03-door-open');
  // the DM reveals the Nave
  d.check('DM window opens',await d.openDM());
+ d.check('no DM buttons for doors the players open on the map; Secret door found stays',!(await d.dmEv(`!!document.querySelector('[data-c$=">door"],[data-c$=">secret"],[data-c="door"]')`))&&!!(await d.dmEv(`document.querySelector('[data-c="nave>found"]')`)));
  d.check('underground: no day/night switch, the sky never reaches it',!(await d.dmText()).includes('Make it')&&!(await d.ev('skyOn()')));
  const t=await d.dmText();d.check('DM window: Reveal buttons for hidden chambers, Conceal for the hall',t.includes('Conceal')&&t.includes('Reveal'));
  await d.dm('nave>fog');await d.sleep(500);
@@ -49,8 +50,8 @@ export default async d=>{
  await d.dm('reliquary>fog');await d.sleep(300);d.check('DM reveals it again',await vis(1620,170));
  await d.shot('07-reliquary-revealed');
  await d.ev(`Object.assign(view,{z:2.2,cx:1400,cy:300}),viewChanged()`);await d.sleep(300);await d.shot('07b-reliquary-close');await d.key('0');
- d.check('the Chapel is hidden while its door is shut',!(await vis(1600,640)));await d.dm('nave>door');await settle();
- d.check('opening the Chapel door from the DM window reveals the Chapel',await vis(1600,640)&&await vis(1720,760));
+ d.check('the Chapel is hidden while its door is shut',!(await vis(1600,640)));await d.tap('chapelDoor');await settle();
+ d.check('players open the Chapel door, which reveals the Chapel',await vis(1600,640)&&await vis(1720,760));
  await d.shot('08-all-revealed');await d.dmShot('09-dm');
  // refresh keeps fog and doors
  await d.reload();d.check('fog, doors and the secret door survive a refresh',(await d.ev('ALL.seen.reliquary&&ALL.seen.chapel'))&&(await d.stateOf('nave')).secret&&(await d.stateOf('hall')).door);
@@ -60,7 +61,7 @@ export default async d=>{
  // ---- Phase 6: close the browser completely, open it again ----
  const snap=()=>d.ev(`JSON.stringify({rooms:ALL.rooms,seen:ALL.seen,log:ALL.log.map(l=>l.html),room:room.id,floor:scene.id,view:[view.z,view.cx,view.cy].map(v=>Math.round(v*100)),grid:gridOn,torch,light:LIGHT})`);
  await d.tap('door');await settle();await d.dm('nave>found');await d.tap('secret');await settle();
- await d.dm('chapel>fog');await d.dm('nave>door');await d.dm('reliquary>fog');await d.dm('reliquary>fog');await settle();
+ await d.dm('chapel>fog');await d.tap('chapelDoor');await d.dm('reliquary>fog');await d.dm('reliquary>fog');await settle();
  await d.dmEv(`(()=>{const i=document.getElementById('torch');i.value=.55;i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
  await d.dm('grid');
  await d.wheel(1100,420,-500);await d.rightDrag(900,600,-160,90);await d.sleep(700);
