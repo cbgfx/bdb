@@ -15,7 +15,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 - **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
 - **Fog of war and secrets:** when players should not see the whole map, turn on fog and occlusion for the floor: the DM reveals rooms, walls and closed doors stop light and sight, and secret doors look like wall until the DM marks them found. On floors of several rooms, the DM window's Entire Map shows the whole floor, fog lifted, and reveals or conceals a room on click. See Fog of war and occlusion in `references/engine-api.md`.
 - **Day and night:** places under the open sky get one DM switch between sunlight and moonlight; lamps out of doors light themselves at night; light reaches indoors through windows and open doors. See Day and night in `references/engine-api.md`.
-- **Weather:** the same places get one DM selector, Clear / Rain / Snow / Thunderstorm, falling only under open sky, wetting and snowing the ground, with lightning in storms. See Weather in `references/engine-api.md`.
+- **Weather:** the same places get one DM selector, Clear / Rain / Snow / Thunderstorm. Rain wets exposed surfaces, snow applies stationary cover, and storms add lightning. See Weather in `references/engine-api.md`.
 - **Damage, saves and DCs are for the DM only.** Use `dmLog()`. Players get the blast, the shake and the words, never numbers.
 - **The page opens straight onto the map.** The DM screen opens from the DM button at the bottom left, or Shift+D. The engine does this; keep it.
 - This is not an app, an editor, or part of the Beholden software. No servers, accounts, frameworks or packages.
@@ -47,6 +47,8 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 ## Things that go wrong
 - **Flat stickers.** An object painted without its material pass gets no relief from the lights. Use `stone`, `wood`, `cloth` or `metal`, or pass a `mat()` to `fill` and `ink`.
 - **Baked movers.** Anything that moves, glows on demand or disappears must be a sprite drawn in `draw()`, not painted into the map.
+- **Decorative flicker.** Author stationary torch and candle illumination at its base brightness in `environmentLights(t)`. Eligible floors bake the shared pulse and composite it independently of flame motion. Keep cue-driven or moving lights in `lights(t)` and moving flame or particle artwork in `fx(t,dt)`. Paint architecture and stationary furniture once into the floor's color and material textures. See Lights in `references/engine-api.md`.
+- **Static by default.** Paint walls, terrain, vegetation, furniture and their material relief into the reusable floor. Use the lower-cadence `atmosphere(t,dt)` hook for localized ambient flames when they add to the scene. Keep immediate mechanisms and encounter effects on the regular animation hooks, and use `animating()` for a mechanism that comes to rest. Author particles for a purpose and let them expire. Clear weather is still, snow is static outdoor cover, and rain and storms animate only where the sky reaches.
 - **Stale timers.** Use `later()`, never `setTimeout`: reset and room changes cancel it.
 - **Lost state.** Facts go in `S`, followed by `save()`. Animation values go in `anim`.
 - **Too dark to play.** Moody is good, but players must read every square. Check the centre of the room.

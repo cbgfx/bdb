@@ -4,8 +4,8 @@
 import{fileURLToPath}from'node:url';import{build}from'../../.agents/skills/beholden-dungeon-builder/scripts/build.mjs';
 export default async d=>{
  const vis=(x,y)=>d.ev(`visibleAt(${x},${y})`),clear=(a,b)=>d.ev(`(sightFrame(),clearLine(${a},${b}))`);
- // light in a 9x9 patch of the lit frame, at a fixed time so flicker is the same each time
- const lum=(x,y)=>d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,b=new Uint8Array(9*9*4);gl.readPixels(Math.round(${x}*k)-4,gl.canvas.height-Math.round(${y}*k)-4,9,9,gl.RGBA,gl.UNSIGNED_BYTE,b);let s=0;for(let i=0;i<b.length;i+=4)s+=b[i]+b[i+1]+b[i+2];return s/81})()`);
+ // Sample a fixed world-space patch at a fixed time, independent of zoom and flicker.
+ const lum=(x,y,width=9)=>d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,n=Math.max(1,Math.round(${width}*k)),b=new Uint8Array(n*n*4),r=Math.floor(n/2);gl.readPixels(Math.round(${x}*k)-r,gl.canvas.height-Math.round(${y}*k)-r,n,n,gl.RGBA,gl.UNSIGNED_BYTE,b);let s=0;for(let i=0;i<b.length;i+=4)s+=b[i]+b[i+1]+b[i+2];return s/(n*n)})()`);
  const settle=()=>d.sleep(1800);
  d.check('one underground floor with fog and occlusion',await d.ev(`SCENES.length===1&&scene.cfg.level<0&&fogOn()&&occOn()`));
  d.check('fog: only the Entrance Hall is revealed at the start',await vis(400,600)&&!(await vis(1050,600))&&!(await vis(1600,640))&&!(await vis(1620,170)));
@@ -73,10 +73,10 @@ export default async d=>{
  await d.dm('nave>found');
  d.check('found: players can click the secret door',await d.ev(`allHits().some(o=>o.id==='secret')`));
  await d.ev(`Object.assign(view,{z:3,cx:1230,cy:300}),viewChanged()`);await d.sleep(300);await d.shot('05-secret-found');
- const passage=await lum(1215,225);
+ const passage=await lum(1215,225,4.5);
  await d.tap('secret');await settle();
  d.check('players open the secret door',(await d.stateOf('nave')).secret===true);
- const pl=await lum(1215,225);d.check('open secret door: sight line clear',await clear('1230,330','1230,200'));d.check('open secret door: players see into the passage',await vis(1230,200));d.check('open secret door: light passes',pl>passage*1.15,`${passage.toFixed(1)} -> ${pl.toFixed(1)}`);
+ const pl=await lum(1215,225,4.5);d.check('open secret door: sight line clear',await clear('1230,330','1230,200'));d.check('open secret door: players see into the passage',await vis(1230,200));d.check('open secret door: light passes',pl>passage*1.15,`${passage.toFixed(1)} -> ${pl.toFixed(1)}`);
  d.check('no light or sight leaks where the passage meets the Nave wall',!(await clear('1230,250','1330,250'))&&!(await clear('1230,250','1130,250'))&&!(await vis(1300,260))&&!(await vis(1700,380)));
  d.check('opening the secret door reveals the passage and the reliquary',await vis(1620,170)&&await vis(1690,260)&&await vis(1380,150));
  await d.shot('06-secret-open');await d.key('0');

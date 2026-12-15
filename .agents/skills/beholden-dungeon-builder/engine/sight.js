@@ -9,7 +9,7 @@
      Fog: each room starts hidden unless revealed:true; the DM reveals or conceals it.
        room.shape = [[x,y,w,h],...] is what Reveal uncovers (default [area]).
    ========================================================================== */
-const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,smoke:null,drawn:false};
+const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',fogVersion:0,mask:null,drawn:null};
 /* walls() and friends call this while a map is painted. The blocking line runs 12 units inside the wall */
 function occludeRun(pts,closed){
  if(!SIGHT.rec)return;const n=pts.length,m=closed?n:n-1;
@@ -46,6 +46,7 @@ function sightFrame(){
 const revealed=r=>!!ALL.seen?.[r.id];
 function fogMask(){
  const seen=scene.rooms.filter(revealed),key=seen.map(r=>r.id).join();if(key===SIGHT.fogKey&&SIGHT.mask)return;SIGHT.fogKey=key;
+ SIGHT.fogVersion++;
  const c=SIGHT.mask||(SIGHT.mask=Object.assign(document.createElement('canvas'),{width:W/2,height:H/2})),x=c.getContext('2d',{willReadFrequently:true});
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(.5,0,0,.5,0,0);x.filter='blur(7px)';x.fillStyle='#fff';
  const rects=seen.flatMap(shapeOf),bounds=[W,H,0,0];
@@ -68,18 +69,11 @@ const visibleAt=(x,y,owner)=>!fogOn()||(
   scene.rooms.some(r=>revealed(r)&&inRects(shapeOf(r),x,y)))&&
  !scene.rooms.some(r=>!revealed(r)&&inRects(shapeOf(r),x,y))
 );
-/* soft, slowly drifting smoke for the veil (tileable value noise) */
-function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),img=x.createImageData(n,n);
- const oct=[[6,.5],[12,.28],[24,.14],[48,.08]].map(([g,a])=>{const v=Array.from({length:g*g},Math.random);return{g,a,v}});
- const at=(o,u,w)=>{const s=u*o.g/n,t=w*o.g/n,i=Math.floor(s),j=Math.floor(t),f=s-i,h=t-j,F=f*f*(3-2*f),G=h*h*(3-2*h),q=(a,b)=>o.v[(b%o.g)*o.g+a%o.g];return lerp(lerp(q(i,j),q(i+1,j),F),lerp(q(i,j+1),q(i+1,j+1),F),G)};
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=oct.reduce((s,o)=>s+at(o,i,j)*o.a,0),k=(j*n+i)*4,e=clamp((v-.42)*2.6);img.data[k]=img.data[k+1]=138+e*30;img.data[k+2]=158+e*30;img.data[k+3]=e*255}
- x.putImageData(img,0,0);return c}
-function drawFog(t){
+function drawFog(){
+ if(!fogOn()){if(SIGHT.drawn!==null){const c=$('fog').getContext('2d');c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=null}return}
+ if(SIGHT.drawn===SIGHT.fogVersion)return;SIGHT.drawn=SIGHT.fogVersion;
  const c=$('fog').getContext('2d');
- if(!fogOn()){if(SIGHT.drawn){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=false}return}
- fogMask();SIGHT.drawn=true;const p=SIGHT.smoke||(SIGHT.smoke=c.createPattern(smokeTile(),'repeat'));
  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#060509';c.fillRect(0,0,W/2,H/2);
- for(const[k,vx,vy,al]of[[2.2,7,2,.16],[3.6,-4,3,.12]]){c.save();c.globalAlpha=al;c.translate((t*vx)%(192*k),(t*vy)%(192*k));c.scale(k,k);c.fillStyle=p;c.fillRect(-192,-192,W/2/k+384,H/2/k+384);c.restore()}
  c.globalCompositeOperation='destination-out';c.drawImage(SIGHT.mask,0,0);c.globalCompositeOperation='source-over';
 }
 /* ---- light masks: one channel of a 4 x 2 atlas per light slot, redrawn only when a light moves or a door changes */

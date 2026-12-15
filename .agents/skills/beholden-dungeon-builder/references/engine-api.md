@@ -46,6 +46,9 @@ All are optional except `state` and `paint`.
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
 | `update(t,dt)` | every frame | Ease `anim`. Do not change `S` here: frames stop in hidden tabs, so rules must not depend on them |
 | `lights(t)`, `draw(t,dt)`, `fx(t,dt)` | every frame | See below |
+| `atmosphere(t,dt)` | about 30 Hz while visible and idle | Local decorative flames or ambient effects |
+| `animating()` | before a scheduled frame | Optional predicate for authored mechanisms that settle. Return true while full-rate animation is needed |
+| `environmentLights(t)` | when stationary light inputs change on eligible floors | Decorative illumination with a shared pulse |
 | `hits()` | pointer events | Interactive areas |
 | `labels(c)` | resize, grid toggle | Static lettering on a 2D canvas |
 | `grid` | | `{area:()=>path or [paths], size:60, x, y, color}` |
@@ -108,6 +111,18 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 To define more, see the notes above `EFFECTS` in `engine/light.js`.
 
 ## Lights (in `lights(t)`)
+
+The engine can reuse the illuminated floor in GPU memory while its lighting inputs stay the same. Fog, particles, moving sprites and authored light animations keep their normal cadence. Floor changes and changes to the framebuffer size replace the cached result.
+
+Use `environmentLights(t)` for stationary decorative sources. Supply their authored base brightness and call `save()` when a source is switched or changes color. A floor without sky, animated ambient light or a regular `lights(t)` hook bakes dim and bright material renders and blends between them with a shared pulse. A decorative source can contribute steady light by passing `true` after the intensity argument to `light()`. Door geometry and other changes to the lighting inputs invalidate the bake. During a change the engine draws the current lighting immediately and bakes again once the inputs settle. Keep puzzle lights, moving lights and effects synchronized to action cues in `lights(t)`. Floors that use it evaluate both hooks on normal render frames.
+
+The player backing canvas is 1920×1080, with no depth buffer or multisample resolve. The camera keeps the map's aspect ratio and zooms through the same backing surface. Procedural color and material textures still paint at two pixels per world unit.
+
+Flames and particles accumulate additively within their effects canvas. The browser composites that canvas over the map with ordinary transparency, so author colors and opacity for that result. Entire Map uses the same compositing when it captures the floor.
+
+Floor artwork is painted and uploaded once per floor load. Shadow masks update on relevant geometry or light-position changes, and stationary fog redraws when reveal state changes. The player pass clips shading to the viewport and the fog bounds. Static scenes render on demand, inactive floors release their artwork textures, and hidden player pages suspend continuous drawing. Each active floor already shares a single baked color texture and material texture across its rooms. Additional per-light textures, sprite atlases or chunk grids should earn their cost on a measured workload.
+
+The shadow atlas stores visibility, so changing torch intensity reuses it. The material shader skips lights outside their radius and stops evaluating lights that contribute nothing in shadow. Weather and cue-driven material lighting still update on render frames. Rendering weather, lighting or FX at a separate lower resolution adds scaling and compositing work, so measure the complete browser frame before selecting a smaller buffer.
 `light(x,y,height,radius,[r,g,b],strength)`. At most 32 per frame; extras are dropped with a warning, which fails the tests. A good torch: height 74, radius 400 to 470, `[1,.6,.28]`, strength `1.6*flick(t,phase)*torch`. Multiply ordinary flames by `torch` so the DM's light slider works. Low lights rake across the stone and bring out relief.
 
 ## Overlay effects (in `fx(t,dt)`)
@@ -149,7 +164,7 @@ Dungeon({id:'shrine',title:'...',
 - DM window: floor buttons with more than one floor, then every room of the floor shown, each with its own controls and Reset. "Reset this floor" and "Reset whole dungeon" below. The light slider belongs to the floor shown. A single room shows none of these.
 
 ## Fog of war and occlusion
-Opt in per floor: `fog:true` covers every unrevealed room with a dark, drifting veil; `occlusion:true` stops light at walls and closed doors. Floors without them, and single rooms, are unchanged.
+Opt in per floor: `fog:true` covers every unrevealed room with a stationary dark veil and feathered reveal edges; `occlusion:true` stops light at walls and closed doors. Floors without them, and single rooms, are unchanged.
 - Walls painted with `walls`, `wallPath` or `cottageWalls` block light and sight automatically. Pass `occlude:false` to paint without blocking, then record the blocking line yourself with `occludeRun(points,closed)`, leaving the gap for a secret door, so the map shows one unbroken wall.
 - Where one room's walls meet another's, run them on to the other wall's line (it paints over the ends), otherwise light leaks through the corner.
 - Room keys: `revealed:true` for rooms seen from the start; `shape:[[x,y,w,h],...]` what Reveal uncovers (default `[area]`), corridors included, ending just short of a door; `doors:()=>[{a:[x,y],b:[x,y],open:0..1}]` door lines, 12 units outside the wall line like `occludeRun`. The closed part blocks; a door more than about a third open lets light through. The moment a door opens, the room on its far side is revealed whole, if the near side is revealed (each side is found 34 units from the door's middle, inside a room's `shape`). Doors already open when the map loads reveal nothing, so a room the DM concealed stays concealed.
@@ -176,13 +191,14 @@ sky:{indoors:[[520,300,600,420]],                     // roofed rooms, as rects;
 Every place with `sky` also has weather: Clear, Rain, Snow or Thunderstorm. Nothing to add for it to work; two optional keys:
 ```js
 sky:{indoors:[...], windows:[...],
-     cover:()=>anim.roof,        // 0..1: how much of the indoors a roof hides now; rain and snow land on it
+     cover:()=>anim.roof,        // 0..1: how much of the indoors a roof hides now; rain lands on it
      weather:'snow'}             // optional starting weather; default clear
 ```
 - The DM window gains one row of buttons on the line below Day / Night. A change shows at once, is saved with the dungeon, and Reset Dungeon returns to the starting weather. Places without `sky` get no selector.
-- Rain and snow fall only where the sky is open (and on the roof while `cover` is up), never indoors. They are drawn in world space, lit by the same sun, moon and sky.
-- Rain: cloud dims the sun and moon; outdoor surfaces darken and shine as they get wet, and dry slowly after. Snow: settles in drifts on open ground and upward faces, then melts after. Thunderstorm: heavy rain driven by wind, with lightning flashes every few seconds that light the land and, through windows and open doors, the room inside. Indoor lighting is unchanged.
+- Clear has no weather animation. Rain falls only where the sky is open or a roof is present. Clouds dim outdoor light and rain gives exposed material a wet finish.
+- Snow immediately covers exposed terrain, vegetation and roofs. It never falls as particles or accumulates over time. Selecting another weather state removes the cover.
+- Thunderstorm adds wind-driven rain and occasional real lightning that reaches rooms through their openings.
 - `ALL.weather` is `'clear'`, `'rain'`, `'snow'` or `'storm'`, for anything else that should follow it (the cottage keeps its fireflies to clear nights). `SKY.wet`, `SKY.cover` (snow), `SKY.flash` are eased 0..1.
 
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog smokeTile setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE FLOOR_CACHE FLOOR_COPY drawFloor floorLightKey anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog setupOcc occUpdate fogOn occOn shapeOf inRects revealed`. A clash stops the page with a clear console error, which the tests catch.

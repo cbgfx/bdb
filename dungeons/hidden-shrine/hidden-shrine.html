@@ -711,6 +711,45 @@ function draw(s,x,y,w,h,o={}){
  if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
  gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
+/* Cache the lit floor only when consecutive frames have identical illumination.
+   The animated path keeps drawing straight to the display. */
+const FLOOR_CACHE={map:null,w:0,h:0,fb:null,tex:null,previous:null,key:null,program:null};
+const FLOOR_COPY=`precision highp float;varying vec2 uv;uniform sampler2D A;
+void main(){gl_FragColor=texture2D(A,vec2(uv.x,1.-uv.y));}`;
+function drawFloor(map,glow,key,scissored){
+ const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
+ if(c.map!==map||c.w!==w||c.h!==h){
+  if(c.fb)gl.deleteFramebuffer(c.fb);
+  if(c.tex)gl.deleteTexture(c.tex);
+  Object.assign(c,{map,w,h,fb:null,tex:null,previous:null,key:null});
+ }
+ const stable=c.previous===key;c.previous=key;
+ if(c.tex===false||(!stable&&c.key!==key)){
+  draw(map,0,0,W,H,{glow});return;
+ }
+ if(c.key!==key){
+  if(!c.tex){
+   c.tex=gl.createTexture();bind(0,c.tex);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,c.fb||(c.fb=gl.createFramebuffer()));
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.tex,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(c.fb);gl.deleteTexture(c.tex);c.fb=null;c.tex=false;
+   draw(map,0,0,W,H,{glow});return;
+  }
+  // Populate the whole floor so pan and overview can reuse pixels outside the player crop.
+  if(scissored)gl.disable(gl.SCISSOR_TEST);
+  gl.clear(gl.COLOR_BUFFER_BIT);draw(map,0,0,W,H,{glow});
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(scissored)gl.enable(gl.SCISSOR_TEST);
+  c.key=key;
+ }
+ const p=c.program||(c.program=prog(FLOOR_COPY));
+ gl.useProgram(p.p);bind(0,c.tex);gl.uniform1i(p.u.A,0);
+ gl.uniform4f(p.u.r,0,0,W,H);gl.uniform2f(p.u.rot,1,0);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
 /* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
 function put(s,x,y,o={}){
  if(typeof s==='string')s=IMG[s];const k=(o.scale??1)/Q,w=s.w*k,h=s.h*k;
@@ -726,6 +765,10 @@ function effect(name,x,y,w,h,o={}){
 /* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
 let LPa=[],LCa=[],LRa=[],overBudget=false;
 function light(x,y,z,r,c,k=1){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r)}
+function floorLightKey(ambient,colour,glow){
+ return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,occOn()?SIGHT.ver:null,
+  skyOn()?[SKY.key,SKY.wet,SKY.cover,...skyLight()]:null]);
+}
 function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[]}
 
 /* ============================================================================
@@ -765,7 +808,7 @@ function drawParts(dt){
      Fog: each room starts hidden unless revealed:true; the DM reveals or conceals it.
        room.shape = [[x,y,w,h],...] is what Reveal uncovers (default [area]).
    ========================================================================== */
-const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',mask:null,smoke:null,drawn:false};
+const SIGHT={rec:false,walls:[],segs:[],ports:[],key:'',ver:0,open:null,doors:[],fogKey:'',fogVersion:0,mask:null,drawn:null};
 /* walls() and friends call this while a map is painted. The blocking line runs 12 units inside the wall */
 function occludeRun(pts,closed){
  if(!SIGHT.rec)return;const n=pts.length,m=closed?n:n-1;
@@ -802,6 +845,7 @@ function sightFrame(){
 const revealed=r=>!!ALL.seen?.[r.id];
 function fogMask(){
  const seen=scene.rooms.filter(revealed),key=seen.map(r=>r.id).join();if(key===SIGHT.fogKey&&SIGHT.mask)return;SIGHT.fogKey=key;
+ SIGHT.fogVersion++;
  const c=SIGHT.mask||(SIGHT.mask=Object.assign(document.createElement('canvas'),{width:W/2,height:H/2})),x=c.getContext('2d',{willReadFrequently:true});
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(.5,0,0,.5,0,0);x.filter='blur(7px)';x.fillStyle='#fff';
  const rects=seen.flatMap(shapeOf),bounds=[W,H,0,0];
@@ -824,18 +868,11 @@ const visibleAt=(x,y,owner)=>!fogOn()||(
   scene.rooms.some(r=>revealed(r)&&inRects(shapeOf(r),x,y)))&&
  !scene.rooms.some(r=>!revealed(r)&&inRects(shapeOf(r),x,y))
 );
-/* soft, slowly drifting smoke for the veil (tileable value noise) */
-function smokeTile(){const n=192,c=Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d'),img=x.createImageData(n,n);
- const oct=[[6,.5],[12,.28],[24,.14],[48,.08]].map(([g,a])=>{const v=Array.from({length:g*g},Math.random);return{g,a,v}});
- const at=(o,u,w)=>{const s=u*o.g/n,t=w*o.g/n,i=Math.floor(s),j=Math.floor(t),f=s-i,h=t-j,F=f*f*(3-2*f),G=h*h*(3-2*h),q=(a,b)=>o.v[(b%o.g)*o.g+a%o.g];return lerp(lerp(q(i,j),q(i+1,j),F),lerp(q(i,j+1),q(i+1,j+1),F),G)};
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=oct.reduce((s,o)=>s+at(o,i,j)*o.a,0),k=(j*n+i)*4,e=clamp((v-.42)*2.6);img.data[k]=img.data[k+1]=138+e*30;img.data[k+2]=158+e*30;img.data[k+3]=e*255}
- x.putImageData(img,0,0);return c}
-function drawFog(t){
+function drawFog(){
+ if(!fogOn()){if(SIGHT.drawn!==null){const c=$('fog').getContext('2d');c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=null}return}
+ if(SIGHT.drawn===SIGHT.fogVersion)return;SIGHT.drawn=SIGHT.fogVersion;
  const c=$('fog').getContext('2d');
- if(!fogOn()){if(SIGHT.drawn){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);SIGHT.drawn=false}return}
- fogMask();SIGHT.drawn=true;const p=SIGHT.smoke||(SIGHT.smoke=c.createPattern(smokeTile(),'repeat'));
  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#060509';c.fillRect(0,0,W/2,H/2);
- for(const[k,vx,vy,al]of[[2.2,7,2,.16],[3.6,-4,3,.12]]){c.save();c.globalAlpha=al;c.translate((t*vx)%(192*k),(t*vy)%(192*k));c.scale(k,k);c.fillStyle=p;c.fillRect(-192,-192,W/2/k+384,H/2/k+384);c.restore()}
  c.globalCompositeOperation='destination-out';c.drawImage(SIGHT.mask,0,0);c.globalCompositeOperation='source-over';
 }
 /* ---- light masks: one channel of a 4 x 2 atlas per light slot, redrawn only when a light moves or a door changes */
@@ -1031,7 +1068,7 @@ function loadRoom(id){
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
- animated=fogOn()||skyOn()||typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>r.update||r.lights||r.draw||r.fx||r.doors);
+ animated=skyOn()||typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>r.update||r.lights||r.draw||r.fx||r.doors);
  resize(true);save();
 }
 /* the room the DM window and the tests treat as current */
@@ -1065,22 +1102,24 @@ document.addEventListener('visibilitychange',renderingVisibilityChanged);
 function frame(ms,clipToPlayer=false){
  const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
  each(r=>{r.update?.(t,dt);r.lights?.(t)});sightFrame();skyFrame(dt);
+ if(fogOn())fogMask();
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
- beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52],occOn());
+ const ambient=.78+.22*torch+flash*1.2,colour=typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52];
+ const glow=(c.mapGlow??1.1)*Math.max(.25,torch),key=floorLightKey(ambient,colour,glow);
+ beginLit(ambient,colour,occOn());
  const clipped=clipToPlayer&&!overviewNeedsFrame(t)&&clipPlayerPass();
- draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
+ drawFloor(IMG._map,glow,key,clipped);
  each(r=>r.draw?.(t,dt));drawWeather(t);
  if(clipped)gl.disable(gl.SCISSOR_TEST);
  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
- each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);drawOverview(t);
+ each(r=>r.fx?.(t,dt));drawParts(dt);drawFog();drawOverview(t);
 }
 
 function clipPlayerPass(){
  const dx=innerWidth/2/scale,dy=innerHeight/2/scale;
  let left=view.cx-dx,top=view.cy-dy,right=view.cx+dx,bottom=view.cy+dy;
  if(fogOn()){
-  fogMask();
   const [x0,y0,x1,y1]=SIGHT.fogBounds;
   left=Math.max(left,x0);top=Math.max(top,y0);right=Math.min(right,x1);bottom=Math.min(bottom,y1);
  }

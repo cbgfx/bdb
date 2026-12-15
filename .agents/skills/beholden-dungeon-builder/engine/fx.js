@@ -1,11 +1,12 @@
 /* ============================================================================
    FX  (engine/fx.js): additive overlay. Flames, embers, sparks, beams, glows.
-   Call these from room.fx(t,dt). Colours here are '#rrggbb' strings.
+   Call these from room.fx(t,dt) for encounter effects or room.atmosphere(t,dt)
+   for slower decorative effects. Colours here are '#rrggbb' strings.
    ========================================================================== */
 const fx=$('fx').getContext('2d');let parts=[];
 const flick=(t,p)=>.86+.08*Math.sin(t*9+p)+.06*Math.sin(t*23+p*2.1)+.05*Math.sin(t*4.1+p*3);
 const soft={};function blob(x,y,r,c,al=1){if(r<=0)return;let s=soft[c];if(!s){s=soft[c]=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,c);q.addColorStop(.35,c+'77');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(0,0,64,64)}fx.globalAlpha=Math.max(0,Math.min(1,al));fx.drawImage(s,x-r,y-r,r*2,r*2)}
-const spark=p=>{if(!parts.length)requestFrame();if(parts.length<1400)parts.push({vx:0,vy:0,l:1,d:1,r:2,...p})};
+const spark=p=>{if(!ambientFx&&!parts.length)requestFrame();if(parts.length<1400)parts.push({vx:0,vy:0,l:1,d:1,r:2,ambient:ambientFx,...p})};
 /* ring of sparks; a big n reads as an explosion */
 function burst(x,y,c,n=14,o={}){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=40+Math.random()*(o.speed||(n>30?330:120)),q=o.from??30;spark({x:x+Math.cos(a)*q,y:y+Math.sin(a)*q,vx:Math.cos(a)*v,vy:Math.sin(a)*v,d:.7+Math.random()*.9,r:2+Math.random()*4,c})}}
 /* crackling energy between two points */

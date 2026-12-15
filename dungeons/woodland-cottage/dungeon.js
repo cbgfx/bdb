@@ -74,25 +74,26 @@ Dungeon({
  doors:()=>[{a:[810,732],b:[870,732],open:anim.door}],
  enter(){Object.assign(anim,{roof:S.roof?1:0,door:S.door?1:0,fire:S.fire?1:.12})},
  hits:()=>[{id:'door',x:DOOR[0],y:DOOR[1],w:72,h:60,click:toggleDoor},...(S.roof?[]:[{id:'hearth',x:HEARTH[0]+10,y:HEARTH[1],r:58,click:toggleFire}])],
+ animating(){return Math.abs(anim.roof-Number(S.roof))>.003||Math.abs(anim.door-Number(S.door))>.003||Math.abs(anim.fire-(S.fire?1:.12))>.003},
  update(t,dt){anim.roof=approach(anim.roof,S.roof?1:0,2.2,dt);anim.door=approach(anim.door,S.door?1:0,5,dt);anim.fire=approach(anim.fire,S.fire?1:.12,1.2,dt)},
- lights(t){
-  const f=anim.fire*flick(t,1)*torch,inside=1-.85*anim.roof;
+ lights(){
+  const f=anim.fire*.86*torch,inside=1-.85*anim.roof;
   light(HEARTH[0]+40,HEARTH[1],50,540,FIRE,2*f*inside);
-  light(...CANDLE,40,190,WARM,.9*flick(t,4)*torch*inside);
+  light(...CANDLE,40,190,WARM,.9*.86*torch*inside);
   WINDOWS.forEach((w,i)=>light(...out(w,100),30,190,WARM,.9*f));
   light(DOOR[0],DOOR[1]+70,34,330,WARM,1.5*f*anim.door);
-  light(...LANTERN,70,330,[1,.68,.38],1.3*flick(t,7)*torch*lampLit(...LANTERN));   // out by day
+  light(...LANTERN,70,330,[1,.68,.38],1.3*.86*torch*lampLit(...LANTERN));   // out by day
  },
- draw(t){
-  put('coals',...HEARTH,{rot:-TAU/4,glow:.15+1.4*anim.fire*flick(t,1),alpha:.3+.7*anim.fire});
+ draw(){
+  put('coals',...HEARTH,{rot:-TAU/4,glow:.15+1.4*anim.fire*.86,alpha:.3+.7*anim.fire});
   const dim=.3+.7*(1-SKY.d);   // firelight in the glass is lost in daylight
-  WINDOWS.forEach(w=>put('glass',...out(w,21),{rot:w[2],glow:.05+1.2*anim.fire*flick(t,2)*dim,alpha:.15+.85*anim.fire*dim}));
+  WINDOWS.forEach(w=>put('glass',...out(w,21),{rot:w[2],glow:.05+1.2*anim.fire*.86*dim,alpha:.15+.85*anim.fire*dim}));
   const a=-anim.door*TAU*.24;put('door',HINGE[0]+Math.cos(a)*29,HINGE[1]+Math.sin(a)*29,{rot:a,glow:hoverId==='door'?1.5:.35});
   if(anim.roof>.01)draw('roof',ROOF[0]-PAD,ROOF[1]-PAD,ROOF[2]+PAD*2,ROOF[3]+PAD*2,{alpha:anim.roof,glow:0,sky:1});
   put('chimney',...CHIMNEY,{glow:.2,sky:1});
   const[sa,sl,sw]=SMOKE,cx=CHIMNEY[0]+Math.cos(sa)*sl/2,cy=CHIMNEY[1]+Math.sin(sa)*sl/2;effect('smoke',cx-sl/2,cy-sw/2,sl,sw,{rot:sa,amt:1,k:smoke(),c1:[.62,.58,.62]});
  },
- fx(t,dt){
+ atmosphere(t,dt){
   const show=1-anim.roof;
   if(show>.05&&anim.fire>.15)flame(HEARTH[0]+6,HEARTH[1],1,t,dt,1.25*anim.fire*show);
   if(show>.05)candleGlow(...CANDLE,t);
@@ -101,8 +102,6 @@ Dungeon({
   if(anim.door>.05)blob(DOOR[0],DOOR[1]+40,90,'#ffb060',.3*anim.door*anim.fire*torch);
   if(lampLit(...LANTERN)>.05)flame(...LANTERN,7,t,dt,.42*lampLit(...LANTERN));
   if(anim.fire>.5&&Math.random()<dt*1.2)spark({x:CHIMNEY[0]+Math.random()*10-5,y:CHIMNEY[1],vx:30+Math.random()*30,vy:-8+Math.random()*16,d:1.6,r:1.4,c:'#ffb347'});
-  const night=1-SKY.d;   // fireflies after dark, in fair weather
-  if(night>.3&&ALL.weather==='clear'){motes(1240,700,520,380,dt,{rate:1.6*night,c:'#d8ff86',r:1.3,life:3,spread:12});motes(380,700,500,360,dt,{rate:night,c:'#d8ff86',r:1.2,life:3,spread:12})}
  },
  dm:()=>`<div>Roof: <b class="${S.roof?'no':'ok'}">${S.roof?'ON':'LIFTED'}</b> &nbsp; Door: <b>${S.door?'open':'closed'}</b> &nbsp; Hearth: <b>${S.fire?'lit':'banked'}</b></div>
  <h2>Controls</h2>${btn('roof',S.roof?'Lift the roof':'Put the roof back',!S.roof)}

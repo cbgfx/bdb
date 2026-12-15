@@ -29,6 +29,7 @@ function store(){
  catch{warning.textContent='Could not save progress.'}
 }
 function save(){
+ environmentalSample=null;
  store();drawDM();
  if(OV&&DM&&!DM.closed&&overviewState()!==OVState)OVT=-1;
  requestFrame();
@@ -72,7 +73,9 @@ function loadRoom(id){
  for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
- animated=fogOn()||skyOn()||typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>r.update||r.lights||r.draw||r.fx||r.doors);
+ environmentalSample=null;
+ sampledFloor=!skyOn()&&typeof sc.cfg.ambient!=='function'&&sc.rooms.some(r=>r.environmentLights)&&!sc.rooms.some(r=>r.lights);
+ animated=typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>!r.animating&&(r.update||r.lights||r.draw||r.fx||r.doors));
  resize(true);save();
 }
 /* the room the DM window and the tests treat as current */
@@ -87,15 +90,27 @@ const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
 function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:W/2,cy:H/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
-let last=0,frameId=0,frameWindow=null,animated=false;
-function requestFrame(){
+let last=0,frameId=0,frameWindow=null,animated=false,sampledFloor=false,environmentalSample=null;
+let dirtyFrame=false,lastPaint=-Infinity,ambientFx=false,fxPainted=false;
+function playerRoomInView(r,margin){
+ if(fogOn()&&!revealed(r))return false;
+ const dx=innerWidth/2/scale+margin,dy=innerHeight/2/scale+margin;
+ return shapeOf(r).some(([x,y,w,h])=>x<=view.cx+dx&&x+w>=view.cx-dx&&y<=view.cy+dy&&y+h>=view.cy-dy);
+}
+const atmospheric=r=>!!r.atmosphere&&playerRoomInView(r,160);
+function requestFrame(dirty=true){
+ dirtyFrame||=dirty;
  if(!ready||frameId)return;
  const target=!document.hidden?window:OV&&ovOn()&&OVT<0&&DM&&!DM.closed&&!DM.document.hidden?DM:null;
  if(!target)return;
  frameWindow=target;frameId=target.requestAnimationFrame(()=>{
   frameId=0;frameWindow=null;
-  frame(performance.now(),true);
-  if((animated||parts.length||rings.length)&&!document.hidden)requestFrame();
+  const ms=performance.now(),full=animated||skyTransitioning()||rings.length||parts.some(p=>!p.ambient)||
+   scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()));
+  if(dirtyFrame||full||ms-lastPaint>=1000/30-1){dirtyFrame=false;lastPaint=ms;frame(ms,true)}
+  const ambient=weatherMoving()||parts.length||scene.rooms.some(atmospheric)||
+   (environmentalSample?.steady.some(steady=>!steady)&&(!fogOn()||scene.rooms.some(r=>playerRoomInView(r,80))));
+  if((full||ambient||dirtyFrame)&&!document.hidden)requestFrame(false);
  });
 }
 function renderingVisibilityChanged(){
@@ -105,23 +120,47 @@ function renderingVisibilityChanged(){
 document.addEventListener('visibilitychange',renderingVisibilityChanged);
 function frame(ms,clipToPlayer=false){
  const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
- each(r=>{r.update?.(t,dt);r.lights?.(t)});sightFrame();skyFrame(dt);
+ each(r=>{if(!r.animating||r.animating())r.update?.(t,dt);if(!sampledFloor||!clipToPlayer){r.environmentLights?.(t);r.lights?.(t)}});
+ sightFrame();skyFrame(dt);
+ if(sampledFloor&&clipToPlayer){
+  if(!environmentalSample||environmentalSample.geometry!==SIGHT.ver||environmentalSample.torch!==torch){
+   each(r=>r.environmentLights?.(t));
+   environmentalSample={geometry:SIGHT.ver,torch,positions:LPa.slice(),colours:LCa.slice(),radii:LRa.slice(),steady:steadySlots.slice()};
+  }else{
+   const {positions,colours,radii}=environmentalSample;
+   LPa=positions.slice();LCa=colours.slice();LRa=radii.slice();
+  }
+ }
+ if(fogOn())fogMask();
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
- beginLit(.78+.22*torch+flash*1.2,typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52],occOn());
+ const ambient=.78+.22*torch+flash*1.2,colour=typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52];
+ const glow=(c.mapGlow??1.1)*Math.max(.25,torch),key=floorLightKey(ambient,colour,glow);
+ const sample=sampledFloor&&clipToPlayer&&environmentalSample.colours.length?environmentalSample:null;
+ const pulse=sample ? .5+.3*Math.sin(t*9)+.15*Math.sin(t*18.3)+.05*Math.sin(t*4.1) : null;
+ const activeColours=sample?pulseColours(sample,.87+.26*pulse):null;
+ if(activeColours)LCa=activeColours;
+ beginLit(ambient,colour,occOn());
  const clipped=clipToPlayer&&!overviewNeedsFrame(t)&&clipPlayerPass();
- draw(IMG._map,0,0,W,H,{glow:(c.mapGlow??1.1)*Math.max(.25,torch)});
+ const bake=sample&&flash===0?{sample,pulse,activeColours}:null;
+ if(sample&&!bake)draw(IMG._map,0,0,W,H,{glow});
+ else drawFloor(IMG._map,glow,bake?key+'|'+sample.steady:key,clipped,bake);
  each(r=>r.draw?.(t,dt));drawWeather(t);
  if(clipped)gl.disable(gl.SCISSOR_TEST);
- const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
- each(r=>r.fx?.(t,dt));drawParts(dt);drawFog(t);drawOverview(t);
+ const paintFx=parts.length||rings.length||rs.some(r=>r.fx||atmospheric(r));
+ if(paintFx||fxPainted){
+  const k=fx.canvas.width/W;fx.setTransform(k,0,0,k,0,0);fx.globalAlpha=1;fx.globalCompositeOperation='source-over';fx.clearRect(0,0,W,H);fx.globalCompositeOperation='lighter';
+  each(r=>r.fx?.(t,dt));
+  ambientFx=true;try{each(r=>{if(atmospheric(r))r.atmosphere(t,dt)})}finally{ambientFx=false}
+  drawParts(dt);fxPainted=!!paintFx;
+ }
+ drawFog();drawOverview(t);
 }
 
 function clipPlayerPass(){
  const dx=innerWidth/2/scale,dy=innerHeight/2/scale;
  let left=view.cx-dx,top=view.cy-dy,right=view.cx+dx,bottom=view.cy+dy;
  if(fogOn()){
-  fogMask();
   const [x0,y0,x1,y1]=SIGHT.fogBounds;
   left=Math.max(left,x0);top=Math.max(top,y0);right=Math.min(right,x1);bottom=Math.min(bottom,y1);
  }
@@ -142,7 +181,7 @@ function resize(force){
  const half=(n,size)=>n*scale<=size?n/2:null,keep=(v,n,size)=>half(n,size)??clamp(v,size/2/scale,n-size/2/scale);
  view.cx=keep(view.cx,W,innerWidth);view.cy=keep(view.cy,H,innerHeight);
  $('stage').style.transform=`translate(${innerWidth/2-view.cx*scale}px,${innerHeight/2-view.cy*scale}px) scale(${scale})`;document.documentElement.style.setProperty('--fit',fit);
- const r=scale*devicePixelRatio,q=Math.max(1,Math.min(2,view.z===1?r:Math.ceil(r*4)/4)),w=Math.round(W*q),h=Math.round(H*q),n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q);if(n||force===true)requestFrame()}
+ const q=1,w=W,h=H,n=$('gl').width!==w;if(n)for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}if(room&&(n||force===true))drawGrid(q);if(n||force===true)requestFrame()}
 const viewChanged=()=>{resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM();requestFrame()};
 /* zoom by factor f around a point of the window (default: its centre) */
 function zoomAt(f,px=innerWidth/2,py=innerHeight/2){const x=view.cx+(px-innerWidth/2)/scale,y=view.cy+(py-innerHeight/2)/scale;view.z=clamp(view.z*f,1,4);const s=fit*view.z;view.cx=x-(px-innerWidth/2)/s;view.cy=y-(py-innerHeight/2)/s;viewChanged()}
@@ -177,12 +216,12 @@ function find(x,y){
  }
  return null;
 }
-const runHit=(o,f,...a)=>f&&inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a));
+const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a))}};
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
 let panning=null;
 hit.onpointerdown=e=>{if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id)requestFrame();HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
 hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
 hit.oncontextmenu=e=>e.preventDefault();
 addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
@@ -245,7 +284,7 @@ function drawOverview(t){
  OVT=t;OVGeometry=SIGHT.ver;OVSky=overviewSky();OVState=overviewState();
  const d=DM.devicePixelRatio||1,cw=Math.round(c.clientWidth*d),ch=Math.round(c.clientWidth*H/W*d);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  const x=c.getContext('2d'),k=cw/W,fog=fogOn(),o=OVO.width===cw&&OVO.height===ch?OVO:Object.assign(OVO,{width:cw,height:ch}),y=o.getContext('2d');
- x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.globalCompositeOperation='screen';x.drawImage(fx.canvas,0,0,cw,ch);x.globalCompositeOperation='source-over';
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.drawImage(gl.canvas,0,0,cw,ch);x.drawImage(fx.canvas,0,0,cw,ch);
  for(const r of scene.rooms){const sh=shapeOf(r),hid=fog&&!revealed(r),hov=OVH===r.id,col=!fog?'#e2c48d':hid?'#f0a080':'#8fe0a0';
   x.setTransform(k,0,0,k,0,0);
   if(hid){x.save();x.beginPath();for(const s of sh)x.rect(...s);x.clip();x.fillStyle='#07050b8c';x.fillRect(0,0,W,H);x.strokeStyle='#f0a08038';x.lineWidth=4;x.beginPath();for(let v=-H;v<W;v+=26){x.moveTo(v,H);x.lineTo(v+H,0)}x.stroke();x.restore()}

@@ -46,6 +46,22 @@ try{
   await d.ev('ALL.rooms.concealed.ticks=0;ALL.seen.concealed=true;save()');
   await d.tapAt(330,200);
   check('revealed objects remain usable',await d.ev('ALL.rooms.concealed.ticks')===1);
+  const [reused,recalculated,cachedAgain,glError]=await d.ev(`(()=>{
+   const originalDraw=draw,originalTorch=torch;
+   let draws=0;
+   draw=(sprite,...args)=>{if(sprite===IMG._map)draws++;return originalDraw(sprite,...args)};
+   try{
+    const ms=performance.now();
+    frame(ms);frame(ms);draws=0;frame(ms);
+    const reused=draws===0&&!!FLOOR_CACHE.tex;
+    torch=.31;frame(ms);
+    const recalculated=draws===1;
+    frame(ms);draws=0;frame(ms);
+    return [reused,recalculated,draws===0,gl.getError()];
+   }finally{draw=originalDraw;torch=originalTorch;save();}
+  })()`);
+  check('repeated frames reuse the illuminated floor when its lights hold still',reused);
+  check('a light change redraws immediately and the new result is reused',recalculated&&cachedAgain&&glError===0);
   await d.ev('goTo("second")');
   check('a fully concealed floor cannot reuse the previous floor\'s fog mask',
    await d.ev('fogMask();SIGHT.mask.getContext("2d").getImageData(100,100,1,1).data[3]')===0);
@@ -63,6 +79,10 @@ try{
   check('blocked storage displays a warning',warned);
   await d.ev('save()');
   check('warning clears when storage recovers',!/could not save/i.test(await d.playerText()));
+  await d.sleep(150);
+  await d.ev('globalThis.fogIdleFrames=0;const beforeFogIdle=frame;frame=(...args)=>{fogIdleFrames++;return beforeFogIdle(...args)}');
+  await d.sleep(250);
+  check('a static floor with fog has no idle rendering loop',await d.ev('fogIdleFrames')===0);
   if(!await d.openDM()) throw Error('Could not open the overview test window');
   await d.dmEv(`(()=>{
    window.overviewCopies=0;
@@ -76,11 +96,34 @@ try{
   await d.sleep(450);
   const initial=await d.dmEv('overviewCopies');
   await d.sleep(450);
-  check('overview draws once and stays idle while the player fog animates',initial===1&&await d.dmEv('overviewCopies')===1);
+  check('overview draws once and stays idle until visibility changes',initial===1&&await d.dmEv('overviewCopies')===1);
   await d.dm('concealed>fog');
   await d.sleep(400);
   check('a fog change refreshes the overview once',await d.dmEv('overviewCopies')===2);
  }finally{await d.close();}
+
+ const outdoor=path.join(temp,'outdoor');
+ fs.mkdirSync(outdoor);
+ fs.writeFileSync(path.join(outdoor,'dungeon.js'),"Dungeon({id:'static-weather',title:'Static weather',sky:{},state:()=>({}),paint(){}});");
+ const weather=await launch(build(outdoor).out);
+ try{
+  await weather.ev('globalThis.paintCount=0;const originalFrame=frame;frame=(...a)=>{paintCount++;return originalFrame(...a)}');
+  await weather.sleep(300);
+  check('clear sky on a static map leaves the renderer asleep',await weather.ev('paintCount===0'));
+  await weather.ev("CORE_SKY.weather('snow')");
+  await weather.sleep(300);
+  check('snow immediately covers exposed materials and leaves the renderer asleep',await weather.ev('SKY.cover===1&&SKY.rain===0&&paintCount===1'));
+  await weather.ev("spark({x:100,y:100,c:'#ff7700',d:.08})");
+  await weather.sleep(300);
+  const count=await weather.ev('paintCount');
+  await weather.sleep(200);
+  check('a temporary effect wakes the renderer and expired particles let it sleep',
+   count>1&&await weather.ev('parts.length===0&&paintCount==='+count));
+  await weather.ev('room.atmosphere=()=>{};paintCount=0;requestFrame()');
+  await weather.sleep(600);
+  const paced=await weather.ev('paintCount');
+  check('isolated atmosphere draws at a reduced cadence',paced>=12&&paced<=23,paced+' frames in 600 ms');
+ }finally{await weather.close()}
 
  const scenery=path.join(temp,'scenery');
  fs.mkdirSync(scenery);
@@ -88,7 +131,7 @@ try{
  const custom=path.join(scenery,'test.mjs');
  const sceneryTest=`export default async function(d){
   d.check("scenery has no puzzle state",JSON.stringify(await d.state())==="{}");
-  await d.ev('globalThis.draws=0;const originalDraw=draw;draw=(...args)=>{draws++;return originalDraw(...args)}');
+  await d.ev('globalThis.draws=0;const originalDraw=drawFloor;drawFloor=(...args)=>{draws++;return originalDraw(...args)}');
   await d.sleep(300);
   d.check('static scenery has no idle redraws',await d.ev('draws')===0);
   await d.ev('save()');await d.sleep(300);
@@ -99,6 +142,20 @@ try{
   await d.ev("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))");
   await d.sleep(300);
   d.check('restoring visibility redraws the scene',await d.ev('draws')===2);
+  d.check('depth, multisampling and zoom oversampling are disabled',
+   await d.ev('zoomAt(1.2);gl.canvas.width===1920&&gl.canvas.height===1080&&!gl.getContextAttributes().depth&&!gl.getContextAttributes().antialias'));
+  d.check('decorative lights reuse the two baked endpoints and invalidate on a state change',
+   await d.ev(\`(()=>{
+    let calls=0;room.environmentLights=()=>{calls++;light(200,200,50,120,[1,.5,.2])};sampledFloor=true;
+    try{
+     frame(1000,true);frame(1017,true);
+     if(calls!==1)return false;
+     frame(1070,true);if(calls!==1||!FLOOR_CACHE.bright)return false;
+     const key=FLOOR_CACHE.key;
+     torch=.75;save();frame(1080,true);frame(1096,true);
+     return calls===2&&FLOOR_CACHE.key!==key&&gl.getError()===0;
+    }finally{delete room.environmentLights;sampledFloor=false;}
+   })()\`));
  }`;
  fs.writeFileSync(custom,sceneryTest);
  build(scenery);

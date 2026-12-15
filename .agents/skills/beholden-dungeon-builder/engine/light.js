@@ -4,7 +4,7 @@
    sprite alpha, a configurable ambient colour, and a registry of shader effects.
    ========================================================================== */
 const NL=32;                                    // lights per frame (shader cost grows with this)
-const gl=$('gl').getContext('webgl',{alpha:false,antialias:true});
+const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false});
 const VS=`attribute vec2 p;uniform vec4 r;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4(w.x/960.-1.,1.-w.y/540.,0.,1.);}`;
 const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
 float h(vec2 o){return texture2D(M,uv+o*px).r;}
@@ -60,6 +60,61 @@ function draw(s,x,y,w,h,o={}){
  if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);
  gl.uniform4f(u.r,x,y,w,h);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,1/s.w,1/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-9999,-9999,9999,9999]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
+/* Cache the lit floor only when consecutive frames have identical illumination.
+   The animated path keeps drawing straight to the display. */
+const FLOOR_CACHE={map:null,w:0,h:0,fb:null,tex:null,bright:null,previous:null,key:null,program:null,pulseProgram:null};
+const FLOOR_COPY=`precision highp float;varying vec2 uv;uniform sampler2D A;
+void main(){gl_FragColor=texture2D(A,vec2(uv.x,1.-uv.y));}`;
+const FLOOR_PULSE=`precision highp float;varying vec2 uv;uniform sampler2D A,B;uniform float pulse;
+void main(){vec2 p=vec2(uv.x,1.-uv.y);gl_FragColor=mix(texture2D(A,p),texture2D(B,p),pulse);}`;
+function floorTexture(w,h){
+ const texture=gl.createTexture();bind(0,texture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+ return texture;
+}
+function pulseColours(sample,multiplier){
+ return sample.colours.map((v,i)=>sample.steady[Math.floor(i/3)]?v:v*multiplier);
+}
+function drawFloor(map,glow,key,scissored,bake=null){
+ const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
+ if(c.map!==map||c.w!==w||c.h!==h){
+  if(c.fb)gl.deleteFramebuffer(c.fb);
+  if(c.tex)gl.deleteTexture(c.tex);
+  if(c.bright)gl.deleteTexture(c.bright);
+  Object.assign(c,{map,w,h,fb:null,tex:null,bright:null,previous:null,key:null});
+ }
+ const stable=c.previous===key;c.previous=key;
+ if(c.tex===false||(!stable&&c.key!==key)){
+  draw(map,0,0,W,H,{glow});return;
+ }
+ if(c.key!==key){
+  if(!c.tex)c.tex=floorTexture(w,h);
+  if(bake&&!c.bright)c.bright=floorTexture(w,h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,c.fb||(c.fb=gl.createFramebuffer()));
+  if(scissored)gl.disable(gl.SCISSOR_TEST);
+  const targets=bake?[c.tex,c.bright]:[c.tex];
+  let complete=true;
+  for(const [i,texture] of targets.entries()){
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){complete=false;break}
+   if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,pulseColours(bake.sample,i?1.13:.87))}
+   gl.clear(gl.COLOR_BUFFER_BIT);draw(map,0,0,W,H,{glow});
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(scissored)gl.enable(gl.SCISSOR_TEST);
+  if(bake){gl.useProgram(P1.p);gl.uniform3fv(P1.u.LC,bake.activeColours)}
+  if(!complete){
+   gl.deleteFramebuffer(c.fb);gl.deleteTexture(c.tex);if(c.bright)gl.deleteTexture(c.bright);
+   c.fb=null;c.tex=false;c.bright=null;draw(map,0,0,W,H,{glow});return;
+  }
+  c.key=key;
+ }
+ const p=bake?(c.pulseProgram||(c.pulseProgram=prog(FLOOR_PULSE))):(c.program||(c.program=prog(FLOOR_COPY)));
+ gl.useProgram(p.p);bind(0,c.tex);gl.uniform1i(p.u.A,0);
+ if(bake){bind(1,c.bright);gl.uniform1i(p.u.B,1);gl.uniform1f(p.u.pulse,bake.pulse)}
+ gl.uniform4f(p.u.r,0,0,W,H);gl.uniform2f(p.u.rot,1,0);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
 /* lit sprite by its centre, at natural size. o adds: scale, shadow (true, or a size multiplier) */
 function put(s,x,y,o={}){
  if(typeof s==='string')s=IMG[s];const k=(o.scale??1)/Q,w=s.w*k,h=s.h*k;
@@ -73,6 +128,10 @@ function effect(name,x,y,w,h,o={}){
  gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
-let LPa=[],LCa=[],LRa=[],overBudget=false;
-function light(x,y,z,r,c,k=1){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r)}
-function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[]}
+let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false;
+function light(x,y,z,r,c,k=1,steady=false){if(k<=.01||r<1)return;if(LRa.length>=NL){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r);steadySlots.push(steady)}
+function floorLightKey(ambient,colour,glow){
+ return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,occOn()?SIGHT.ver:null,
+  skyOn()?[SKY.key,SKY.wet,SKY.cover,...skyLight()]:null]);
+}
+function beginLit(amb,ambc,occ=false){const u=P1.u;while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[];steadySlots=[]}

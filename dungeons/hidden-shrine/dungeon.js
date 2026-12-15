@@ -5,7 +5,7 @@
    DM marks it found; behind it a secret passage leads to a concealed reliquary.
    Neutral wording only: what the shrine holds is the DM's to decide. */
 const WALL=[[150,140,150],[138,128,142],[160,148,154],[128,120,136]];
-const TORCH=[1,.6,.28],torchLight=(pts,t,k=0)=>pts.forEach(([x,y],i)=>light(x,y,74,470,TORCH,1.6*flick(t,i*7.3+k)*torch));
+const TORCH=[1,.6,.28],torchLight=pts=>pts.forEach(([x,y])=>light(x,y,74,470,TORCH,1.6*.86*torch));
 const WEST=[759,630],EAST=[1419,630],SECRET=[1230,279];   // doors: west into the Nave, east into the Chapel, the secret door
 /* two iron leaves that slide into a north-south wall (x = wall middle) */
 function sideDoors(x,y,k,hover){const q=k*58,s={glow:hover?1.2:0,clip:[x-21,y-60,x+21,y+60],rot:TAU/4};draw('door',x-30,y-30-q-15,60,30,s);draw('door',x-30,y+30+q-15,60,30,s)}
@@ -34,10 +34,11 @@ const hall={
  enter(){anim.door=S.door?1:0},
  doors:()=>[{a:[768,570],b:[768,690],open:anim.door}],
  hits:()=>[{id:'door',x:WEST[0],y:WEST[1],w:60,h:120,click:()=>{S.door=!S.door;save()}}],
+ animating(){return Math.abs(anim.door-Number(S.door))>.003},
  update(t,dt){anim.door=approach(anim.door,S.door?1:0,3,dt)},
- lights(t){torchLight(HALL_T,t);light(380,520,40,170,[1,.7,.4],.8*flick(t,9)*torch)},
+ environmentLights(){torchLight(HALL_T);light(380,520,40,170,[1,.7,.4],.8*.86*torch)},
  draw(){sideDoors(...WEST,anim.door,hoverId==='door')},
- fx(t,dt){HALL_T.forEach(([x,y],i)=>flame(x,y,i*7.3,t,dt));candleGlow(380,520,t)},
+ atmosphere(t,dt){HALL_T.forEach(([x,y],i)=>flame(x,y,i*7.3,t,dt));candleGlow(380,520,t)},
  dm:()=>`<div>Door to the Nave: <b>${S.door?'open':'closed'}</b></div>
  <div>The players start here, by the stair. Opening the iron door reveals the whole Nave and lets its light into this hall.</div>`,
 };
@@ -60,8 +61,8 @@ const reliquary={
   for(const[x,y,n]of[[1230,200,3],[1380,150,4]])place(L,'rubble',x,y,{n});
   for(const[x,y,q]of[[1500,60,0],[1740,60,1],[1740,300,2],[1200,120,0]])place(L,'cobweb',x,y,{rot:q*TAU/4});
  },
- lights(t){light(...REL_C,70,520,[.35,.62,1],1.7*(.9+.1*Math.sin(t*1.7)));light(1560,240,40,160,[1,.7,.4],.6*flick(t,3)*torch)},
- fx(t,dt){blob(...REL_C,70,'#7fc8ff',.35+.1*Math.sin(t*1.7));if(Math.random()<dt*3)spark({x:REL_C[0]+Math.random()*30-15,y:REL_C[1]+Math.random()*20-10,vy:-14,d:1.6,r:1.5,c:'#9fdcff'});candleGlow(1560,240,t)},
+ environmentLights(){light(...REL_C,70,520,[.35,.62,1],1.7*.9,true);light(1560,240,40,160,[1,.7,.4],.6*.86*torch)},
+ atmosphere(t,dt){blob(...REL_C,70,'#7fc8ff',.35+.1*Math.sin(t*1.7));if(Math.random()<dt*.8)spark({x:REL_C[0]+Math.random()*30-15,y:REL_C[1]+Math.random()*20-10,vy:-14,d:1.6,r:1.5,c:'#9fdcff'});candleGlow(1560,240,t)},
  dm:()=>`<div>A small chamber with a glowing crystal and a chest, reached only through the secret door in the Nave's north wall and the narrow passage behind it. Opening the secret door reveals it with the passage.</div>`
 };
 
@@ -95,15 +96,16 @@ const nave={
  enter(){Object.assign(anim,{door:S.door?1:0,secret:S.secret?1:0})},
  doors:()=>[{a:[1428,570],b:[1428,690],open:anim.door},{a:[1200,288],b:[1260,288],open:anim.secret}],
  hits:()=>[{id:'chapelDoor',x:EAST[0],y:EAST[1],w:60,h:120,click:()=>{S.door=!S.door;save()}},...(S.found?[{id:'secret',x:SECRET[0],y:SECRET[1],w:72,h:56,click:toggleSecret}]:[])],
+ animating(){return Math.abs(anim.door-Number(S.door))>.003||Math.abs(anim.secret-Number(S.secret))>.003},
  update(t,dt){anim.door=approach(anim.door,S.door?1:0,3,dt);anim.secret=approach(anim.secret,S.secret?1:0,2,dt)},
- lights(t){torchLight(NAVE_T,t,3);BRAZ.forEach(([x,y],i)=>light(x,y,80,430,[1,.58,.26],1.9*flick(t,i*3+2)*torch));light(1050,600,40,220,[1,.72,.42],.9*flick(t,5)*torch)},
+ environmentLights(){torchLight(NAVE_T);BRAZ.forEach(([x,y])=>light(x,y,80,430,[1,.58,.26],1.9*.86*torch));light(1050,600,40,220,[1,.72,.42],.9*.86*torch)},
  draw(){
   sideDoors(...EAST,anim.door,hoverId==='chapelDoor');
   const g=hoverId==='secret'?1.3:0;
   if(anim.secret>.01){put('gap',...SECRET,{glow:0});if(anim.secret<.99)put('slab',SECRET[0]+60*anim.secret,SECRET[1],{glow:g,clip:[1200,250,1260,310]})}
   else if(S.found)put('seam',...SECRET,{glow:g});
  },
- fx(t,dt){NAVE_T.forEach(([x,y],i)=>flame(x,y,i*7.3+3,t,dt));BRAZ.forEach(([x,y],i)=>flame(x,y,i*2+1,t,dt,1.5));candleGlow(1002,582,t);candleGlow(1094,614,t)},
+ atmosphere(t,dt){NAVE_T.forEach(([x,y],i)=>flame(x,y,i*7.3+3,t,dt));BRAZ.forEach(([x,y],i)=>flame(x,y,i*2+1,t,dt,1.5));candleGlow(1002,582,t);candleGlow(1094,614,t)},
  dm:()=>`<div>Door to the Chapel: <b>${S.door?'open':'closed'}</b> &nbsp; Secret door: <b class="${S.found?'ok':'no'}">${S.found?'found':'not found'}</b>, <b>${S.secret?'open':'closed'}</b></div>
  ${btn('found',S.found?'Hide the secret door again':'Secret door found',S.found)}
  <div>The secret door in the north wall, east of centre, looks exactly like the wall around it. When the players find it, press <i>Secret door found</i>: a faint seam appears and they can open it themselves. Opening it reveals the narrow passage behind it and the Hidden Reliquary.</div>`,
@@ -125,8 +127,8 @@ const chapel={
   place(L,'bookshelf',1560,505,{w:130});place(L,'chest',1500,740,{color:[110,64,40]});place(L,'papers',1690,520);
   for(const[x,y,q]of[[1740,480,1],[1740,780,2]])place(L,'cobweb',x,y,{rot:q*TAU/4});for(const[x,y]of CH_T)place(L,'torch',x,y);
  },
- lights(t){torchLight(CH_T,t,6);light(1680,640,40,200,[1,.72,.42],.9*flick(t,8)*torch)},
- fx(t,dt){CH_T.forEach(([x,y],i)=>flame(x,y,i*7.3+6,t,dt));candleGlow(1680,610,t);candleGlow(1676,670,t)},
+ environmentLights(){torchLight(CH_T);light(1680,640,40,200,[1,.72,.42],.9*.86*torch)},
+ atmosphere(t,dt){CH_T.forEach(([x,y],i)=>flame(x,y,i*7.3+6,t,dt));candleGlow(1680,610,t);candleGlow(1676,670,t)},
  dm:()=>`<div>A quiet side chapel with a small altar, shelves and a chest. Its contents are yours to decide.</div>`
 };
 

@@ -82,13 +82,13 @@ export default async d=>{
  await roofTo(true);
  d.check('with the roof on, rain lands on the roof',await fall(...INSIDE)>400,await fall(...INSIDE));
  await d.shot('13b-rain-day-roof');
- await d.dm('weather:snow');await d.sleep(4500);
+ await d.dm('weather:snow');await d.sleep(200);
  const snowOut=await block(1500,950),snowRoof=await block(820,420);
- d.check('snow falls and settles: the grass turns white',await d.ev('SKY.snow>.9&&SKY.cover>.9')&&snowOut[0]>rainOut[0]*1.25&&snowOut[3]>snowOut[2]*.85,JSON.stringify(snowOut.map(Math.round)));
- d.check('snow settles on the roof',snowRoof[0]>400,JSON.stringify(snowRoof.map(Math.round)));
+ d.check('snow instantly covers the exposed grass',await d.ev('SKY.cover===1&&SKY.rain===0')&&snowOut[0]>rainOut[0]*1.25&&snowOut[3]>snowOut[2]*.85,JSON.stringify(snowOut.map(Math.round)));
+ d.check('snow covers the roof',snowRoof[0]>400,JSON.stringify(snowRoof.map(Math.round)));
  await d.shot('14-snow-day');
  await roofTo(false);
- d.check('snow does not fall inside',await fall(...INSIDE)===0&&await fall(...OUT)>200);
+ d.check('snow has no moving precipitation indoors or outdoors',await fall(...INSIDE)===0&&await fall(...OUT)===0);
  const snowIn=await block(640,450);d.check('…nor settle on the floor indoors',Math.abs(snowIn[0]-clearIn[0])<clearIn[0]*.03,`${clearIn[0].toFixed(1)} -> ${snowIn[0].toFixed(1)}`);
  await d.shot('14b-snow-day-inside');
  await d.dm('daynight:night');await d.dm('weather:storm');await d.sleep(3500);
