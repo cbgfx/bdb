@@ -31,16 +31,29 @@ function meadow(L,path,o={}){
   fill(L,box(X0,Y0,w,h),rgb(tone[0],.78),mat(118,8));
   for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
    const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?150:96},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?150:96},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
-  for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
-  const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
-  for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+  if(L.reuse)return fillTexture(L,box(X0,Y0,w,h),groundTexture('grass'+JSON.stringify([tone,o.density??26,o.clover??.00004,o.k??1]),480,(T,S)=>meadowDetail(T,0,0,S,S,tone,o)));   // speckle, blades and clover: one seamless square, repeated
+  meadowDetail(L,X0,Y0,w,h,tone,o);
  });
 }
-
+/* the meadow's speckle, grass blades and clover */
+function meadowDetail(L,X0,Y0,w,h,tone,o){
+ const a=L.a,v=viewOf(L);
+ for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
+ const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
+ for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+}
 /* forest floor of loam, fallen leaves and twigs. Edges fade into what is around it. Call at the top level, not inside at() */
 function leafLitter(L,path,o={}){
  const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,{a,m}=L,v=viewOf(L),cols=o.leaves||[[132,92,44],[110,70,38],[96,100,50],[150,110,52],[86,60,36],[120,58,34]];
- a.save();m.save();a.filter=`blur(${18*Q}px)`;m.filter=`blur(${18*Q}px)`;fill(L,path,rgb(pick(TONE.loam),.9),mat(112,10));a.restore();m.restore();
+ const loam=rgb(pick(TONE.loam),.9);if(L.reuse&&!inView(v,X0,Y0,w,h,60))return;   // reused: no more random numbers below, so a tile it misses can skip it
+ if(L.reuse){softFill(L.a,path,loam,18,[X0,Y0,w,h]);softFill(L.m,path,mat(112,10),18,[X0,Y0,w,h]);   // the blurred edge at a quarter of the resolution: the blur hides it
+  return fillTexture(L,path,groundTexture('leaves'+JSON.stringify([cols,o.density??1]),400,(T,S)=>leafDetail(T,box(-1e5,-1e5,2e5,2e5),0,0,S,S,cols,o)),{soft:10,bounds:[X0,Y0,w,h]})}
+ a.save();m.save();a.filter=`blur(${18*Q}px)`;m.filter=`blur(${18*Q}px)`;fill(L,path,loam,mat(112,10));a.restore();m.restore();   // leaves and twigs: one seamless square, faded at the edge
+ leafDetail(L,path,X0,Y0,w,h,cols,o);
+}
+/* the litter's leaves and twigs */
+function leafDetail(L,path,X0,Y0,w,h,cols,o){
+ const{a,m}=L,v=viewOf(L);
  const inside=(x,y)=>a.isPointInPath(path,x*Q+(L.ox||0),y*Q+(L.oy||0)),B=cols.map(()=>new Path2D()),T=new Path2D();
  for(let i=0;i<w*h/120*(o.density??1);i++){const x=X0+R()*w,y=Y0+R()*h;if(!inside(x+rr(-40,40),y+rr(-40,40)))continue;
   if(R()<.07){const l=rr(8,22),t=R()*TAU;T.moveTo(x,y);T.lineTo(x+Math.cos(t)*l,y+Math.sin(t)*l);continue}
@@ -55,12 +68,12 @@ function dirtPath(L,pts,o={}){
  const w=o.w||84,p=chaikin(pts,4),P=line(...p),tone=o.tone||TONE.earth;
  L.a.save();L.a.filter=`blur(${6*Q}px)`;ink(L,P,w+22,tint([40,34,20],.55));L.a.restore();
  ink(L,P,w+6,rgb(tone[1],.72),mat(100,6));ink(L,P,w,rgb(tone[0]),mat(108,10));ink(L,P,w*.55,rgb(tone[2],1.08),mat(104,14));
- for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2))}
+ const v=viewOf(L);for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2),v)}
  for(const side of[-.22,.22]){const q=along(p,4).map(([x,y,d])=>[x-Math.sin(d)*w*side+rr(-1,1),y+Math.cos(d)*w*side+rr(-1,1)]);ink(L,line(...q),5,'#3a281640',mat(92));L.a.save();L.a.translate(1.2,1.6);ink(L,line(...q),1.6,'#e8c89a26');L.a.restore()}
- for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6),q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})}
+ for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6);region(L,cx-r,cy-r,r*2,r*2,()=>{const q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})},20)}
  const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95});
 }
-const speck=(L,x,y)=>{L.a.fillStyle=R()<.5?'#20140a38':'#f0d8a824';L.a.fillRect(x,y,rr(.8,2.6),rr(.6,1.8))};
+const speck=(L,x,y,v)=>{const c=R()<.5?'#20140a38':'#f0d8a824',w=rr(.8,2.6),h=rr(.6,1.8);if(inView(v,x,y,w,h)){L.a.fillStyle=c;L.a.fillRect(x,y,w,h)}};   // v: viewOf(L), to skip marks a tile cannot see
 
 /* ---- plants ---------------------------------------------------------------- */
 /* tree seen from above. kind 'broad' (default) or 'pine'. r canopy radius. shadow = [dx,dy] of the cast shadow (low sun) */
@@ -150,7 +163,7 @@ function cottageWalls(L,pts,o={}){
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?Math.tan(turn(p,s)/2):0;s.e1=q?Math.tan(turn(s,q)/2):0});
  const band=(s,v0,v1)=>poly([[-s.e0*v0,-v0],[s.l+s.e1*v0,-v0],[s.l+s.e1*v1,-v1],[-s.e0*v1,-v1]]);
  const sh=new Path2D();for(const s of segs){const c=Math.cos(s.d),m=Math.sin(s.d),P=(u,v)=>[s.a[0]+c*u+m*v,s.a[1]+m*u-c*v];sh.addPath(poly([P(0,0),P(s.l,0),P(s.l+s.e1*T,T),P(-s.e0*T,T)]))}
- wallShade(L,sh);
+ wallShade(L,sh,ptsBox(pts,T*3));
  for(const s of segs)at(L,s.a[0],s.a[1],()=>{
   let u=-s.e0*(T+8);while(u<s.l+s.e1*(T+8)-2){const l=rr(14,24),q=[u,-T-9,Math.min(l,s.l+s.e1*(T+8)-u)-1,12];stone(L,slab(...q,1.2,4),...q,pick(foot),{top:175,ink:1.6,hatch:1});u+=l}
   const d=band(s,7,T-7);stone(L,d,-s.e0*T,-T,s.l+(s.e0+s.e1)*T,T,pick(daub),{top:222,ink:1.4,hatch:s.l/30,shine:10});

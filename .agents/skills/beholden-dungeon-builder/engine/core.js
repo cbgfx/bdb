@@ -263,42 +263,172 @@ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)retur
 addEventListener('resize',()=>{resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
-   room.dm() returns HTML. Buttons: btn('command:arg','Label',isOn) -> room.commands.command(arg) */
-let DM=null;
-let DMROOM=null,CONFIRM=false;   // CONFIRM: Reset Dungeon waits for Yes                                // set while a room on a floor of several writes its dm(), so its buttons reach it
-const btn=(c,t,on=false,k='')=>`<button data-c="${DMROOM?DMROOM+'>'+c:c}" class="${on?'on':''} ${k}">${t}</button>`;
+   room.dm() supplies legacy content and btn() actions. Structured authoring may also
+   use dmStatus, dmNotes and dmHandouts (strings or room callbacks returning strings). */
+let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows;
+const btn=(c,t,on=false,k='')=>'<button type="button" data-c="'+(DMROOM?DMROOM+'>':'')+c+'" class="bdb-button bdb-ghost '+(on?'on ':'')+k+'">'+t+'</button>';
+const dmEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dmPrefsKey=()=>'bdb-dm:sections:'+CFG.id;
+const dmWhere=f=>(f.name||CFG.title)+(f.level<0?' (underground)':'');
+const dmSections=[
+ ['status','Dungeon status',true],['floors','Floor selection',true],['display','Player display',true],
+ ['environment','Environment',false],['map','Entire Map and room visibility',true],
+ ['objects','Interactive objects',false],['r','Puzzles and mechanisms',true],
+ ['notes','Adventure notes',true],['clues','Clues and handouts',false],
+ ['l','DM log',true],['session','Session management',false]
+];
 function openDM(){
  if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
  DM=window.open('','_blank','popup,width=900,height=940');
  if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
  const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
- OV=false;OVH=null;d.body.innerHTML='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
- d.getElementById('torch').value=torch;
+ d.body.className='bdb-dm';
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem(dmPrefsKey()))||{}}catch{}
+ OV=false;OVH=null;dmRowsKey='';
+ d.body.innerHTML='<header class="bdb-header"><span class="bdb-badge">DM</span><div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><div class="bdb-meta" id="dm-floor"></div></div><img class="bdb-watermark" src="'+$('dmmark').textContent.trim()+'" alt="" width="44" height="44"></header><main class="bdb-stack bdb-scroll">'+dmSections.map(([id,title,open])=>{
+  let content='';
+  if(id==='display')content='<label><span id="tl">Light level</span><input id="torch" type="range" min="0" max="1.3" step=".05"></label><div id="display-actions"></div>';
+  if(id==='map')content='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="room-visibility"></div>';
+  return '<details class="bdb-panel" id="section-'+id+'"'+((prefs[id]??open)?' open':'')+'><summary class="bdb-section">'+title+'<span class="bdb-caret" aria-hidden="true"></span></summary><div class="bdb-panel-body" id="'+(id==='display'?'p':id)+'">'+content+'</div></details>';
+ }).join('')+'</main>';
+ for(const [id] of dmSections){
+  const section=d.getElementById('section-'+id);
+  section.addEventListener('toggle',()=>{
+   prefs[id]=section.open;
+   try{localStorage.setItem(dmPrefsKey(),JSON.stringify(prefs))}catch{}
+   if(id==='map'&&section.open&&OV){OVT=-1;requestFrame()}
+  });
+ }
  const oc=d.getElementById('ovc');
  const hoverOverview=id=>{if(OVH!==id){OVH=id;OVT=-1;requestFrame()}};
  oc.onmousemove=e=>{const r=ovRoom(e,oc);hoverOverview(r?.id??null);oc.style.cursor=r&&fogOn()?'pointer':'default'};oc.onmouseleave=()=>hoverOverview(null);
  DM.addEventListener('resize',()=>{OVT=-1;requestFrame()});
  d.addEventListener('visibilitychange',()=>{OVT=-1;renderingVisibilityChanged()});
  oc.onclick=e=>{const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog');OVT=-1}};
- d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
+ d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;
+  if(b.dataset.c==='@object'){const r=scene.rooms.find(r=>r.id===b.dataset.room);
+   if(r){const o=inRoom(r,()=>(r.hits?.()||[]).find(o=>o&&String(o.id)===b.dataset.object));
+    if(o?.click&&hitVisible({...o,room:r}))runHit({...o,room:r},o.click,o.x,o.y)}
+   drawDM();
+  }else command(b.dataset.c);
+ };
  d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon();OVT=-1;requestFrame()}};
  drawDM();
 }
 const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
+const dmRendered=new WeakMap();
+function dmUpdate(node,html){
+ if(dmRendered.get(node)===html)return;
+ const d=node.ownerDocument,active=d.activeElement,focused=node.contains(active);
+ const controls=()=>[...node.querySelectorAll('button,input,select,textarea,a[href],summary')];
+ const identity=e=>JSON.stringify([e.id,e.dataset.c,e.dataset.room,e.dataset.object,e.getAttribute('name'),e.tagName,e.matches('summary')?e.textContent:null]);
+ const focusIndex=focused?controls().indexOf(active):-1;
+ const opened=new Map([...node.querySelectorAll('details')].map(e=>[e.querySelector('summary')?.textContent,e.open]));
+ node.innerHTML=html;dmRendered.set(node,html);
+ for(const e of node.querySelectorAll('details')){const title=e.querySelector('summary')?.textContent;if(opened.has(title))e.open=opened.get(title)}
+ if(focusIndex>=0){
+  const next=controls(),match=next.find(e=>identity(e)===identity(active)&&!e.disabled);
+  (match||next[focusIndex]||node.closest('details')?.querySelector('summary'))?.focus({preventScroll:true});
+ }
+}
+const dmGroup=(r,html)=>html?'<article>'+(!scene.solo&&scene.rooms.length>1?'<h3>'+dmEscape(r.name||r.id)+'</h3>':'')+html+'</article>':'';
+const dmPlainText=value=>String(value??'').replace(/\s+/g,' ').trim();
+function dmNoteText(node){
+ const copy=node.cloneNode(true);
+ for(const br of copy.querySelectorAll('br'))br.replaceWith(' ');
+ return dmPlainText(copy.textContent);
+}
+function dmAuthored(d,r){
+ const result={status:'',puzzles:'',notes:'',clues:''};
+ const content=(field,key)=>{const value=typeof r[field]==='function'?r[field]():r[field];if(value)result[key]+=value};
+ content('dmStatus','status');content('dmNotes','notes');content('dmHandouts','clues');
+ const legacy=r.dm?.();
+ if(legacy){
+  const t=d.createElement('template');t.innerHTML=legacy;
+  // Imported adventure notes are supplied verbatim by the export, including the
+  // existing Weave room fragments. Identify their paragraphs by source text.
+  const noteData=typeof DATA==='undefined'?null:DATA.notes;
+  const areaKey=Object.keys(noteData||{}).find(k=>'a'+k.toLowerCase()===r.id);
+  const source=[noteData?.[areaKey],noteData?.[areaKey?.replace(/[A-Z]$/,'')]].filter(Boolean);
+  let group='puzzles',leading=true;
+  for(const node of t.content.childNodes){
+   if(!node.textContent.trim()&&!node.querySelector?.('img'))continue;
+   const tag=node.nodeName;
+   const text=dmPlainText(node.textContent);
+   const title=/^H[1-6]$/.test(tag);
+   if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false}
+   const imported=(tag==='P'&&source.some(n=>text.includes(n.title)||dmNoteText(node)===dmPlainText(n.text)))||
+    (noteData&&tag==='DETAILS'&&noteData._general?.some(n=>node.querySelector('summary')?.textContent===n.title))||
+    (source.length&&/^In Beholden:/.test(text));
+   const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
+   const status=leading&&tag==='DIV'&&!node.querySelector('[data-c]')&&
+    (node.querySelector('b,.ok,.no')||/^[^:]{1,32}: .{1,80}$/.test(text));
+   result[imported?'notes':clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
+   if(!imported)leading=false;
+  }
+ }
+ for(const k of Object.keys(result))if(result[k]){
+  const t=d.createElement('template');t.innerHTML=result[k];
+  for(const el of t.content.querySelectorAll('style,link,script'))el.remove();
+  for(const el of t.content.querySelectorAll('[style]'))el.removeAttribute('style');
+  for(const button of t.content.querySelectorAll('button'))button.classList.add('bdb-button','bdb-ghost');
+  result[k]=t.innerHTML.trim();
+ }
+ return result;
+}
 function drawDM(){
- if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
- const many=CFG.rooms.length>1,floors=!!CFG.floors,where=f=>f.name+(f.level<0?' (underground)':'');
- const fogBtn=r=>fogOn()?' '+btn('fog',revealed(r)?'Conceal':'Reveal',revealed(r)):'';
- if(!floors)g('r').innerHTML=`${many?`<div>${CFG.rooms.map((r,i)=>btn('room:'+i,r.name||r.id,r===room)).join('')}</div>`:''}<h1>${room.name||CFG.title}${fogBtn(room)}</h1>${room.dm?.()||''}`;
- else{  // floor buttons only with several floors; then every room of this floor, each with its own controls
-  const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
-  g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
- g('ovb').innerHTML=ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'';g('ov').hidden=!(OV&&ovOn());
- g('ovk').textContent=fogOn()?'Bright, solid outline: revealed to the players. Dark, hatched, dashed outline: concealed. Click a room to reveal or conceal it.':'This floor has no fog: the players see every room.';
- if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
- g('p').innerHTML=(anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day')+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join('')+'<br>':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, weather, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
- g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
+ if(!DM||DM.closed||!room)return;
+ const d=DM.document,g=id=>d.getElementById(id);if(!g('r'))return;
+ const main=d.querySelector('main'),scroll=main.scrollTop,visibilityScroll=g('room-visibility').scrollTop,logScroll=g('l').querySelector('ol')?.scrollTop;
+ const hide=(node,value)=>{if(node.hidden!==value)node.hidden=value};
+ const section=(id,html)=>{hide(g('section-'+id),!html);dmUpdate(g(id),html)};
+ const floors=!!CFG.floors,many=scene.rooms.length>1;
+ const subtitle=floors?(scene.cfg.name===CFG.title&&CFG.subtitle?CFG.subtitle:dmWhere(scene.cfg)):CFG.rooms.length>1?room.name||room.id:CFG.subtitle||'';
+ if(g('dm-floor').textContent!==subtitle)g('dm-floor').textContent=subtitle;
+ section('floors',SCENES.length>1?(floors?SCENES.map((s,i)=>btn('floor:'+i,dmEscape(dmWhere(s.cfg)),s===scene)):CFG.rooms.map((r,i)=>btn('room:'+i,dmEscape(r.name||r.id),r===room))).join(''):'');
+ dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid'));
+ const lightLabel=floors&&SCENES.length>1?'Light on '+scene.cfg.name:'Light level';
+ if(g('tl').textContent!==lightLabel)g('tl').textContent=lightLabel;
+ if(d.activeElement!==g('torch')&&+g('torch').value!==torch)g('torch').value=torch;
+ section('environment',anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night)+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join(''):'');
+ hide(g('section-map'),!(ovOn()||fogOn()));
+ dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'');
+ hide(g('ov'),!(OV&&ovOn()));
+ const legend=fogOn()?'Solid outline: revealed. Dashed outline: concealed. Click a room to reveal or conceal it.':'Players can see every room on this floor.';
+ if(g('ovk').textContent!==legend)g('ovk').textContent=legend;
+ dmUpdate(g('room-visibility'),fogOn()?scene.rooms.map(r=>btn(many?r.id+'>fog':'fog',dmEscape(r.name||r.id)+' · '+(revealed(r)?'Revealed':'Concealed'),revealed(r))).join(''):'');
+ const rowsKey=JSON.stringify([scene.id,room.id,ALL.rooms,ALL.seen,ALL.night,ALL.weather,torch]);
+ if(rowsKey!==dmRowsKey){
+  const rows={status:'',objects:'',puzzles:'',notes:'',clues:''};
+  for(const r of scene.rooms)inRoom(r,()=>{
+   DMROOM=many?r.id:null;
+  try{
+   const authored=dmAuthored(d,r);
+   for(const k of Object.keys(authored))rows[k]+=dmGroup(r,authored[k]);
+   const objects=(r.hits?.()||[]).filter(Boolean).map(o=>{
+    const label=dmEscape(o.label||String(o.id).replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase()));
+    const enabled=o.click&&hitVisible({...o,room:r});
+    return '<div class="object"><span>'+label+'</span>'+(enabled?'<button type="button" class="bdb-button bdb-ghost" data-c="@object" data-room="'+dmEscape(r.id)+'" data-object="'+dmEscape(o.id)+'">Activate</button>':'<small>'+(o.drag?'Drag on player display':o.click?'Concealed':'Selectable')+'</small>')+'</div>';
+   }).join('');
+   rows.objects+=dmGroup(r,objects);
+  }finally{DMROOM=null}
+  });
+  dmRows=rows;dmRowsKey=rowsKey;
+ }
+ const rows=dmRows;
+ section('status',rows.status);
+ section('objects',rows.objects);
+ section('r',rows.puzzles);
+ section('notes',rows.notes);
+ section('clues',rows.clues+($('clue').classList.contains('on')?btn('hideclue','Hide displayed clue'):''));
+ section('l',ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');
+ const resets=many?btn('resetfloor','Reset this floor',false,'danger')+scene.rooms.map(r=>btn(r.id+'>reset','Reset '+dmEscape(r.name||r.id),false,'danger')).join(''):btn('reset','Reset this room',false,'danger');
+ if(CONFIRM)g('section-session').open=true;
+ section('session',resets+(CONFIRM?'<p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p>'+btn('resetall:yes','Yes, reset the dungeon',false,'danger')+btn('resetall:no','Cancel'):btn('resetall','Reset Dungeon',false,'danger')));
+ if(main.scrollTop!==scroll)main.scrollTop=scroll;
+ if(g('room-visibility').scrollTop!==visibilityScroll)g('room-visibility').scrollTop=visibilityScroll;
+ if(logScroll&&g('l').firstElementChild)g('l').firstElementChild.scrollTop=logScroll;
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
@@ -330,7 +460,7 @@ function drawOverview(t){
 }
 const overviewSky=()=>skyOn()?Math.round(SKY.d*32):0;
 function overviewNeedsFrame(t){
- return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&
+ return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&DM.document.getElementById('section-map')?.open&&
   (OVT<0||((OVGeometry!==SIGHT.ver||OVSky!==overviewSky())&&(t-OVT>=.07||t<OVT)));
 }
 const OVO=document.createElement('canvas');

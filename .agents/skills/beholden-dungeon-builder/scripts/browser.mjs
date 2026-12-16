@@ -44,6 +44,7 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
   },
   check(name,ok,info=''){if(!ok)bad++;results.push({name,ok:!!ok});console.log((ok?'PASS  ':'FAIL  ')+name+(ok||info===''?'':'   '+info));return!!ok},
   async tapAt(x,y){await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);await mouse('mouseReleased',x,y);await sleep(80)},
+  async tapScreen(x,y){for(const type of['mouseMoved','mousePressed','mouseReleased'])await p.send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});await sleep(80)},   // window pixels, for the page's own buttons
   async tap(id){await d.tapAt(...await where(id))},                             // real mouse click on a hits() object
   async drag(id,dx,dy=0){const[x,y]=await where(id);await mouse('mouseMoved',x,y);await mouse('mousePressed',x,y);for(let i=1;i<=8;i++)await mouse('mouseMoved',x+dx*i/8,y+dy*i/8);await mouse('mouseReleased',x+dx,y+dy);await sleep(80)},
   async wheel(x,y,deltaY){await p.send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY});await sleep(120)},   // window pixels

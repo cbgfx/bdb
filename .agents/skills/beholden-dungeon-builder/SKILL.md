@@ -14,6 +14,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 - **Two monitors on one PC:** players see the map fullscreen; the DM has a second window (Shift+D). The engine gives fit, wheel zoom and right-drag pan on the player screen, and grid; dungeons need nothing for it.
 - **Several chambers:** chambers that connect share a floor and one map; stairs lead to other floors, including underground ones. Each chamber keeps its own state and can change another's. See Floors in `references/engine-api.md`.
 - **Large levels:** a floor bigger than one screen sets `size:[w,h]`. The engine tiles it within a fixed memory budget and shows a low-resolution map when zoomed out; there are no settings. Paint code must repeat exactly for every tile: see Large floors in `references/engine-api.md`.
+- **Repeated scenery is reused artwork.** Rocks, floor slabs, wall blocks, rubble, fungi, plants, trees and common props come from small fixed sets of painted variants (a dozen stones, a few trees), placed with turns, scaling and mirroring. The engine does this on large floors by itself; use it for anything a dungeon has many of. The arrangement may differ from a full painting, but quality, geometry and gameplay may not. Room shapes, the centrepiece, set pieces and mechanisms stay painted for the dungeon. See Reusable artwork in `references/engine-api.md`.
 - **Fog of war and secrets:** when players should not see the whole map, turn on fog and occlusion for the floor: the DM reveals rooms, walls and closed doors stop light and sight, and secret doors look like wall until the DM marks them found. On floors of several rooms, the DM window's Entire Map shows the whole floor, fog lifted, and reveals or conceals a room on click. See Fog of war and occlusion in `references/engine-api.md`.
 - **Day and night:** places under the open sky get one DM switch between sunlight and moonlight; lamps out of doors light themselves at night; light reaches indoors through windows and open doors. See Day and night in `references/engine-api.md`.
 - **Weather:** the same places get one DM selector, Clear / Rain / Snow / Thunderstorm. Rain wets exposed surfaces, snow applies stationary cover, and storms add lightning. See Weather in `references/engine-api.md`.
@@ -27,7 +28,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 **2. Compose.** Decide the room's shape, focal point, palette (two or three dominant colours, one accent), light sources, and what moves while nobody touches anything. Choose a silhouette that suits this place; do not default to the two-wing temple or the octagon. Positions are in map units, 60 to a 5-ft square. A floor is 1920 x 1080 units unless it sets `size:[w,h]`; larger floors are tiled by the engine (see Large floors in `references/engine-api.md`). Units are not screen pixels: the engine scales the map to the window and caps what it renders at 1920 x 1080 pixels. Write the coordinates down first.
 
-**3. Gather artwork.** Open `library/gallery-props.png`, `library/gallery-mechanisms.png` and `library/gallery-countryside.png` to see what exists. Read `references/art-direction.md` for how the look is made. Expect to paint new pieces: each dungeon should have a few objects drawn only for it, above all its centrepiece.
+**3. Gather artwork.** Open `library/gallery-props.png`, `library/gallery-mechanisms.png` and `library/gallery-countryside.png` to see what exists. Read `references/art-direction.md` for how the look is made. Expect to paint new pieces: each dungeon should have a few objects drawn only for it, above all its centrepiece. When you paint something there will be many of (a new fungus, a crystal cluster), make it a reusable kind with a few variants rather than painting every copy.
 
 **4. Build.** Create `dungeons/<slug>/` in the user's project (not inside this skill) with `dungeon.js`, and optionally `dungeon.css`, `library.js` (new drawing code) and `assets/` (images). `references/engine-api.md` has the full interface and a starting skeleton. Read `examples/tidewell/dungeon.js` for a compact complete example, and `references/mechanics.md` for proven puzzle patterns.
 
@@ -35,7 +36,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 
 **6. Give every action a visible consequence within a fraction of a second:** movement, light, particles, a ripple, a shake. Failure should look dramatic; success should change the room.
 
-**7. DM window.** Show the solution, live state, a control for every puzzle element, solve and undo, and the clues. List phrases unique to the solution in `secrets`, so the tests can prove they never reach the player page.
+**7. DM window.** The engine supplies the Beholden interface and its collapsible sections. Define state, actions and interactive objects, and use `dm()` with `btn()` for puzzle controls and solution text when needed. Use `dmStatus` for useful live state, `dmNotes` for supplied Adventure or DM notes, and `dmHandouts` for authored clues and handouts. Give interactive objects readable `label` values. The shared stylesheet and logo are embedded automatically. Keep styling out of room content and keep DM-only phrases in `secrets` so browser tests can check the player page.
 
 **8. Test.** Write `dungeons/<slug>/test.mjs`, then run `node <this skill>/scripts/test.mjs dungeons/<slug>`. It builds the file, plays it in a real browser and saves screenshots. Cover the solution, each kind of wrong answer, tempting shortcuts, reset mid-action, overrides and refresh. When the state space is small enough, try every combination and assert that only the intended solutions win. See `references/testing.md`.
 
@@ -44,6 +45,14 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 **10. Deliver.** `node <this skill>/scripts/release.mjs dungeons/<slug>` freezes a numbered copy that later work cannot alter. Tell the user where it is, how to play it, the solution, any rules you invented, and anything you could not test.
 
 **11. Give back.** If you made something reusable, offer to add it to the library, following `references/growing-the-library.md`.
+
+## From a map or an adventure
+When the user supplies a battle-map image or a Beholden adventure export (`*.adventure.json`), build from them instead of inventing the layout or the story. Example: `dungeons/failing-weave` in the project.
+1. **Trace the map.** Write `import/seeds.json` in the dungeon folder: one point per area label on the map, in image pixels, with the area's id (`{"id":"16B","x":3160,"y":3720,"note":"..."}`; several points may share an id; `"water":true` keeps a point in water). Then `node <this skill>/scripts/trace-map.mjs <image> --square <pixels per square> --areas import/seeds.json --margin 8 --out import`. Open `import/overlay.png` and compare it with the image square by square; adjust seeds, or the colour rules at the top of the script for maps painted differently, until each area and passage matches. Copy `geometry.json` and `areas.json` into `data/`: every JSON file there becomes `DATA.<name>` in the page. The image itself is never put in the page.
+2. **Read the adventure.** `node <this skill>/scripts/read-adventure.mjs <export> --out import` writes `adventure.md` and `adventure.json`: the notes by area, the adventure-wide notes, and only the names of encounters and treasure. Put what the DM needs into `data/notes.json` and show it in each room's `dm()`. Encounters, statistics, treasure, conditions and initiative stay in Beholden; never copy them into the page.
+3. **Build one tiled floor.** Paint rock, cave floor, water and other ground from the traced loops in the floor's `paint`; make each area a room with `shape` from `areas.json`, fog and occlusion on, and `occludeRun` along the cave outline. Dress areas with reusable kinds placed from the area's own seeded points, and paint set pieces where the map draws them.
+4. **Only what the source says.** Give the DM controls only for states the notes describe (a hidden gate found, a check's stated outcome, a finale). Record the result the DM reports rather than rolling for them. Anything the source leaves open, such as an object the map does not place, stays out and goes in your report.
+5. **Test against the source:** labelled points inside their rooms, islands, crossings and gates where the map shows them, notes only in the DM window, events on areas whose tiles are not loaded, restart and targeted reset.
 
 ## Things that go wrong
 - **Flat stickers.** An object painted without its material pass gets no relief from the lights. Use `stone`, `wood`, `cloth` or `metal`, or pass a `mat()` to `fill` and `ink`.
@@ -56,6 +65,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
   - Give `ambient` as a fixed colour, not a function. Shader effects in `draw` (water, veils, mist) animate on the decorative frames; they need no loop of their own.
   - Paint walls, terrain, vegetation and furniture into the floor once. Clear weather is still, snow is static cover, and rain and storms animate only where the sky reaches.
   - In `test.mjs`, check the solved or opened state with `d.idle()` (see `references/testing.md`).
+- **Hundreds of variants.** Every distinct set of options to a reusable kind makes its own variants. Pass sizes as `scale` (or the kind's size option), not random colours or shapes in the options.
 - **Stale timers.** Use `later()`, never `setTimeout`: reset and room changes cancel it.
 - **Lost state.** Facts go in `S`, followed by `save()`. Animation values go in `anim`.
 - **Too dark to play.** Moody is good, but players must read every square. Check the centre of the room.
@@ -64,7 +74,7 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 ## Files
 | Path | What it is |
 |---|---|
-| `engine/` | Painter, image import, lighting, particles, fog and sight, sky, tiles for large floors, core, page shell |
+| `engine/` | Painter, reusable artwork, image import, lighting, particles, fog and sight, sky, tiles for large floors, core, page shell |
 | `library/` | Architecture, props, mechanisms, glyphs, countryside (outdoors and cottages); gallery images |
 | `references/engine-api.md` | Every function, the room interface, a skeleton |
 | `references/art-direction.md` | How the look is made; recipes for new materials and objects |
@@ -76,8 +86,9 @@ Look at `references/images/shadow-temple.png` and `references/images/tidewell-so
 | `examples/shadow-temple/v1.1/`, `examples/tidewell/` | Source and tests of two finished dungeons; copy their rendering hooks |
 | `examples/gallery/` | Source of the gallery images; also shows a two-room dungeon |
 | `scripts/fixtures/golden/` | The original Shadow Temple page, used only by the regression test. Never edit it |
-| `scripts/fixtures/scale.mjs` | Generated 4- to 64-chamber floors for the large-floor test and benchmark |
+| `scripts/fixtures/scale.mjs`, `scripts/fixtures/wild.mjs` | Generated 4- to 64-chamber floors and a large woodland, for the large-floor and reusable-artwork tests and the benchmark |
 | `scripts/firefox.mjs` | Firefox driver for `scale-benchmark.mjs --firefox` |
+| `scripts/trace-map.mjs`, `scripts/read-adventure.mjs` | Map import (outlines and areas traced from an image) and adventure import (notes from a Beholden export) |
 
 **Where to learn from.** This file, `engine/`, `library/`, `references/` and `examples/` are the only sources for new work, and they follow the current rendering rules. Frozen pages (`releases/` in any dungeon folder, and `scripts/fixtures/golden/`) are kept as history and for regression only. They use retired techniques, such as per-frame flicker and full-rate effects, so never read them for patterns or copy from them.
 

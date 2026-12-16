@@ -41,16 +41,264 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 
 </style>
 <!-- stylesheet text for the DM window; inert on this page -->
-<script type="text/plain" id="dmcss">
-body{margin:0;padding:22px 26px 40px;background:#16121a;color:#e8dcc6;font:16px/1.5 Georgia,serif}
-h1{font-size:22px;margin:0 0 2px;color:#e2c48d}#r h1~h1{margin-top:26px}
-h2{font-size:15px;letter-spacing:1.5px;text-transform:uppercase;color:#b99be0;margin:20px 0 8px;border-bottom:1px solid #443650;padding-bottom:4px}
-button{font:15px Georgia,serif;color:#e8dcc6;background:#2b2233;border:1px solid #7b6445;border-radius:4px;padding:7px 12px;margin:0 6px 6px 0;cursor:pointer}
-button:hover{background:#46355a}button.on{background:#7a5a24;border-color:#f0c878}.danger{border-color:#a3483c}
-table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid #2c2433}td button{margin:0 4px 0 0;padding:4px 10px}
-#ovc{display:block;width:100%;border:1px solid #443650;border-radius:4px;background:#060509}#ov{margin:4px 0 10px}#ovk{margin:6px 0 0;font-size:14px;color:#9a8ca6}
-.ok{color:#8fe0a0}.no{color:#f0a080}.log{font-size:15px;border-left:3px solid #a3483c;padding:2px 0 2px 10px;margin:0 0 8px}.log b{color:#ffd98a}small{color:#9a8ca6}
+<script type="text/plain" id="dmcss">.bdb-dm {
+  --bdb-bg: #0d1525;
+  --bdb-text: #e8edf5;
+  --bdb-muted: rgba(160,180,220,.75);
+  --bdb-muted-root: rgba(160,180,220,.72);
+  --bdb-surface: rgba(255,255,255,.055);
+  --bdb-panel: rgba(255,255,255,.035);
+  --bdb-border: rgba(255,255,255,.13);
+  --bdb-panel-border: rgba(255,255,255,.09);
+  --bdb-input: rgba(0,0,0,.30);
+  --bdb-modal: rgba(13,21,37,.97);
+  --bdb-scrim: rgba(0,0,0,.72);
+  --bdb-primary: #f0a500;
+  --bdb-gold: #fbbf24;
+  --bdb-accent: #a78bfa;
+  --bdb-info: #38b6ff;
+  --bdb-info-bg: rgba(56,182,255,.08);
+  --bdb-info-border: rgba(56,182,255,.22);
+  --bdb-good: #5ecb6b;
+  --bdb-warn: #ff8c42;
+  --bdb-danger: #ff5d5d;
+  --bdb-ritual: #60a5fa;
+  --bdb-orange: #fb923c;
+  --bdb-damage: #f87171;
+  --bdb-focus: rgba(240,165,0,.40);
+  --bdb-radius: 10px;
+  --bdb-panel-radius: 14px;
+  --bdb-scale: 1;
+  --bdb-hero: calc(30px * var(--bdb-scale));
+  --bdb-title: calc(18px * var(--bdb-scale));
+  --bdb-large: calc(17px * var(--bdb-scale));
+  --bdb-body: calc(15px * var(--bdb-scale));
+  --bdb-medium: calc(14px * var(--bdb-scale));
+  --bdb-subtitle: calc(13px * var(--bdb-scale));
+  --bdb-small: calc(12px * var(--bdb-scale));
+  --bdb-tiny: calc(10px * var(--bdb-scale));
+  --bdb-gap-2: 2px;
+  --bdb-gap-4: 4px;
+  --bdb-gap-6: 6px;
+  --bdb-gap-8: 8px;
+  --bdb-gap-10: 10px;
+  --bdb-page: 10px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--bdb-page);
+  color: var(--bdb-text);
+  background: var(--bdb-bg);
+  font: var(--bdb-large) system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.bdb-dm *, .bdb-dm *::before, .bdb-dm *::after { box-sizing: inherit; }
+.bdb-dm :where(button, input, select, textarea) { font-family: inherit; }
+.bdb-dm .bdb-stack { display: grid; min-width: 0; gap: var(--bdb-gap-8); align-content: start; }
+.bdb-dm .bdb-row { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: var(--bdb-gap-6); }
+.bdb-dm .bdb-scroll { min-width: 0; min-height: 0; overflow: auto; }
+.bdb-dm .bdb-header {
+  background: radial-gradient(120% 200% at 0% 0%, rgba(251,191,36,.22) 0%, rgba(56,182,255,.10) 42%, rgba(255,255,255,.03) 100%);
+  border-bottom: 1px solid rgba(251,191,36,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  padding: 8px 16px;
+}
+.bdb-dm .bdb-title { margin: 0; font-size: var(--bdb-title); font-weight: 800; overflow-wrap: anywhere; }
+.bdb-dm .bdb-meta { margin: 0; color: var(--bdb-muted); font-size: var(--bdb-small); }
+.bdb-dm .bdb-number { font-variant-numeric: tabular-nums; }
+.bdb-dm .bdb-panel {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bdb-panel-border);
+  border-radius: var(--bdb-panel-radius);
+  background: var(--bdb-panel);
+}
+.bdb-dm .bdb-card { min-width: 0; padding: 8px 10px; border: 1px solid var(--bdb-border); border-radius: var(--bdb-radius); background: var(--bdb-surface); }
+.bdb-dm .bdb-card-label { margin-bottom: 4px; color: var(--bdb-muted); font-size: var(--bdb-tiny); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.bdb-dm .bdb-card-value { font-size: var(--bdb-subtitle); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bdb-dm .bdb-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--bdb-accent);
+  font-size: var(--bdb-tiny);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.bdb-dm .bdb-section::after { content: ""; flex: 1 1 12px; height: 1px; background: color-mix(in srgb, var(--bdb-accent) 30%, transparent); }
+.bdb-dm .bdb-panel-body { margin-top: 8px; }
+.bdb-dm summary.bdb-section { cursor: pointer; user-select: none; list-style: none; }
+.bdb-dm summary.bdb-section::-webkit-details-marker { display: none; }
+.bdb-dm .bdb-caret { order: 1; width: 10px; flex: none; text-align: center; line-height: 1; transform: rotate(-90deg); transition: transform 120ms ease; }
+.bdb-dm details[open] > summary .bdb-caret { transform: rotate(0); }
+.bdb-dm .bdb-divider { margin: 0; border: 0; border-top: 1px solid var(--bdb-border); }
+.bdb-dm .bdb-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--bdb-radius);
+  background: var(--bdb-primary);
+  color: var(--bdb-bg);
+  font-size: var(--bdb-medium);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: filter 120ms ease, transform 80ms ease;
+}
+.bdb-dm .bdb-button:hover:not(:disabled) { filter: brightness(1.10); }
+.bdb-dm .bdb-button:active:not(:disabled) { transform: translateY(1px); }
+.bdb-dm .bdb-button:disabled { opacity: .60; cursor: not-allowed; }
+.bdb-dm .bdb-ghost { background: transparent; color: var(--bdb-text); border: 1px solid var(--bdb-border); }
+.bdb-dm .bdb-danger { background: var(--bdb-danger); color: var(--bdb-bg); }
+.bdb-dm .bdb-health { background: var(--bdb-good); color: var(--bdb-bg); }
+.bdb-dm .bdb-bloody { background: var(--bdb-warn); color: var(--bdb-bg); }
+.bdb-dm .bdb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  color: var(--bdb-text);
+  background: rgba(255,255,255,.0156);
+  border: 1px solid var(--bdb-border);
+  border-radius: var(--bdb-radius);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.bdb-dm .bdb-icon svg { flex: none; }
+.bdb-dm .bdb-icon-small { padding: 5px 6px; }
+.bdb-dm .bdb-icon:hover:not(:disabled) { background: rgba(255,255,255,.039); }
+.bdb-dm .bdb-icon:disabled { opacity: .45; cursor: not-allowed; }
+.bdb-dm :is(.bdb-icon, .bdb-button)[aria-pressed="true"] {
+  color: var(--bdb-accent);
+  background: color-mix(in srgb, var(--bdb-accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bdb-accent) 40%, transparent);
+}
+.bdb-dm :is(.bdb-icon, .bdb-button)[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bdb-accent) 32%, transparent);
+  filter: none;
+}
+.bdb-dm .bdb-quiet-danger { color: var(--bdb-danger); background: rgba(255,93,93,.08); border: 1px solid rgba(255,93,93,.40); }
+.bdb-dm .bdb-quiet-danger:hover:not(:disabled) { background: rgba(255,93,93,.16); border-color: rgba(255,93,93,.68); }
+.bdb-dm .bdb-nav {
+  padding: 5px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--bdb-radius);
+  color: var(--bdb-muted);
+  font-size: var(--bdb-medium);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bdb-dm .bdb-nav:is([aria-current="true"], [aria-pressed="true"]) { color: var(--bdb-gold); background: #fbbf2418; font-weight: 700; }
+.bdb-dm .bdb-label { color: var(--bdb-text); font-size: var(--bdb-small); }
+.bdb-dm .bdb-check { display: inline-flex; align-items: center; gap: 7px; }
+.bdb-dm .bdb-field {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bdb-border);
+  border-radius: var(--bdb-radius);
+  background: var(--bdb-input);
+  color: var(--bdb-text);
+  font-size: var(--bdb-medium);
+  transition: border-color 120ms ease;
+}
+.bdb-dm textarea.bdb-field { min-height: 120px; resize: vertical; line-height: 1.5; }
+.bdb-dm select.bdb-field { width: auto; max-width: 100%; padding: 6px 10px; font-weight: 600; cursor: pointer; }
+.bdb-dm select.bdb-field option { color: var(--bdb-text); background: var(--bdb-bg); }
+.bdb-dm select.bdb-field option:checked { color: var(--bdb-bg); background: var(--bdb-info); }
+.bdb-dm select.bdb-field:disabled { opacity: .55; cursor: not-allowed; }
+.bdb-dm input[type="number"] { appearance: textfield; }
+.bdb-dm input[type="number"]::-webkit-inner-spin-button,
+.bdb-dm input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.bdb-dm :is(input, select, textarea):focus,
+.bdb-dm :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--bdb-focus); outline-offset: 2px; }
+.bdb-dm .bdb-badge {
+  --bdb-badge-color: var(--bdb-accent);
+  display: inline-flex;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bdb-badge-color) 26.667%, transparent);
+  background: color-mix(in srgb, var(--bdb-badge-color) 9.412%, transparent);
+  color: var(--bdb-badge-color);
+  font-size: var(--bdb-small);
+  font-weight: 700;
+}
+.bdb-dm .bdb-dialog {
+  width: min(440px, calc(100% - 48px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bdb-modal);
+  color: var(--bdb-text);
+  border: 1px solid var(--bdb-border);
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.45);
+}
+.bdb-dm .bdb-dialog::backdrop { background: var(--bdb-scrim); }
+.bdb-dm .bdb-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--bdb-border); }
+.bdb-dm .bdb-dialog-title { margin: 0; font-size: var(--bdb-large); font-weight: 900; }
+.bdb-dm .bdb-dialog-close { min-width: 44px; min-height: 44px; border-radius: 8px; background: transparent; }
+.bdb-dm .bdb-dialog-body { display: grid; gap: 20px; padding: 20px; font-size: var(--bdb-body); line-height: 1.5; }
+.bdb-dm .bdb-dialog-body p { margin: 0; }
+.bdb-dm .bdb-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 4px; border-top: 1px solid var(--bdb-border); }
+.bdb-dm .bdb-status { font-size: var(--bdb-medium); color: var(--bdb-muted); }
+.bdb-dm .bdb-status-good { color: var(--bdb-good); }
+.bdb-dm .bdb-status-error { color: var(--bdb-danger); }
+.bdb-dm .bdb-status-warn { color: var(--bdb-warn); }
+.bdb-dm .bdb-status-info { color: var(--bdb-info); }
+.bdb-dm .bdb-log { max-height: 12rem; margin: 0; padding: 0 3px 0 0; list-style: none; scrollbar-gutter: stable; font-size: var(--bdb-subtitle); }
+.bdb-dm .bdb-log li { display: flex; align-items: baseline; gap: var(--bdb-gap-8); padding: 4px 0; overflow-wrap: anywhere; }
+.bdb-dm .bdb-log li + li { border-top: 1px solid var(--bdb-panel-border); }
+.bdb-dm .bdb-log time { flex: none; color: var(--bdb-muted); font-size: var(--bdb-small); font-variant-numeric: tabular-nums; }
+.bdb-dm .bdb-watermark { display: block; justify-self: end; width: 72px; height: 72px; object-fit: contain; opacity: .10; pointer-events: none; user-select: none; }
+@media (max-width: 1024px) {
+  .bdb-dm .bdb-dialog { width: min(440px, calc(100% - 16px)); max-height: calc(100dvh - 16px); }
+}
+@media (max-width: 900px) { .bdb-dm { --bdb-page: 8px; } }
+@media (max-width: 768px) { .bdb-dm { --bdb-hero: calc(22px * var(--bdb-scale)); } }
+@media (max-width: 480px) { .bdb-dm { --bdb-page: 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .bdb-dm :is(.bdb-button, .bdb-icon, .bdb-field, .bdb-caret) { transition: none; }
+}
+.bdb-dm { padding: 0; height: 100dvh; display: flex; flex-direction: column; color-scheme: dark; }
+.bdb-dm .bdb-header { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px var(--bdb-page); }
+.bdb-dm .bdb-header .bdb-badge { --bdb-badge-color: var(--bdb-gold); }
+.bdb-dm .bdb-header .bdb-watermark { margin-inline-start: auto; width: 44px; height: 44px; opacity: .25; }
+.bdb-dm main { flex: 1; padding: var(--bdb-page); scrollbar-gutter: stable; }
+.bdb-dm [hidden] { display: none !important; }
+.bdb-dm .bdb-panel { padding: 9px 12px; }
+.bdb-dm .bdb-panel-body { font-size: var(--bdb-body); line-height: 1.4; overflow-wrap: anywhere; }
+.bdb-dm .bdb-panel-body p { margin: 5px 0; }
+.bdb-dm .bdb-panel-body h2,.bdb-dm .bdb-panel-body h3 { margin: 8px 0 4px; font-size: var(--bdb-subtitle); color: var(--bdb-accent); }
+.bdb-dm .bdb-panel-body article + article { border-top: 1px solid var(--bdb-panel-border); margin-top: 8px; padding-top: 4px; }
+.bdb-dm button.bdb-button { padding: 5px 10px; margin: 2px 5px 2px 0; }
+.bdb-dm button.on { background: #fbbf2418; border-color: var(--bdb-gold); color: var(--bdb-gold); }
+.bdb-dm button.danger { border-color: var(--bdb-danger); color: var(--bdb-danger); }
+.bdb-dm #p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.bdb-dm #p label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bdb-dm #torch { accent-color: var(--bdb-gold); }
+.bdb-dm #ovc { display: block; width: 100%; background: var(--bdb-input); border: 1px solid var(--bdb-border); border-radius: var(--bdb-radius); }
+.bdb-dm #ovk, .bdb-dm small { color: var(--bdb-muted); }
+.bdb-dm .ok { color: var(--bdb-good); }
+.bdb-dm .no, .bdb-dm .confirm { color: var(--bdb-warn); }
+.bdb-dm table { border-collapse: collapse; width: 100%; }
+.bdb-dm td,.bdb-dm th { border-bottom: 1px solid var(--bdb-panel-border); padding: 4px 6px; text-align: left; }
+.bdb-dm .object { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--bdb-panel-border); }
+.bdb-dm .bdb-caret::before { content: ""; display: inline-block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); }
+.bdb-dm #room-visibility { max-height: 9.5rem; overflow: auto; scrollbar-gutter: stable; }
+.bdb-dm #room-visibility:empty { display: none; }
+.bdb-dm #notes { max-height: 22rem; overflow: auto; scrollbar-gutter: stable; }
 </script>
+<script type="text/plain" id="dmmark">data:image/png;base64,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</script>
 </head>
 <body>
 <div id="stage">
@@ -126,7 +374,7 @@ function stone(L,p,x,y,w,h,base,o={}){
 
 /* ---- helpers added for reuse ------------------------------------------- */
 const reseed=n=>{seed=n};                       // same seed = same artwork, every load
-const both=(L,f)=>{f(L.a);f(L.m)};
+const both=(L,f)=>{f(L.a);f(L.m);if(L.s)f(L.s)};   // L.s: the cast-shadow layer of reusable artwork while it is made (engine/reuse.js)
 /* run fn with both layers moved/rotated/scaled, so props are drawn around 0,0 */
 function at(L,x,y,fn,rot=0,sc=1){both(L,c=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);if(sc!==1)c.scale(sc,sc)});fn(L);both(L,c=>c.restore())}
 function clipTo(L,path,fn){both(L,c=>{c.save();c.clip(path)});fn(L);both(L,c=>c.restore())}
@@ -134,7 +382,7 @@ const poly=pts=>{const p=line(...pts);p.closePath();return p};
 const ngon=(n,r,a=0,ry=r)=>Array.from({length:n},(_,i)=>{const t=a+i/n*TAU;return[Math.cos(t)*r,Math.sin(t)*ry]});
 const lerp=(a,b,k)=>a+(b-a)*k, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 /* soft painted contact shadow (baked, colour layer only) */
-const dropShadow=(L,p,b=16)=>{L.a.save();L.a.shadowColor='#000d';L.a.shadowBlur=b*Q;L.a.shadowOffsetY=6*Q;L.a.shadowOffsetX=2*Q;fill(L,p,'#0a060c');L.a.restore()};
+const dropShadow=(L,p,b=16)=>{if(L.s){fill(L,p,'#0a060c');return castShadow(L,p,b/2,'#000d')}L.a.save();L.a.shadowColor='#000d';L.a.shadowBlur=b*Q;L.a.shadowOffsetY=6*Q;L.a.shadowOffsetX=2*Q;fill(L,p,'#0a060c');L.a.restore()};
 /* groove cut into stone, with a lit lower lip */
 const engrave=(L,p,w)=>{L.a.save();L.a.translate(1.4,1.5);ink(L,p,w*.8,'#fff0d82e');L.a.restore();ink(L,p,w,'#1a1120b8',mat(84,10))};
 /* metal bar, rail or ring with a highlight */
@@ -159,12 +407,117 @@ function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.cli
 
 /* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
 const PROPS={};
-function place(L,name,x,y,o={}){const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
+function place(L,name,x,y,o={}){if(L.reuse&&REUSE.kinds[name]?.prop&&!o.unique)return stamp(L,name,x,y,o);const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
 
 /* ---- palettes: extend or pass your own arrays ---------------------------- */
 const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,107,98]],wall:[[178,158,130],[164,146,124],[188,166,134],[154,140,124]],rock:[[78,66,62],[68,60,62],[86,72,64]],bronze:[166,116,58],iron:[112,116,130],gold:[214,166,70],silver:[176,184,200],
  wood:[[134,88,50],[122,78,44],[146,98,58],[112,72,42]],darkwood:[[86,56,38],[76,50,34],[94,62,42]],
  teal:[[92,118,122],[82,108,114],[102,126,126],[76,100,110]],obsidian:[[52,48,62],[44,42,56],[60,54,70]],sand:[[176,150,108],[164,138,98],[186,162,120]],ice:[[150,184,206],[136,170,196],[168,200,216]],moss:[[92,104,70],[80,94,62],[104,112,80]]};
+
+/* ============================================================================
+   REUSE  (engine/reuse.js): small fixed libraries of reusable artwork.
+   Repeated scenery (rocks, floor slabs, wall blocks, plants, fungi, common props)
+   is painted a few times by its own generator, colour and material together, and
+   then placed: turned, scaled and mirrored where that keeps the light right.
+     reusable(name, kind)            declare a kind (the library does this)
+     stamp(L, name, x, y, o)         place one, picked at random from its variants
+     groundTexture(name, size, make) a seamless square of ground, painted once
+     fillTexture(L, path, t, o)      fill a shape with it, colour and material
+   Variants are made on first use, at full detail (2 pixels a unit), each from its
+   own seed, so a kind a dungeon never places costs nothing and every tile of a
+   large floor shows the same artwork. A kind's cast shadow is kept apart from its
+   artwork and always falls the same way, so a turned rock still has its shadow
+   below and to the right.
+   L.reuse: the library's ground, walls and props use reusable artwork. On by
+   default on a large (tiled) floor; reuse:true on a floor or room turns it on for
+   one painted whole. Off, every function paints exactly as before.
+   ========================================================================== */
+const REUSE={kinds:{},sets:new Map(),tex:new Map(),bytes:0,ms:0,made:0};
+/* kind: n variants; box = size in units ([w,h] or one number), with room for outline and shadow;
+   make(L,o,i) paints variant i around 0,0 (dropShadow and castShadow go to the shadow layer);
+   turn = random turn either way in radians (TAU: any way); vary = random scale either way (.1 = 10%);
+   mirror = may be flipped left to right; shade = [dx,dy] or o=>[dx,dy], where the shadow falls in world units;
+   size = o=>scale for an option such as a radius; key = o=>the options that change the artwork (default: all but rot and scale) */
+function reusable(name,k){REUSE.kinds[name]=Object.assign({n:6,box:100,turn:0,vary:0,mirror:false,shade:[2,6]},k)}
+/* shadow only, on the shadow layer, no offset: blur is its spread in units */
+function castShadow(L,p,blur,c='#000d'){const s=L.s;if(!s)return;s.save();s.filter=`blur(${blur*s.canvas.q}px)`;s.fillStyle=c;s.fill(p);s.restore()}
+const CPU={willReadFrequently:true};   // made on the processor, exactly as the tiles are painted
+/* the finished pixels in an ordinary canvas: Chrome draws from one ten times faster than from a processor canvas, and the
+   same every time (drawing from a canvas still being painted can round differently) */
+const settled=(c,b=[0,0,c.width,c.height])=>{const o=document.createElement('canvas');o.width=b[2];o.height=b[3];o.getContext('2d').putImageData(c.getContext('2d',CPU).getImageData(...b),0,0);return o};
+/* the painted part of same-sized canvases, in pixels with one to spare: [x,y,w,h], or null. Variants keep only this,
+   since drawing transparent margins costs as much as drawing paint (in Firefox above all) */
+function paintedBox(cs){const W=cs[0].width,H=cs[0].height;let x0=W,y0=H,x1=-1,y1=-1;
+ for(const c of cs){const d=c.getContext('2d',CPU).getImageData(0,0,W,H).data;for(let y=0;y<H;y++)for(let x=0,r=y*W*4+3;x<W;x++,r+=4)if(d[r]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ if(x1<0)return null;x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);return[x0,y0,Math.min(W,x1+2)-x0,Math.min(H,y1+2)-y0]}
+const hashText=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h|0};
+const boxOf=(K,o)=>{const b=typeof K.box==='function'?K.box(o):K.box;return typeof b==='number'?[b,b]:b};
+function keyOf(K,name,o){const c=K.key?K.key(o):Object.fromEntries(Object.entries(o).filter(([k])=>k!=='rot'&&k!=='scale'));return name+':'+JSON.stringify(c)}
+/* variant i of a kind with options o: {a, m, box, s (shadow, or null), sbox, w, h}, trimmed to what was painted. Made once, never during the random sequence of a map */
+function variant(name,o,i){
+ const K=REUSE.kinds[name];if(!K)throw Error('No reusable artwork called '+name);
+ const key=keyOf(K,name,o);let set=REUSE.sets.get(key);if(!set)REUSE.sets.set(key,set=[]);if(set[i])return set[i];
+ const t=performance.now(),wasQ=Q,wasSeed=seed,[w,h]=boxOf(K,o);
+ Q=2;let v;
+ try{reseed(hashText(key)+i*7919);const L=layer(w,h,CPU),S=document.createElement('canvas');S.q=1;S.width=w;S.height=h;L.s=S.getContext('2d',CPU);L.s.lineJoin=L.s.lineCap='round';
+  at(L,w/2,h/2,()=>K.make(L,o,i));
+  const b=paintedBox([L.a.canvas,L.m.canvas])||[0,0,1,1],sb=paintedBox([S]),u=(r,k)=>[r[0]/k-w/2,r[1]/k-h/2,r[2]/k,r[3]/k];   // trimmed; box and sbox in units from the centre
+  v={a:settled(L.a.canvas,b),m:settled(L.m.canvas,b),box:u(b,Q),s:sb&&settled(S,sb),sbox:sb&&u(sb,1),w,h};REUSE.bytes+=b[2]*b[3]*8+(sb?sb[2]*sb[3]*4:0)}   // the shadow is blurred anyway: one pixel a unit
+ finally{Q=wasQ;seed=wasSeed}
+ REUSE.ms+=performance.now()-t;REUSE.made++;return set[i]=v;
+}
+/* draw a variant centred on x,y: rot, scale sx/sy (negative sx mirrors), shadow offset sh in world units */
+function drawVariant(L,v,x,y,rot,sx,sy,sh){
+ if(v.s&&sh){const c=L.a;c.save();c.translate(x+sh[0],y+sh[1]);if(rot)c.rotate(rot);c.scale(sx,sy);c.drawImage(v.s,...v.sbox);c.restore()}
+ for(const[c,img]of[[L.a,v.a],[L.m,v.m]]){c.save();c.translate(x,y);if(rot)c.rotate(rot);c.scale(sx,sy);c.drawImage(img,...v.box);c.restore()}
+}
+/* place one of a kind. Always draws the same four random numbers, so maps stay in step whichever variant is shown.
+   o.rot and o.scale work as in place(); o.v picks a variant */
+function stamp(L,name,x,y,o={}){
+ const K=REUSE.kinds[name];if(!K)throw Error('No reusable artwork called '+name);
+ const i=Math.min(K.n-1,R()*K.n|0),tu=(R()*2-1)*K.turn,va=1+(R()*2-1)*K.vary,fl=K.mirror&&R()<.5?-1:1;if(!K.mirror)R();
+ const[w,h]=boxOf(K,o),sc=(o.scale||1)*va*(K.size?K.size(o):1),r=Math.hypot(w,h)/2*sc;
+ if(!inView(viewOf(L),x-r,y-r,2*r,2*r,40))return;
+ drawVariant(L,variant(name,o,o.v??i),x,y,(o.rot||0)+tu,sc*fl,sc,typeof K.shade==='function'?K.shade(o):K.shade);
+}
+/* a library prop that place() takes from reusable variants when L.reuse is on. sizeBy = [option, its default, the size
+   the variants are painted at]: that option then scales the artwork instead of making new variants. free = options passed
+   through without making new variants. place(L,name,x,y,{unique:true}) always paints its own */
+function reusableProp(name,k={}){const[sk,def,base]=k.sizeBy||[],free=k.free||[];
+ reusable(name,Object.assign({prop:true,size:sk?o=>(o[sk]??def)/base:undefined,
+  key:o=>Object.fromEntries(Object.entries(o).filter(([q])=>q!=='rot'&&q!=='scale'&&q!==sk&&!free.includes(q))),
+  make:(L,o)=>PROPS[name](L,sk?{...o,[sk]:base}:o)},k))}
+/* seamless ground: make(L,size) paints a size x size square; anything crossing an edge comes back on the other side */
+function groundTexture(name,size,make){
+ let t=REUSE.tex.get(name);if(t)return t;
+ const ms=performance.now(),wasQ=Q,wasSeed=seed;Q=2;
+ try{const L=layer(size,size,CPU);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){reseed(hashText(name));at(L,dx*size,dy*size,()=>make(L,size))}
+  t={a:settled(L.a.canvas),m:settled(L.m.canvas),size};REUSE.bytes+=size*size*Q*Q*8}
+ finally{Q=wasQ;seed=wasSeed}
+ REUSE.ms+=performance.now()-ms;REUSE.tex.set(name,t);return t;
+}
+/* the device-pixel rectangle [x,y,w,h] of bounds (units) plus pad on context c, within its canvas; null if none or if c is turned */
+function deviceRect(c,b,pad){const T=c.getTransform(),cw=c.canvas.width,ch=c.canvas.height;if(T.b||T.c)return null;if(!b)return[0,0,cw,ch];
+ const x0=Math.max(0,Math.floor((b[0]-pad)*T.a+T.e)),y0=Math.max(0,Math.floor((b[1]-pad)*T.d+T.f)),x1=Math.min(cw,Math.ceil((b[0]+b[2]+pad)*T.a+T.e)),y1=Math.min(ch,Math.ceil((b[1]+b[3]+pad)*T.d+T.f));
+ return x1>x0&&y1>y0?[x0,y0,x1-x0,y1-y0]:[0,0,0,0]}
+/* a path filled with style and blurred by blur units (its spread, as for filter blur), painted at up to a quarter of the resolution
+   (less for a narrow blur) and drawn back up: a large soft shape costs a sixteenth as much. The small canvas's pixels sit on a grid fixed to the world, so tiles agree. bounds = [x,y,w,h] around the path */
+function softFill(c,path,style,blur,bounds){
+ const T=c.getTransform(),f=Math.max(1,Math.min(4,Math.floor(blur*Math.abs(T.a)/3))),r=deviceRect(c,bounds,blur*3);if(!r){c.save();c.filter=`blur(${blur*Q}px)`;c.fillStyle=style;c.fill(path);c.restore();return}
+ if(!r[2])return;const ox=r[0]-((r[0]-T.e)%f+f)%f,oy=r[1]-((r[1]-T.f)%f+f)%f,w=Math.ceil((r[0]+r[2]-ox)/f)+1,h=Math.ceil((r[1]+r[3]-oy)/f)+1;
+ const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d',CPU);x.setTransform(T.a/f,0,0,T.d/f,(T.e-ox)/f,(T.f-oy)/f);x.filter=`blur(${blur*T.a/f}px)`;x.fillStyle=style;x.fill(path);
+ c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(...r);c.clip();c.drawImage(k,ox,oy,w*f,h*f);c.restore()}
+/* fill a shape with a texture, colour and material. The pattern is fixed to the world, so tiles meet without a seam.
+   soft: fade it out over that many units at the shape's edge instead of cutting it; bounds: [x,y,w,h] around the shape, which keeps that cheap */
+function fillTexture(L,path,t,o={}){
+ for(const[c,img]of[[L.a,t.a],[L.m,t.m]]){
+  let x=c,k=null,r=null;
+  if(o.soft){r=deviceRect(c,o.bounds,o.soft*3)||[0,0,c.canvas.width,c.canvas.height];if(!r[2])continue;   // the shape, blurred, as a mask; then the texture through it
+   const T=c.getTransform();k=document.createElement('canvas');k.width=r[2];k.height=r[3];x=k.getContext('2d',CPU);x.setTransform(T.a,T.b,T.c,T.d,T.e-r[0],T.f-r[1]);softFill(x,path,'#fff',o.soft,o.bounds);x.globalCompositeOperation='source-in'}
+  const p=x.createPattern(img,'repeat');p.setTransform(new DOMMatrix().scale(1/2));x.fillStyle=p;if(k)x.fillRect(-1e6,-1e6,2e6,2e6);else x.fill(path);
+  if(k){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(k,r[0],r[1]);c.restore()}
+ }
+}
 
 /* ============================================================================
    ART  (engine/art.js): imported images, embedded by the build script.
@@ -213,16 +566,22 @@ function boulders(L,o={}){
  const list=[];for(let y=-30;y<FH+60;y+=52)for(let x=x0;x<x1;x+=62)list.push([x+rr(-24,24),y+rr(-20,20),rr(30,64)]);
  list.sort((p,q)=>p[2]-q[2]+rr(-14,14));
  for(const[x,y,r]of list)region(L,x-r*2,y-r*2,r*4,r*4,()=>{
+  if(L.reuse){const big=r>=46;return stamp(L,'boulder',x,y,{tones,big,scale:r/(big?54:36)})}
+  boulder(L,x,y,r,tones);
+ },30);
+}
+/* one boulder of the rock fill */
+function boulder(L,x,y,r,tones){
   const n=13,ph=R()*TAU,sx=rr(1,1.4),pts=Array.from({length:n},(_,i)=>{const t=ph+i/n*TAU,k=r*rr(.78,1.2);return[x+Math.cos(t)*k*sx,y+Math.sin(t)*k]}),p=smooth(pts);
-  L.a.save();L.a.shadowColor='#000';L.a.shadowBlur=13*Q;L.a.shadowOffsetY=5*Q;fill(L,p,'#000');L.a.restore();
+  if(L.s){fill(L,p,'#000');castShadow(L,p,6.5,'#000')}else{L.a.save();L.a.shadowColor='#000';L.a.shadowBlur=13*Q;L.a.shadowOffsetY=5*Q;fill(L,p,'#000');L.a.restore()}
   stone(L,p,x-r*1.5,y-r*1.2,r*3,r*2.4,pick(tones),{top:128,ink:3,hatch:r/4,shine:70});
   const{a,m}=L;m.save();m.clip(p);const g=m.createRadialGradient(x-r*.1,y-r*.15,r*.1,x,y,r*1.25);g.addColorStop(0,mat(175,80));g.addColorStop(.6,mat(135,55));g.addColorStop(1,mat(45,10));m.fillStyle=g;m.fillRect(x-r*2,y-r*2,r*4,r*4);m.restore();
   a.save();a.clip(p);// chiselled facets: a lit and a shaded side on each plane
   for(let i=0;i<7;i++){const t=R()*TAU,d=r*rr(.15,.75),fx=x+Math.cos(t)*d*sx,fy=y+Math.sin(t)*d,q=r*rr(.22,.5),f=line(...Array.from({length:5},(_,k)=>{const u=t+k/5*TAU;return[fx+Math.cos(u)*q*rr(.7,1.3),fy+Math.sin(u)*q*rr(.6,1.1)]}));f.closePath();
    const up=Math.sin(t)<.1;a.fillStyle=up?'#ffe8cc1c':'#0a060c4a';a.fill(f);m.save();m.clip(p);m.globalAlpha=.5;m.fillStyle=mat(up?190:105,60);m.fill(f);m.restore();ink(L,f,1.5,'#0f0b1280')}
   for(let i=0;i<4;i++)crack(L,x+rr(-r,r)*.7,y+rr(-r,r)*.7,r*rr(.5,1),undefined,2);a.restore();
- },30);
 }
+reusable('boulder',{n:8,box:o=>o.big?[230,180]:[170,134],mirror:true,vary:.06,shade:[0,5],key:o=>({tones:o.tones,big:o.big}),make:(L,o)=>boulder(L,0,0,o.big?54:36,o.tones)});
 
 /* [golden] large flagstones in mixed sizes, aligned to the 60-unit grid.
    path = Path2D of the room; area x,y,w,h should cover it in multiples of 120 */
@@ -232,17 +591,21 @@ function flagstones(L,path,o={}){
   fill(L,box(0,0,FW,FH),o.grout||'#1a141c',mat(80));
   for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120)region(L,x,y,120,120,()=>{
    const t=R();let c=t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
-   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
+   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;if(L.reuse){stamp(L,'flag',X+w/2-1.6,Y+h/2-1.6,{w:w-3.2,h:h-3.2,tone,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58));continue}stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
   },30);
  });
 }
+
+reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine})}});   // cracks stay painted per slab, so no two slabs share one
 
 /* small rounded cobbles: streets, cellars, kitchens */
 function cobbles(L,path,o={}){
  const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
  clipTo(L,path,()=>{fill(L,box(0,0,FW,FH),o.grout||'#17131a',mat(70));let row=0;
-  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);region(L,cx-r,cy-r,r*2,r*2,()=>stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30}),10)}});
+  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);region(L,cx-r,cy-r,r*2,r*2,()=>L.reuse?stamp(L,'cobble',cx,cy,{s,tone,scale:r/(s*.51)}):stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30}),10)}});
 }
+
+reusable('cobble',{n:10,box:o=>o.s*1.5,mirror:true,key:o=>({s:o.s,tone:o.tone}),make:(L,o)=>{const r=o.s*.51;stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+rr(-2,2),p[1]+rr(-2,2)])),-r,-r,r*2,r*2,pick(o.tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});
 
 /* wooden boards. dir 'h' or 'v' */
 function planks(L,path,o={}){
@@ -296,12 +659,20 @@ function walls(L,runs,o={}){
   bands.push([x,y,dx,dy,len]);
  }
  const rect=(b,o,t,s=0,l=b[4])=>{const[x,y,dx,dy]=b,ax=x+dx*s+dy*o,ay=y+dy*s-dx*o,bx=x+dx*(s+l)+dy*(o+t),by=y+dy*(s+l)-dx*(o+t);return[Math.min(ax,bx),Math.min(ay,by),Math.abs(ax-bx),Math.abs(ay-by)]};
- const sh=new Path2D();bands.forEach(b=>sh.rect(...rect(b,0,T)));wallShade(L,sh);
- for(const b of bands)for(const[o,t]of[[1,15],[17,24]]){let s=0;while(s<b[4]-1){let l=o>1?rr(26,44):rr(18,30);if(b[4]-s-l<14)l=b[4]-s;const q=rect(b,o,t,s+.8,l-1.6);stone(L,slab(...q,1.1,4),...q,pick(tone).map(v=>v*(o>1?.82:1.08)),{top:o>1?225:205,ink:2,hatch:2,shine:26});s+=l}}
+ const sh=new Path2D();bands.forEach(b=>sh.rect(...rect(b,0,T)));wallShade(L,sh,ptsBox(runs.flat(),T+8));
+ for(const b of bands)for(const[o,t]of[[1,15],[17,24]]){let s=0;while(s<b[4]-1){let l=o>1?rr(26,44):rr(18,30);if(b[4]-s-l<14)l=b[4]-s;const q=rect(b,o,t,s+.8,l-1.6);(L.reuse?wallBlock(L,q,tone,o>1,!!b[2]):stone(L,slab(...q,1.1,4),...q,pick(tone).map(v=>v*(o>1?.82:1.08)),{top:o>1?225:205,ink:2,hatch:2,shine:26}));s+=l}}
 }
+/* one wall block from the reusable set: the nearest of four lengths, stretched to fit. q = [x,y,w,h]; hor = the wall runs left to right */
+function wallBlock(L,q,tone,inner,hor){const[x,y,w,h]=q,l=hor?w:h,c=[18,26,36,48].reduce((a,b)=>Math.abs(b-l)<Math.abs(a-l)?b:a),i=R()*4|0,k=l/c;
+ if(inView(viewOf(L),x,y,w,h,8))drawVariant(L,variant('block',{hor,t:Math.round(hor?h:w),l:c,tone,inner},i),x+w/2,y+h/2,0,hor?k:1,hor?1:k,null)}
+reusable('block',{n:4,box:o=>o.hor?[o.l+10,o.t+10]:[o.t+10,o.l+10],make:(L,o)=>{const[w,h]=o.hor?[o.l,o.t]:[o.t,o.l],q=[-w/2,-h/2,w,h];stone(L,slab(...q,1.1,4),...q,pick(o.tone).map(v=>v*(o.inner?.82:1.08)),{top:o.inner?225:205,ink:2,hatch:2,shine:26})}});
 /* deep painted shadow where floor meets wall */
-function wallShade(L,sh){
- for(const[bl,al]of[[58,.75],[26,.8],[9,.8]]){L.a.save();L.a.shadowColor=`rgba(8,4,12,${al})`;L.a.shadowBlur=bl*Q;L.a.shadowOffsetY=5*Q;fill(L,sh,'#0a060c');L.a.restore()}
+/* [x,y,w,h] around points, widened by pad */
+const ptsBox=(p,pad=0)=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x=Math.min(...xs)-pad,y=Math.min(...ys)-pad;return[x,y,Math.max(...xs)+pad-x,Math.max(...ys)+pad-y]};
+/* b: [x,y,w,h] around the walls, which keeps the reused version cheap */
+function wallShade(L,sh,b){
+ if(L.reuse){const o=new Path2D();o.addPath(sh,new DOMMatrix().translate(0,5));for(const[bl,al]of[[58,.75],[26,.8],[9,.8]])softFill(L.a,o,`rgba(8,4,12,${al})`,bl/2,b&&[b[0],b[1],b[2],b[3]+5]);fill(L,sh,'#0a060c')}   // the same soft shadows, blurred at low resolution
+ else  for(const[bl,al]of[[58,.75],[26,.8],[9,.8]]){L.a.save();L.a.shadowColor=`rgba(8,4,12,${al})`;L.a.shadowBlur=bl*Q;L.a.shadowOffsetY=5*Q;fill(L,sh,'#0a060c');L.a.restore()}
  ink(L,sh,9,INK,mat(60));fill(L,sh,INK,mat(150));
 }
 
@@ -317,10 +688,10 @@ function wallPath(L,pts,o={}){
  const turn=(p,q)=>{let t=q.d-p.d;while(t>Math.PI)t-=TAU;while(t<-Math.PI)t+=TAU;return t};
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?T*Math.tan(turn(p,s)/2):0;s.e1=q?T*Math.tan(turn(s,q)/2):0});
  const sh=new Path2D();for(const s of segs){const c=Math.cos(s.d),n=Math.sin(s.d),P=(u,v)=>[s.a[0]+c*u+n*v,s.a[1]+n*u-c*v];sh.addPath(poly([P(0,0),P(s.l,0),P(s.l+s.e1,T),P(-s.e0,T)]))}
- wallShade(L,sh);
+ wallShade(L,sh,ptsBox(pts,T*3));
  for(const s of segs)at(L,s.a[0],s.a[1],()=>{
   if(o.style==='timber'){for(const[v,t]of[[2,18],[21,20]])wood(L,slab(0,-v-t,s.l,t,.8,2),0,-v-t,s.l,t,pick(tone),{top:v>2?220:200,ink:2.4});return}
-  for(const[v,t]of[[1,15],[17,24]]){const k=(v+t/2)/T,x0=-Math.max(s.e0,-99)*k,x1=s.l+s.e1*k;let u=x0;while(u<x1-1){let l=v>1?rr(26,44):rr(18,30);if(x1-u-l<14)l=x1-u;const q=[u+.8,-v-t,l-1.6,t];stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26});u+=l}}
+  for(const[v,t]of[[1,15],[17,24]]){const k=(v+t/2)/T,x0=-Math.max(s.e0,-99)*k,x1=s.l+s.e1*k;let u=x0;while(u<x1-1){let l=v>1?rr(26,44):rr(18,30);if(x1-u-l<14)l=x1-u;const q=[u+.8,-v-t,l-1.6,t];(L.reuse?wallBlock(L,q,tone,v>1,true):stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26}));u+=l}}
  },s.d);
  if(o.quoins||o.style==='timber')segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]);if(!p||Math.abs(turn(p,s))<.2)return;const m=p.d+turn(p,s)/2;at(L,s.a[0]+Math.sin(m)*T*.52,s.a[1]-Math.cos(m)*T*.52,()=>{const q=[-25,-25,50,50];dropShadow(L,slab(...q),8);if(o.style==='timber'){wood(L,circle(0,0,23),-23,-23,46,46,[168,122,76],{top:238,ink:3});for(const r of[16,10,5])ink(L,smooth(ngon(9,r,R()).map(p=>[p[0]+rr(-1,1),p[1]+rr(-1,1)])),1.1,'#3a221466')}else stone(L,slab(...q,1.6,7),...q,pick(tone),{top:240,ink:2.8,hatch:4})},m)});
 }
@@ -370,16 +741,29 @@ function meadow(L,path,o={}){
   fill(L,box(X0,Y0,w,h),rgb(tone[0],.78),mat(118,8));
   for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
    const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?150:96},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?150:96},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
-  for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
-  const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
-  for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+  if(L.reuse)return fillTexture(L,box(X0,Y0,w,h),groundTexture('grass'+JSON.stringify([tone,o.density??26,o.clover??.00004,o.k??1]),480,(T,S)=>meadowDetail(T,0,0,S,S,tone,o)));   // speckle, blades and clover: one seamless square, repeated
+  meadowDetail(L,X0,Y0,w,h,tone,o);
  });
 }
-
+/* the meadow's speckle, grass blades and clover */
+function meadowDetail(L,X0,Y0,w,h,tone,o){
+ const a=L.a,v=viewOf(L);
+ for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
+ const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
+ for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+}
 /* forest floor of loam, fallen leaves and twigs. Edges fade into what is around it. Call at the top level, not inside at() */
 function leafLitter(L,path,o={}){
  const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,{a,m}=L,v=viewOf(L),cols=o.leaves||[[132,92,44],[110,70,38],[96,100,50],[150,110,52],[86,60,36],[120,58,34]];
- a.save();m.save();a.filter=`blur(${18*Q}px)`;m.filter=`blur(${18*Q}px)`;fill(L,path,rgb(pick(TONE.loam),.9),mat(112,10));a.restore();m.restore();
+ const loam=rgb(pick(TONE.loam),.9);if(L.reuse&&!inView(v,X0,Y0,w,h,60))return;   // reused: no more random numbers below, so a tile it misses can skip it
+ if(L.reuse){softFill(L.a,path,loam,18,[X0,Y0,w,h]);softFill(L.m,path,mat(112,10),18,[X0,Y0,w,h]);   // the blurred edge at a quarter of the resolution: the blur hides it
+  return fillTexture(L,path,groundTexture('leaves'+JSON.stringify([cols,o.density??1]),400,(T,S)=>leafDetail(T,box(-1e5,-1e5,2e5,2e5),0,0,S,S,cols,o)),{soft:10,bounds:[X0,Y0,w,h]})}
+ a.save();m.save();a.filter=`blur(${18*Q}px)`;m.filter=`blur(${18*Q}px)`;fill(L,path,loam,mat(112,10));a.restore();m.restore();   // leaves and twigs: one seamless square, faded at the edge
+ leafDetail(L,path,X0,Y0,w,h,cols,o);
+}
+/* the litter's leaves and twigs */
+function leafDetail(L,path,X0,Y0,w,h,cols,o){
+ const{a,m}=L,v=viewOf(L);
  const inside=(x,y)=>a.isPointInPath(path,x*Q+(L.ox||0),y*Q+(L.oy||0)),B=cols.map(()=>new Path2D()),T=new Path2D();
  for(let i=0;i<w*h/120*(o.density??1);i++){const x=X0+R()*w,y=Y0+R()*h;if(!inside(x+rr(-40,40),y+rr(-40,40)))continue;
   if(R()<.07){const l=rr(8,22),t=R()*TAU;T.moveTo(x,y);T.lineTo(x+Math.cos(t)*l,y+Math.sin(t)*l);continue}
@@ -394,19 +778,19 @@ function dirtPath(L,pts,o={}){
  const w=o.w||84,p=chaikin(pts,4),P=line(...p),tone=o.tone||TONE.earth;
  L.a.save();L.a.filter=`blur(${6*Q}px)`;ink(L,P,w+22,tint([40,34,20],.55));L.a.restore();
  ink(L,P,w+6,rgb(tone[1],.72),mat(100,6));ink(L,P,w,rgb(tone[0]),mat(108,10));ink(L,P,w*.55,rgb(tone[2],1.08),mat(104,14));
- for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2))}
+ const v=viewOf(L);for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2),v)}
  for(const side of[-.22,.22]){const q=along(p,4).map(([x,y,d])=>[x-Math.sin(d)*w*side+rr(-1,1),y+Math.cos(d)*w*side+rr(-1,1)]);ink(L,line(...q),5,'#3a281640',mat(92));L.a.save();L.a.translate(1.2,1.6);ink(L,line(...q),1.6,'#e8c89a26');L.a.restore()}
- for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6),q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})}
+ for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6);region(L,cx-r,cy-r,r*2,r*2,()=>{const q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})},20)}
  const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95});
 }
-const speck=(L,x,y)=>{L.a.fillStyle=R()<.5?'#20140a38':'#f0d8a824';L.a.fillRect(x,y,rr(.8,2.6),rr(.6,1.8))};
+const speck=(L,x,y,v)=>{const c=R()<.5?'#20140a38':'#f0d8a824',w=rr(.8,2.6),h=rr(.6,1.8);if(inView(v,x,y,w,h)){L.a.fillStyle=c;L.a.fillRect(x,y,w,h)}};   // v: viewOf(L), to skip marks a tile cannot see
 
 /* ---- plants ---------------------------------------------------------------- */
 /* tree seen from above. kind 'broad' (default) or 'pine'. r canopy radius. shadow = [dx,dy] of the cast shadow (low sun) */
 PROPS.tree=(L,o)=>{
  const r=o.r||110,[sx,sy]=o.shadow||[r*.5,r*.16],c=o.color||pick(TONE.leaf),pine=o.kind==='pine',{a,m}=L;
  const out=smooth(Array.from({length:16},(_,i)=>{const t=i/16*TAU;return[Math.cos(t)*r*rr(.88,1.04),Math.sin(t)*r*rr(.88,1.04)]}));
- a.save();a.filter=`blur(${14*Q}px)`;a.translate(sx,sy);fill(L,out,'#0a0c10a0');a.restore();
+ if(L.s)castShadow(L,out,14,'#0a0c10a0');else{a.save();a.filter=`blur(${14*Q}px)`;a.translate(sx,sy);fill(L,out,'#0a0c10a0');a.restore()}   // L.s: made as reusable artwork, the shadow is placed apart
  for(let i=0;i<(o.roots??3);i++){const t=R()*TAU,l=r*rr(.98,1.06),q=line([Math.cos(t)*r*.8,Math.sin(t)*r*.8],[Math.cos(t+.04)*l*.93,Math.sin(t+.04)*l*.93],[Math.cos(t+.07)*l,Math.sin(t+.07)*l]);ink(L,q,rr(4.5,6.5),INK,mat(140));ink(L,q,rr(2.5,4),'#3e3024',mat(160,10))}
  const lit=(x,y)=>1+.28*(-x*.8-y*.6)/r;               // the sun side (upper left) is brighter
  if(pine){
@@ -435,9 +819,14 @@ PROPS.flowers=(L,o)=>{const cols=o.colors||[[232,214,120],[214,120,170],[240,236
 /* tree stump with rings; axe:true leaves an axe in it */
 PROPS.stump=(L,o)=>{const r=o.r||26,c=o.color||[150,108,66],p=smooth(ngon(10,r,R(),r*rr(.85,1)));dropShadow(L,p,12);fill(L,p,'#3a2a1c',mat(190));ink(L,p,6,'#4a3626',mat(160));wood(L,smooth(ngon(10,r*.84,R(),r*.8)),-r,-r,r*2,r*2,c,{top:225,knots:0,ink:1.6});for(let k=1;k<5;k++)ink(L,smooth(ngon(11,r*.84*k/5,R(),r*.8*k/5).map(v=>[v[0]+rr(-1,1),v[1]+rr(-1,1)])),.9,'#4a2e1a77');for(let i=0;i<4;i++)crack(L,0,0,r*.7,R()*TAU,1);
  if(o.axe){at(L,0,0,()=>{wood(L,box(-2,-3,46,6,2),-2,-3,46,6,[150,110,70],{top:235,ink:1.6,knots:0});const b=poly([[-10,-12],[4,-9],[4,9],[-10,12],[-6,0]]);fill(L,b,rgb(TONE.iron),mat(240,220));ink(L,b,1.8);ink(L,line([-9,-10],[-9,10]),1.4,'#e8eef8')},o.axe===true?.5:o.axe)}};
+/* reusable plants (engine/reuse.js): a tree's shadow is kept apart, so it falls where shadow:[dx,dy] says */
+reusableProp('tree',{n:4,box:300,sizeBy:['r',110,100],free:['shadow'],shade:o=>o.shadow||[(o.r||110)*.5,(o.r||110)*.16]});
+reusableProp('fern',{box:84,turn:TAU,sizeBy:['r',26,26]});reusableProp('flowers',{box:80,turn:TAU});reusableProp('stump',{box:130,turn:TAU,n:4,sizeBy:['r',26,26]});
 /* fallen log, long axis horizontal */
 PROPS.log=(L,o)=>{const l=o.l||130,r=o.r||16,c=o.color||[104,80,58],p=box(-l/2,-r,l,r*2,r);dropShadow(L,p,10);clipTo(L,p,()=>{for(let i=0;i<5;i++){const q=[-l/2,-r+i*r*.4,l,r*.4+.5];wood(L,box(...q),...q,c,{top:200-Math.abs(i-2)*22,ink:.8,knots:.5})}for(let i=0;i<l/14;i++)ink(L,line([-l/2+R()*l,-r+R()*r*2],[-l/2+R()*l,-r+R()*r*2]),.8,'#1a0e0844')});ink(L,p,2.2);
  const e=smooth(ngon(9,r*.95,R(),r*.95).map(v=>[v[0]+l/2-r*.3,v[1]]));wood(L,e,l/2-r*1.3,-r,r*2,r*2,[176,134,88],{top:205,knots:0,ink:1.8});for(let k=1;k<4;k++)ink(L,circle(l/2-r*.3,0,r*.95*k/4),.8,'#4a2e1a77');if(o.moss!==false)for(let i=0;i<10;i++)fill(L,circle(rr(-l/2+8,l/4),rr(-r,-r*.2),rr(2,5)),rgb([96,124,62],rr(.8,1.2)),mat(205,10))};
+
+reusableProp('log',{n:3,box:o=>[(o.l||130)+50,(o.r||16)*2+50]});
 
 /* ---- garden ------------------------------------------------------------------ */
 /* woven wattle fence along a polyline, with stakes. Break the list for a gate */
@@ -484,7 +873,7 @@ function cottageWalls(L,pts,o={}){
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?Math.tan(turn(p,s)/2):0;s.e1=q?Math.tan(turn(s,q)/2):0});
  const band=(s,v0,v1)=>poly([[-s.e0*v0,-v0],[s.l+s.e1*v0,-v0],[s.l+s.e1*v1,-v1],[-s.e0*v1,-v1]]);
  const sh=new Path2D();for(const s of segs){const c=Math.cos(s.d),m=Math.sin(s.d),P=(u,v)=>[s.a[0]+c*u+m*v,s.a[1]+m*u-c*v];sh.addPath(poly([P(0,0),P(s.l,0),P(s.l+s.e1*T,T),P(-s.e0*T,T)]))}
- wallShade(L,sh);
+ wallShade(L,sh,ptsBox(pts,T*3));
  for(const s of segs)at(L,s.a[0],s.a[1],()=>{
   let u=-s.e0*(T+8);while(u<s.l+s.e1*(T+8)-2){const l=rr(14,24),q=[u,-T-9,Math.min(l,s.l+s.e1*(T+8)-u)-1,12];stone(L,slab(...q,1.2,4),...q,pick(foot),{top:175,ink:1.6,hatch:1});u+=l}
   const d=band(s,7,T-7);stone(L,d,-s.e0*T,-T,s.l+(s.e0+s.e1)*T,T,pick(daub),{top:222,ink:1.4,hatch:s.l/30,shine:10});
@@ -669,9 +1058,17 @@ PROPS.bones=(L,o)=>{const bone=(x,y,r,l)=>at(L,x,y,()=>{const p=smooth([[-l,-2],
 PROPS.papers=(L,o)=>{for(let i=0;i<(o.n||4);i++)at(L,rr(-22,22),rr(-16,16),()=>{const p=slab(-9,-12,18,24,.8,1);dropShadow(L,p,3);fill(L,p,pick(['#e3d3a6','#d8c594','#ebdfba']),mat(150));ink(L,p,1.4);for(let y=-8;y<9;y+=3.4)ink(L,line([-6,y],[rr(0,6),y]),.9,'#4a351f99')},R()*TAU)};
 /* bush or fern clump */
 PROPS.bush=(L,o)=>{const r=o.r||34,c=o.color||[58,96,62];dropShadow(L,circle(0,0,r*.9),14);for(let k=3;k>0;k--){const n=6+k*4;for(let i=0;i<n;i++){const t=i/n*TAU+k*.7+rr(-.12,.12),d=r*k/3.4,x=Math.cos(t)*d,y=Math.sin(t)*d,q=r*rr(.22,.32);at(L,x,y,()=>{const p=smooth([[-q*.9,-q*.5],[0,-q*.8],[q*1.3,0],[0,q*.8],[-q*.9,q*.5]]);fill(L,p,rgb(c,rr(.7,1.1)*(1.35-k*.16)),mat(205-k*28,20));ink(L,p,1.6);ink(L,line([-q*.5,0],[q*.9,0]),.9,'#0a120c88')},t)}}};
+/* loose rock for caves, hillsides and woods */
+PROPS.rock=(L,o)=>{const r=o.r||rr(18,28),p=smooth(ngon(9,r,R(),r*rr(.7,.9)).map(q=>[q[0]+rr(-3,3),q[1]+rr(-3,3)]));dropShadow(L,p,10);stone(L,p,-r,-r,2*r,2*r,pick(o.tone||TONE.rock),{top:rr(120,150),ink:2.2,shine:40})};
 PROPS.mushrooms=(L,o)=>{for(let i=0;i<(o.n||5);i++){const x=rr(-20,20),y=rr(-14,14),r=rr(5,12),c=o.color||[70,190,180];dropShadow(L,circle(x,y,r),6);fill(L,circle(x,y,r),rgb(c),mat(200,60,o.glow??170));ink(L,circle(x,y,r),1.9);for(let k=0;k<5;k++){const t=k/5*TAU;fill(L,circle(x+Math.cos(t)*r*.55,y+Math.sin(t)*r*.55,r*.14),'#f2fff0',mat(210,0,220))}}};
 /* stone statue or gargoyle head, looking down. Its eyes glow through the sprite glow option when used as a sprite */
 PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8);dropShadow(L,b,16);stone(L,b,-30,-28,60,56,c.map(v=>v*.8),{top:160,ink:3});for(const s of[-1,1]){const p=smooth([[s*9,-14],[s*20,-27],[s*31,-24],[s*25,-12],[s*15,-2]]);stone(L,p,s>0?8:-32,-28,24,26,c.map(v=>v*1.05),{top:225,hatch:1,ink:2.4})}const h=smooth([[-15,-15],[0,-20],[15,-15],[19,0],[12,14],[6,25],[-6,25],[-12,14],[-19,0]]);stone(L,h,-20,-20,40,46,c,{top:215,hatch:3,ink:2.6});const e=o.eyes||'#7fe8ff';for(const s of[-1,1]){const p=poly([[s*3.5,3],[s*13,-4],[s*12,3],[s*6,6]]);ink(L,p,4,INK,mat(120));fill(L,p,e,mat(170,60,255))}ink(L,line([-5,-8],[0,-3],[5,-8]),2,'#140e16',mat(150));fill(L,smooth([[-7,13],[0,11],[7,13],[4,20],[-4,20]]),'#0d090e',mat(80))};
+
+/* ---- reusable: on a large floor (or with reuse:true) place() takes these from a few painted variants (engine/reuse.js) ---- */
+reusableProp('rock',{n:8,box:96,turn:TAU,vary:.15,mirror:true});reusableProp('rubble',{box:110,turn:TAU});reusableProp('bones',{box:100,turn:TAU});reusableProp('urn',{box:92,turn:TAU,sizeBy:['r',20,20]});
+reusableProp('candles',{box:70,n:4});reusableProp('torch',{box:80,n:3});reusableProp('mushrooms',{box:96,turn:TAU,n:8});reusableProp('bush',{box:120,turn:TAU,sizeBy:['r',34,34]});
+reusableProp('barrel',{box:104,turn:.5,sizeBy:['r',24,24]});reusableProp('barrelSide',{box:[140,112],n:4});reusableProp('crate',{box:120,n:4,sizeBy:['size',50,50]});
+reusableProp('sack',{box:96,turn:.6,n:4});reusableProp('stool',{box:76,turn:TAU,n:4});reusableProp('chair',{box:84,n:4});reusableProp('papers',{box:110,turn:TAU,n:4});
 
 /* ============================================================================
    LIGHT  (engine/light.js): WebGL material-aware lighting.
@@ -1106,6 +1503,7 @@ let maxTex=0;
 /* whole: no larger than the standard floor, and within the GPU's texture limit */
 const tiledFloor=(w,h)=>{maxTex=maxTex||gl.getParameter(gl.MAX_TEXTURE_SIZE);return w*h>W*H||Math.max(w,h)*Q>maxTex};
 const tileBytes=()=>(TILES.T+2*TILES.A)**2*8;   // colour and material textures, RGBA
+const tileKey=(floor,q,x,y)=>JSON.stringify([floor,q,x,y]);
 /* the canvases of a tiled floor: the window, scaled down to at most the pixels of 1920 x 1080, as whole floors are */
 function backingSize(){const k=Math.min(1,Math.sqrt(W*H/(innerWidth*innerHeight)));return[Math.round(innerWidth*k),Math.round(innerHeight*k),k]}
 function tileBudget(){const T=TILES.T,k=Math.SQRT2,[bw,bh]=backingSize(),n=(Math.ceil(bw*k/T)+1)*(Math.ceil(bh*k/T)+1);TILES.budget=Math.ceil(n*1.5)*tileBytes()}
@@ -1141,7 +1539,7 @@ function tilesIn(q,[x0,y0,x1,y1],ring){const U=TILES.T/q,o=[],nx=Math.ceil(FW/U)
 function drawTiles(glow){
  const q=tileLevel();if(!q){draw(TILES.base,0,0,FW,FH,{glow});return}
  const U=TILES.T/q,a=TILES.A/q;
- for(const[ix,iy]of tilesIn(q,VIEWR,0)){const x=ix*U,y=iy*U,clip=[x,y,x+U,y+U],t=TILES.map.get(q+':'+ix+':'+iy);
+ for(const[ix,iy]of tilesIn(q,VIEWR,0)){const x=ix*U,y=iy*U,clip=[x,y,x+U,y+U],t=TILES.map.get(tileKey(TILES.sc.id,q,ix,iy));
   if(t){t.seen=TILES.frame;draw(t,x-a,y-a,U+2*a,U+2*a,{glow,clip})}else{draw(TILES.base,0,0,FW,FH,{glow,clip});wantTiles()}}
 }
 const wantTiles=()=>{if(TILES.on&&!TILES.timer&&!document.hidden)TILES.timer=setTimeout(pumpTiles,0)};   // a hidden player page paints nothing; its next frame asks again
@@ -1150,17 +1548,17 @@ function pumpTiles(){
  TILES.timer=0;const q=tileLevel();if(!TILES.on||!q||document.hidden)return;
  const v=VIEWR.join(),now=performance.now();if(v!==TILES.lastView){TILES.lastView=v;TILES.movedAt=now}
  if(now-TILES.movedAt<TILES.settle){TILES.timer=setTimeout(pumpTiles,TILES.settle/2);return}
- const key=([ix,iy])=>q+':'+ix+':'+iy,U=TILES.T/q,cx=(VIEWR[0]+VIEWR[2])/2,cy=(VIEWR[1]+VIEWR[3])/2,near=(a,b)=>Math.hypot((a[0]+.5)*U-cx,(a[1]+.5)*U-cy)-Math.hypot((b[0]+.5)*U-cx,(b[1]+.5)*U-cy);
+ const key=([ix,iy])=>tileKey(TILES.sc.id,q,ix,iy),U=TILES.T/q,cx=(VIEWR[0]+VIEWR[2])/2,cy=(VIEWR[1]+VIEWR[3])/2,near=(a,b)=>Math.hypot((a[0]+.5)*U-cx,(a[1]+.5)*U-cy)-Math.hypot((b[0]+.5)*U-cx,(b[1]+.5)*U-cy);
  const vis=tilesIn(q,VIEWR,0),ring=tilesIn(q,VIEWR,1),onScreen=new Set(vis.map(key)),near1=new Set(ring.map(key));
  let next=vis.filter(t=>!TILES.map.has(key(t))).sort(near)[0];const visible=!!next;
  if(!next){   // paint ahead only into spare budget, or in place of tiles that are neither on screen nor next to it
   if(TILES.bytes+tileBytes()>TILES.budget&&![...TILES.map.keys()].some(k=>!near1.has(k)))return;
   next=ring.filter(t=>!TILES.map.has(key(t))).sort(near)[0];if(!next)return;
  }
- const k=key(next),kk=TILES.sc.id+':'+k;if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
- if(TILES.kept.has(kk)){reuseTile(kk,k,visible?onScreen:near1,visible);return}
+ const k=key(next);if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
+ if(TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
  const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),px=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q),t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
- TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);keepTile(kk,px);
+ TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);keepTile(k,px);
  wantTiles();
 }
 /* hold a tile's textures, then free what the budget no longer allows, never anything in keep */
@@ -1175,16 +1573,21 @@ function keepTile(kk,px){
  if(!TILES.codec||TILES.kept.has(kk))return;const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
  const enc=d=>{x.putImageData(d,0,0);return new Promise(r=>c.toBlob(r,TILES.codec,1))};   // the canvas is copied when toBlob is called
  const pa=enc(px.a),pm=enc(px.m);
- Promise.all([pa,pm]).then(([a,m])=>{if(!a||!m)return;const e={a,m,bytes:a.size+m.size,used:performance.now()};TILES.kept.set(kk,e);TILES.keptBytes+=e.bytes;
+ Promise.all([pa,pm]).then(([a,m])=>{if(!a||!m||TILES.kept.has(kk))return;const e={a,m,bytes:a.size+m.size,used:performance.now()};TILES.kept.set(kk,e);TILES.keptBytes+=e.bytes;
   while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}});
 }
 /* bring a kept tile back: decode off the main thread, upload, and carry on */
-function reuseTile(kk,k,keep,visible){
- const e=TILES.kept.get(kk),sc=TILES.sc,q=+k.split(':')[0],t0=performance.now();e.used=t0;TILES.loading=kk;
+function reuseTile(k,q,keep,visible){
+ const e=TILES.kept.get(k),job={},t0=performance.now();e.used=t0;TILES.loading=job;
  const dec=b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
- Promise.all([dec(e.a),dec(e.m)]).then(([a,m])=>{
-  if(TILES.loading===kk&&TILES.sc===sc){const t=Object.assign(tileSprite({a,m}),{q,floor:true,seen:TILES.frame});addTile(k,t,keep,visible);TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift()}
-  a.close();m.close()}).catch(()=>{TILES.kept.delete(kk);TILES.keptBytes-=e.bytes}).finally(()=>{if(TILES.loading===kk)TILES.loading=null;wantTiles()});
+ Promise.allSettled([dec(e.a),dec(e.m)]).then(([colour,material])=>{
+  try{
+   if(colour.status==='rejected'||material.status==='rejected')throw Error('Could not decode tile');
+   if(TILES.loading!==job||document.hidden)return;
+   const t=Object.assign(tileSprite({a:colour.value,m:material.value}),{q,floor:true,seen:TILES.frame});
+   addTile(k,t,keep,visible);TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift();
+  }finally{colour.value?.close();material.value?.close()}
+ }).catch(()=>{if(TILES.kept.get(k)===e){TILES.kept.delete(k);TILES.keptBytes-=e.bytes}}).finally(()=>{if(TILES.loading===job){TILES.loading=null;wantTiles()}});
 }
 /* which lossless format this browser encodes exactly (canvas pixels in, the same pixels out of a texture's source): WebP, else PNG, else none */
 async function tileCodec(){
@@ -1282,11 +1685,12 @@ const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{
  return{a};
 };
 function paintShadow(){const L=layer(160,160),g=L.a.createRadialGradient(80,80,34,80,80,78);g.addColorStop(0,'#000d');g.addColorStop(.5,'#0007');g.addColorStop(1,'#0000');L.a.fillStyle=g;L.a.fillRect(0,0,160,160);L.m.fillStyle=mat(120);L.m.fillRect(0,0,160,160);return L}
-const buildMap=r=>{reseed(r.seed??7);const L=layer(FW,FH);r.paint(L);return finishMap(L)};   // one room's map, whole
+const buildMap=r=>{reseed(r.seed??7);const L=layer(FW,FH);L.reuse=r.reuse??CFG.reuse??false;r.paint(L);return finishMap(L)};   // one room's map, whole
 /* where a room's paint() reaches: bounds:[x,y,w,h], or its shape and two squares around it. Tiles skip rooms that miss them */
 const roomBox=r=>{if(r.bounds)return r.bounds;const s=shapeOf(r),x0=Math.min(...s.map(a=>a[0])),y0=Math.min(...s.map(a=>a[1])),x1=Math.max(...s.map(a=>a[0]+a[2])),y1=Math.max(...s.map(a=>a[1]+a[3]));return[x0-120,y0-120,x1-x0+240,y1-y0+240]};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
 function paintFloor(sc,L){
+ L.reuse??=sc.cfg.reuse??CFG.reuse??!!L.plan;   // reusable artwork (engine/reuse.js): on by default on a tiled floor
  if(sc.solo){reseed(sc.rooms[0].seed??7);sc.rooms[0].paint(L);return}
  reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);sc.rooms.forEach((r,i)=>region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0));
 }
@@ -1479,42 +1883,171 @@ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)retur
 addEventListener('resize',()=>{resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
-   room.dm() returns HTML. Buttons: btn('command:arg','Label',isOn) -> room.commands.command(arg) */
-let DM=null;
-let DMROOM=null,CONFIRM=false;   // CONFIRM: Reset Dungeon waits for Yes                                // set while a room on a floor of several writes its dm(), so its buttons reach it
-const btn=(c,t,on=false,k='')=>`<button data-c="${DMROOM?DMROOM+'>'+c:c}" class="${on?'on':''} ${k}">${t}</button>`;
+   room.dm() supplies legacy content and btn() actions. Structured authoring may also
+   use dmStatus, dmNotes and dmHandouts (strings or room callbacks returning strings). */
+let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows;
+const btn=(c,t,on=false,k='')=>'<button type="button" data-c="'+(DMROOM?DMROOM+'>':'')+c+'" class="bdb-button bdb-ghost '+(on?'on ':'')+k+'">'+t+'</button>';
+const dmEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dmPrefsKey=()=>'bdb-dm:sections:'+CFG.id;
+const dmWhere=f=>(f.name||CFG.title)+(f.level<0?' (underground)':'');
+const dmSections=[
+ ['status','Dungeon status',true],['floors','Floor selection',true],['display','Player display',true],
+ ['environment','Environment',false],['map','Entire Map and room visibility',true],
+ ['objects','Interactive objects',false],['r','Puzzles and mechanisms',true],
+ ['notes','Adventure notes',true],['clues','Clues and handouts',false],
+ ['l','DM log',true],['session','Session management',false]
+];
 function openDM(){
  if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
  DM=window.open('','_blank','popup,width=900,height=940');
  if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
  const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
- OV=false;OVH=null;d.body.innerHTML='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="r"></div><h2>Player screen</h2><div id="p"></div><label><span id="tl">Light level</span> <input id="torch" type="range" min="0" max="1.3" step=".05"></label><h2>DM log (only you see this)</h2><div id="l"></div>';
- d.getElementById('torch').value=torch;
+ d.body.className='bdb-dm';
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem(dmPrefsKey()))||{}}catch{}
+ OV=false;OVH=null;dmRowsKey='';
+ d.body.innerHTML='<header class="bdb-header"><span class="bdb-badge">DM</span><div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><div class="bdb-meta" id="dm-floor"></div></div><img class="bdb-watermark" src="'+$('dmmark').textContent.trim()+'" alt="" width="44" height="44"></header><main class="bdb-stack bdb-scroll">'+dmSections.map(([id,title,open])=>{
+  let content='';
+  if(id==='display')content='<label><span id="tl">Light level</span><input id="torch" type="range" min="0" max="1.3" step=".05"></label><div id="display-actions"></div>';
+  if(id==='map')content='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="room-visibility"></div>';
+  return '<details class="bdb-panel" id="section-'+id+'"'+((prefs[id]??open)?' open':'')+'><summary class="bdb-section">'+title+'<span class="bdb-caret" aria-hidden="true"></span></summary><div class="bdb-panel-body" id="'+(id==='display'?'p':id)+'">'+content+'</div></details>';
+ }).join('')+'</main>';
+ for(const [id] of dmSections){
+  const section=d.getElementById('section-'+id);
+  section.addEventListener('toggle',()=>{
+   prefs[id]=section.open;
+   try{localStorage.setItem(dmPrefsKey(),JSON.stringify(prefs))}catch{}
+   if(id==='map'&&section.open&&OV){OVT=-1;requestFrame()}
+  });
+ }
  const oc=d.getElementById('ovc');
  const hoverOverview=id=>{if(OVH!==id){OVH=id;OVT=-1;requestFrame()}};
  oc.onmousemove=e=>{const r=ovRoom(e,oc);hoverOverview(r?.id??null);oc.style.cursor=r&&fogOn()?'pointer':'default'};oc.onmouseleave=()=>hoverOverview(null);
  DM.addEventListener('resize',()=>{OVT=-1;requestFrame()});
  d.addEventListener('visibilitychange',()=>{OVT=-1;renderingVisibilityChanged()});
  oc.onclick=e=>{const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog');OVT=-1}};
- d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)};
+ d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;
+  if(b.dataset.c==='@object'){const r=scene.rooms.find(r=>r.id===b.dataset.room);
+   if(r){const o=inRoom(r,()=>(r.hits?.()||[]).find(o=>o&&String(o.id)===b.dataset.object));
+    if(o?.click&&hitVisible({...o,room:r}))runHit({...o,room:r},o.click,o.x,o.y)}
+   drawDM();
+  }else command(b.dataset.c);
+ };
  d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon();OVT=-1;requestFrame()}};
  drawDM();
 }
 const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
+const dmRendered=new WeakMap();
+function dmUpdate(node,html){
+ if(dmRendered.get(node)===html)return;
+ const d=node.ownerDocument,active=d.activeElement,focused=node.contains(active);
+ const controls=()=>[...node.querySelectorAll('button,input,select,textarea,a[href],summary')];
+ const identity=e=>JSON.stringify([e.id,e.dataset.c,e.dataset.room,e.dataset.object,e.getAttribute('name'),e.tagName,e.matches('summary')?e.textContent:null]);
+ const focusIndex=focused?controls().indexOf(active):-1;
+ const opened=new Map([...node.querySelectorAll('details')].map(e=>[e.querySelector('summary')?.textContent,e.open]));
+ node.innerHTML=html;dmRendered.set(node,html);
+ for(const e of node.querySelectorAll('details')){const title=e.querySelector('summary')?.textContent;if(opened.has(title))e.open=opened.get(title)}
+ if(focusIndex>=0){
+  const next=controls(),match=next.find(e=>identity(e)===identity(active)&&!e.disabled);
+  (match||next[focusIndex]||node.closest('details')?.querySelector('summary'))?.focus({preventScroll:true});
+ }
+}
+const dmGroup=(r,html)=>html?'<article>'+(!scene.solo&&scene.rooms.length>1?'<h3>'+dmEscape(r.name||r.id)+'</h3>':'')+html+'</article>':'';
+const dmPlainText=value=>String(value??'').replace(/\s+/g,' ').trim();
+function dmNoteText(node){
+ const copy=node.cloneNode(true);
+ for(const br of copy.querySelectorAll('br'))br.replaceWith(' ');
+ return dmPlainText(copy.textContent);
+}
+function dmAuthored(d,r){
+ const result={status:'',puzzles:'',notes:'',clues:''};
+ const content=(field,key)=>{const value=typeof r[field]==='function'?r[field]():r[field];if(value)result[key]+=value};
+ content('dmStatus','status');content('dmNotes','notes');content('dmHandouts','clues');
+ const legacy=r.dm?.();
+ if(legacy){
+  const t=d.createElement('template');t.innerHTML=legacy;
+  // Imported adventure notes are supplied verbatim by the export, including the
+  // existing Weave room fragments. Identify their paragraphs by source text.
+  const noteData=typeof DATA==='undefined'?null:DATA.notes;
+  const areaKey=Object.keys(noteData||{}).find(k=>'a'+k.toLowerCase()===r.id);
+  const source=[noteData?.[areaKey],noteData?.[areaKey?.replace(/[A-Z]$/,'')]].filter(Boolean);
+  let group='puzzles',leading=true;
+  for(const node of t.content.childNodes){
+   if(!node.textContent.trim()&&!node.querySelector?.('img'))continue;
+   const tag=node.nodeName;
+   const text=dmPlainText(node.textContent);
+   const title=/^H[1-6]$/.test(tag);
+   if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false}
+   const imported=(tag==='P'&&source.some(n=>text.includes(n.title)||dmNoteText(node)===dmPlainText(n.text)))||
+    (noteData&&tag==='DETAILS'&&noteData._general?.some(n=>node.querySelector('summary')?.textContent===n.title))||
+    (source.length&&/^In Beholden:/.test(text));
+   const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
+   const status=leading&&tag==='DIV'&&node.querySelector('b,.ok,.no')&&!node.querySelector('[data-c]');
+   result[imported?'notes':clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
+   if(!imported)leading=false;
+  }
+ }
+ for(const k of Object.keys(result))if(result[k]){
+  const t=d.createElement('template');t.innerHTML=result[k];
+  for(const el of t.content.querySelectorAll('style,link,script'))el.remove();
+  for(const el of t.content.querySelectorAll('[style]'))el.removeAttribute('style');
+  for(const button of t.content.querySelectorAll('button'))button.classList.add('bdb-button','bdb-ghost');
+  result[k]=t.innerHTML.trim();
+ }
+ return result;
+}
 function drawDM(){
- if(!DM||DM.closed||!room)return;const g=i=>DM.document.getElementById(i);if(!g('r'))return;
- const many=CFG.rooms.length>1,floors=!!CFG.floors,where=f=>f.name+(f.level<0?' (underground)':'');
- const fogBtn=r=>fogOn()?' '+btn('fog',revealed(r)?'Conceal':'Reveal',revealed(r)):'';
- if(!floors)g('r').innerHTML=`${many?`<div>${CFG.rooms.map((r,i)=>btn('room:'+i,r.name||r.id,r===room)).join('')}</div>`:''}<h1>${room.name||CFG.title}${fogBtn(room)}</h1>${room.dm?.()||''}`;
- else{  // floor buttons only with several floors; then every room of this floor, each with its own controls
-  const rows=SCENES.length>1?`<div>${SCENES.map((s,i)=>btn('floor:'+i,where(s.cfg),s===scene)).join('')}</div>`:'';
-  g('r').innerHTML=rows+scene.rooms.map(r=>inRoom(r,()=>{DMROOM=scene.rooms.length>1?r.id:null;try{return`<h1>${r.name||r.id}${fogBtn(r)}${scene.rooms.length>1?' '+btn('reset','Reset',false,'danger'):''}</h1>${r.dm?.()||''}`}finally{DMROOM=null}})).join('')}
- g('ovb').innerHTML=ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'';g('ov').hidden=!(OV&&ovOn());
- g('ovk').textContent=fogOn()?'Bright, solid outline: revealed to the players. Dark, hatched, dashed outline: concealed. Click a room to reveal or conceal it.':'This floor has no fog: the players see every room.';
- if(floors)g('tl').textContent='Light on '+where(scene.cfg);if(DM.document.activeElement!==g('torch'))g('torch').value=torch;
- g('p').innerHTML=(anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day')+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join('')+'<br>':'')+btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid')+($('clue').classList.contains('on')?btn('hideclue','Hide clue'):'')+(floors&&scene.rooms.length>1?btn('resetfloor','Reset this floor',false,'danger'):btn('reset','Reset this room',false,'danger'))+(CONFIRM?`<div class="confirm">Reset the whole dungeon to how it was made? Doors, fog, puzzles, time of day, weather, light, grid and view all go back. ${btn('resetall:yes','Yes, reset the dungeon',false,'danger')}${btn('resetall:no','Cancel')}</div>`:btn('resetall','Reset Dungeon',false,'danger'));
- g('l').innerHTML=ALL.log.map(l=>`<div class="log"><small>${l.at}</small> ${l.html}</div>`).join('')||'Nothing yet.';
+ if(!DM||DM.closed||!room)return;
+ const d=DM.document,g=id=>d.getElementById(id);if(!g('r'))return;
+ const main=d.querySelector('main'),scroll=main.scrollTop,visibilityScroll=g('room-visibility').scrollTop,logScroll=g('l').querySelector('ol')?.scrollTop;
+ const hide=(node,value)=>{if(node.hidden!==value)node.hidden=value};
+ const section=(id,html)=>{hide(g('section-'+id),!html);dmUpdate(g(id),html)};
+ const floors=!!CFG.floors,many=scene.rooms.length>1;
+ const subtitle=floors?(scene.cfg.name===CFG.title&&CFG.subtitle?CFG.subtitle:dmWhere(scene.cfg)):CFG.rooms.length>1?room.name||room.id:CFG.subtitle||'';
+ if(g('dm-floor').textContent!==subtitle)g('dm-floor').textContent=subtitle;
+ section('floors',SCENES.length>1?(floors?SCENES.map((s,i)=>btn('floor:'+i,dmEscape(dmWhere(s.cfg)),s===scene)):CFG.rooms.map((r,i)=>btn('room:'+i,dmEscape(r.name||r.id),r===room))).join(''):'');
+ dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid'));
+ const lightLabel=floors&&SCENES.length>1?'Light on '+scene.cfg.name:'Light level';
+ if(g('tl').textContent!==lightLabel)g('tl').textContent=lightLabel;
+ if(d.activeElement!==g('torch')&&+g('torch').value!==torch)g('torch').value=torch;
+ section('environment',anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night)+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join(''):'');
+ hide(g('section-map'),!(ovOn()||fogOn()));
+ dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'');
+ hide(g('ov'),!(OV&&ovOn()));
+ const legend=fogOn()?'Solid outline: revealed. Dashed outline: concealed. Click a room to reveal or conceal it.':'Players can see every room on this floor.';
+ if(g('ovk').textContent!==legend)g('ovk').textContent=legend;
+ dmUpdate(g('room-visibility'),fogOn()?scene.rooms.map(r=>btn(many?r.id+'>fog':'fog',dmEscape(r.name||r.id)+' · '+(revealed(r)?'Revealed':'Concealed'),revealed(r))).join(''):'');
+ const rowsKey=JSON.stringify([scene.id,room.id,ALL.rooms,ALL.seen,ALL.night,ALL.weather,torch]);
+ if(rowsKey!==dmRowsKey){
+  const rows={status:'',objects:'',puzzles:'',notes:'',clues:''};
+  for(const r of scene.rooms)inRoom(r,()=>{
+   DMROOM=many?r.id:null;
+  try{
+   const authored=dmAuthored(d,r);
+   for(const k of Object.keys(authored))rows[k]+=dmGroup(r,authored[k]);
+   const objects=(r.hits?.()||[]).filter(Boolean).map(o=>{
+    const label=dmEscape(o.label||String(o.id).replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase()));
+    const enabled=o.click&&hitVisible({...o,room:r});
+    return '<div class="object"><span>'+label+'</span>'+(enabled?'<button type="button" class="bdb-button bdb-ghost" data-c="@object" data-room="'+dmEscape(r.id)+'" data-object="'+dmEscape(o.id)+'">Activate</button>':'<small>'+(o.drag?'Drag on player display':o.click?'Concealed':'Selectable')+'</small>')+'</div>';
+   }).join('');
+   rows.objects+=dmGroup(r,objects);
+  }finally{DMROOM=null}
+  });
+  dmRows=rows;dmRowsKey=rowsKey;
+ }
+ const rows=dmRows;
+ section('status',rows.status);
+ section('objects',rows.objects);
+ section('r',rows.puzzles);
+ section('notes',rows.notes);
+ section('clues',rows.clues+($('clue').classList.contains('on')?btn('hideclue','Hide displayed clue'):''));
+ section('l',ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');
+ const resets=many?btn('resetfloor','Reset this floor',false,'danger')+scene.rooms.map(r=>btn(r.id+'>reset','Reset '+dmEscape(r.name||r.id),false,'danger')).join(''):btn('reset','Reset this room',false,'danger');
+ if(CONFIRM)g('section-session').open=true;
+ section('session',resets+(CONFIRM?'<p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p>'+btn('resetall:yes','Yes, reset the dungeon',false,'danger')+btn('resetall:no','Cancel'):btn('resetall','Reset Dungeon',false,'danger')));
+ if(main.scrollTop!==scroll)main.scrollTop=scroll;
+ if(g('room-visibility').scrollTop!==visibilityScroll)g('room-visibility').scrollTop=visibilityScroll;
+ if(logScroll&&g('l').firstElementChild)g('l').firstElementChild.scrollTop=logScroll;
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
@@ -1546,7 +2079,7 @@ function drawOverview(t){
 }
 const overviewSky=()=>skyOn()?Math.round(SKY.d*32):0;
 function overviewNeedsFrame(t){
- return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&
+ return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&DM.document.getElementById('section-map')?.open&&
   (OVT<0||((OVGeometry!==SIGHT.ver||OVSky!==overviewSky())&&(t-OVT>=.07||t<OVT)));
 }
 const OVO=document.createElement('canvas');

@@ -43,7 +43,33 @@ Only lights whose radius reaches the view are kept. If more than 32 still do (a 
 ## Measurements
 Development machine: Windows 11, AMD Radeon RX 6750 XT, headless browsers, 1920 x 1080 window, 2026-12-15. The table machine (Intel HD Graphics 530, Linux, Firefox) is not yet measured.
 
-`scale-benchmark.mjs`, 64 chambers (6720 x 3000 units):
+**With reusable artwork** (`engine/reuse.js`, on by default on tiled floors). `scale-benchmark.mjs`; "fill" is the time from arriving somewhere at full detail until every tile in view is painted, which is what a DM waits for.
+
+| | Chrome, 64 chambers | Firefox, 64 chambers | Chrome, woodland | Firefox, woodland |
+|---|---|---|---|---|
+| Ready after opening | 1.7 s | 4.1 s | 2.4 s | 4.5 s |
+| Low-resolution map paint | 0.58 s | 0.82 s | 1.5 s | 1.5 s |
+| One whole tile (paint, surround, blur, read out) at full detail | 60 ms | 91 ms | 129 ms | 87 ms |
+| Fill one view at full detail (30-40 tiles) | 1.5-1.7 s | 3.6-4.7 s | 3.4-4.9 s | 3.1-4.3 s |
+| Return to a visited view (kept tiles) | 0.29 s | 0.48 s | 0.35 s | 0.52 s |
+| Reusable artwork made: variants, textures, memory, time | 127, 0, 16 MB, 0.25 s | same | 49, 2, 28 MB, 1.0 s | same |
+| Browser GPU memory: start / peak / settled | 629 / 1130 / 800 MB | 140 / 287 / 287 MB | 145 / 226 / 223 MB | 82 / 269 / 269 MB |
+
+A real imported floor, The Failing Weave (`--dungeon dungeons/failing-weave`: 6720 x 8160 units, 35 areas, 11,361 outline points that block light):
+
+| | Chrome | Firefox |
+|---|---|---|
+| Ready after opening / low-resolution map paint | 3.4 s / 0.99 s | 5.2 s / 1.27 s |
+| One whole tile at full detail | 45 ms | 111 ms |
+| Fill one view at full detail (30-35 tiles) / return to it | 1.5-1.9 s / 0.31 s | 4.9-6.0 s / 0.48 s |
+| Reusable artwork | 111 variants and 2 textures, 48 MB | same |
+| Browser GPU memory: start / peak / settled | 355 / 881 / 728 MB | 163 / 319 / 319 MB |
+
+The same floors with every piece painted on every tile (`--painted`): 64 chambers in Chrome, 421-442 ms a tile and 12-14 s a view; the woodland in Chrome, 1,240 ms a tile, 7.1 s to open, and a six-place trip that did not finish in 120 s. The woodland is 7680 x 4320 units of meadow, leaf litter and about 1,300 trees, bushes, rocks and ferns (`scripts/fixtures/wild.mjs`). Chrome's GPU figure moves with painting rather than with what the page holds (see below); the page's own tile memory stayed at its 95 MB budget in every run.
+
+Where the time went before: Firefox draws rotated images and large shadow blurs slowly, so reusable pieces are trimmed to their painted pixels, rock is mirrored rather than turned, and wall shadows are blurred at reduced resolution. Chrome draws from canvases created for reading back pixels about six times more slowly than from ordinary ones, so finished variants are copied into ordinary canvases. Kept tiles are still decoded losslessly; repainting a tile may differ from the first paint by at most 1/255, and neighbouring tiles by at most 6/255 on single seam pixels, which cannot be seen at the table.
+
+**Before reusable artwork**, `scale-benchmark.mjs`, 64 chambers (6720 x 3000 units):
 
 | | Chrome | Firefox |
 |---|---|---|

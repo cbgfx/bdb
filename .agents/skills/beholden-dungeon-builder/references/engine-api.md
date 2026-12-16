@@ -1,6 +1,6 @@
 # Engine reference
 
-Contents: Skeleton · Room interface · State and time · Painting · Library · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Large floors · Fog of war and occlusion · Day and night · Weather · Reserved names
+Contents: Skeleton · Room interface · State and time · Painting · Library · Reusable artwork · Drawing each frame · Lights · Overlay effects · Input · DM window · Several rooms · Floors · Large floors · Fog of war and occlusion · Day and night · Weather · Reserved names
 
 A floor is 1920 x 1080 units (`W`, `H`) unless it sets `size:[w,h]`; `FW`, `FH` are the size of the floor shown. It scales to any screen. One 5-ft square is 60 units, in every dungeon.
 
@@ -43,6 +43,9 @@ All are optional except `state` and `paint`.
 | `state()` | start, reset | Fresh saved state; plain JSON data only |
 | `paint(L)` | once per room load | Paints the static map |
 | `sprites` | once per room load | Functions returning layers for things that move or glow |
+| `dmStatus` | on DM state changes | Useful room state as a string or a room callback returning markup |
+| `dmNotes` | on DM state changes | Supplied Adventure or DM notes as a string or a room callback returning markup |
+| `dmHandouts` | on DM state changes | Clue and handout text or actions as a string or a room callback returning markup |
 | `enter()` | load, refresh, room change | Fill `anim` from `S`, so a refresh shows the right picture at once |
 | `begin()` | once the map has loaded | Opening flourish |
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
@@ -95,6 +98,17 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 - Doors: sprite `()=>doorLeaf(TONE.iron)`, then `slidingDoors('door',cx,y,openAmount,{w})` in `draw`.
 - `GLYPHS`: `sun moon flame frost star eye wave bolt skull`. `glyphInlay(L,'eye',[r,g,b],scale)`.
 - `mirrorLeft(L)` copies the left half of the map to the right, flipped.
+
+## Reusable artwork
+Repeated scenery is painted a few times and reused: a small fixed set of variants of each kind, each painted once by its own generator, colour and material together, then placed with turns, scaling and mirroring where the light allows. This is the preferred way to paint anything there are many of: rocks, floor slabs, wall blocks, rubble, fungi, plants, trees and common props. Keep room shapes, the centrepiece, set pieces, mechanisms and encounter artwork painted for the dungeon.
+- **When it is on.** On a large (tiled) floor, always, unless the floor sets `reuse:false`. On a floor painted whole, only with `reuse:true` on the floor, the room or `Dungeon({...})`; otherwise every function paints exactly as before. Then `boulders`, `flagstones`, `cobbles`, `walls`, `wallPath`, `meadow`, `leafLitter` and `place()` of the props below use reusable artwork.
+- **Props that reuse:** `rock rubble bones urn candles torch mushrooms bush barrel barrelSide crate sack stool chair papers tree fern flowers stump log`. `place(L,'tree',x,y,{r,kind,shadow})` works as before; size options (`r`, `size`) scale the artwork rather than making new variants. `{unique:true}` paints one piece itself.
+- **Your own kind.** Turn a generator into a reusable kind:
+  `reusable('crystalCluster',{n:6,box:120,turn:TAU,vary:.12,make:(L,o,i)=>{...paint around 0,0...}})`, then `stamp(L,'crystalCluster',x,y,{rot,scale})` in `paint`. Or for a prop already in `PROPS`: `reusableProp('name',{box,turn,sizeBy:['r',default,paintedAt]})`.
+  `n` variants (keep it 3 to 12); `box` the size in units including outline and shadow (a number, `[w,h]` or `o=>...`); `turn` the random turn either way (`TAU` any way, `0` for things whose painted light or shape has a direction, such as trees); `vary` random scale; `mirror` may flip; `shade:[dx,dy]` where its shadow falls; `key:o=>({...})` the options that change the artwork. Every distinct key makes its own set of `n`, so never put a random value in the options: scale with `scale`, pick with `o.v`.
+- **Shadows apart.** While a variant is made, `dropShadow` and `castShadow(L,path,blur,colour)` paint onto its separate shadow layer. `stamp` lays that down first, offset by `shade` in world units whatever the turn, so a turned rock still casts below and to the right. Shading painted into the artwork itself turns with it: give such kinds little or no `turn`.
+- **Ground textures.** `groundTexture(name,size,(L,size)=>{...})` paints a seamless square once (anything crossing an edge comes back on the other side); `fillTexture(L,path,t,{soft,bounds})` fills a shape with it, colour and material, fixed to the world so tiles meet. `soft` fades it out at the shape's edge. Put broad variation (patches, mottling) over it, painted as usual, so the repeat does not show.
+- Variants are made on first use, each from its own seed, so kinds a dungeon never places cost nothing, and every tile shows the same artwork. `stamp` always draws four random numbers. `REUSE.made`, `REUSE.bytes` and `REUSE.ms` count what was made.
 
 ## Drawing each frame (in `draw`, back to front)
 - `put('sprite',x,y,{rot,scale,glow,alpha,shadow,sky})` places by centre. `draw('sprite',x,y,w,h,{clip:[x0,y0,x1,y1],...})` places by corner.
@@ -165,6 +179,7 @@ Dungeon({id:'shrine',title:'...',
         {id:'cistern',floor:'under',area:[300,180,1320,720],state,paint /* ... */}]});
 ```
 - Floor keys: `name`, `level` (below 0 is underground), `size:[w,h]` (units, multiples of 60), `ambient`, `light` (starting light level, 1 = normal), `mapGlow`, `seed`, `paint(L)` (rock and anything outside the rooms, painted first), `labels(c)`, `grid` (else each room's `grid`, else its `area`).
+- Data: JSON files in the dungeon's `data/` folder are built into the page as `DATA.<file name>` (for example the traced `geometry.json` and `areas.json` of a map import). Paint and rooms read them like any constant.
 - Room keys: everything in the Room interface, plus `floor`, `area:[x,y,w,h]` (its default grid) and `bounds:[x,y,w,h]` (where its paint reaches, if further than its shape and two squares around it). Each room paints its own floor, walls and props, in world coordinates; `ambient` belongs to the floor.
 - Each room keeps its own `S`, `anim`, sprites and `hoverId`; the engine switches them before calling the room's code, timers included. Ids of hits and sprites only need to be unique within a room. Keep the lights of a standard floor under 32.
 - Across rooms: `roomState('cistern')` reads or changes another room's state (then `save()`), on any floor. Draw from it every frame, so a change made downstairs is already visible when the players come up. `inRoom('sanctum',()=>{...})` runs code as another room.
@@ -179,6 +194,7 @@ Tiles are painted by running the same `paint` code again for each piece, so writ
 - A room's paint should stay within its `shape` plus two squares, or set `bounds`. Tiles skip rooms whose box misses them.
 - Ground painted across a large area (rock, grass, a dungeon-wide floor) belongs in the floor's `paint`. Wrap each piece of a long loop in `region(L,x,y,w,h,()=>{...},pad)`: a tile that cannot see the box (plus `pad`) skips it, and the random numbers carry on exactly as if it had run. `pad` must cover everything the piece draws outside its box: cracks, shadows, outlines. The library's ground painters already do this.
 - For thousands of tiny marks drawn in one batch, take `v=viewOf(L)` once and draw a mark only `if(inView(v,x,y,w,h,pad))`, but draw R() for it either way: the count of random numbers must never depend on what is in view.
+- Repeated scenery comes from reusable artwork on a large floor (see Reusable artwork): a tile places a few painted variants instead of painting every rock again, which is what keeps tiles fast.
 - `art()` cuts the part of an image a tile shows, so a whole imported map costs memory only for the tiles in view.
 - `maskOf()` covers 1920 x 1080 by default; give it the size it needs.
 - Every room's `draw()` runs every frame wherever the view is; keep it light.
@@ -221,4 +237,4 @@ sky:{indoors:[...], windows:[...],
 - `ALL.weather` is `'clear'`, `'rain'`, `'snow'` or `'storm'`, for anything else that should follow it (the cottage keeps its fireflies to clear nights). `SKY.wet`, `SKY.cover` (snow), `SKY.flash` are eased 0..1.
 
 ## Reserved names
-Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE FLOOR_CACHE FLOOR_COPY drawFloor floorLightKey anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog setupOcc occUpdate fogOn occOn shapeOf inRects revealed steadyLights steadySlots environmentalSample sampledFloor animated atmospheric ambientFx requestFrame ZERO releaseFloorCache releaseOcc releaseSkyMask FW FH region viewOf inView CAM VIEWR LIGHTCULL trimLights maskScale lightPoly TILES maxTex tiledFloor backingSize tileBytes tileBudget tileSprite addTile keepTile reuseTile tileCodec KEEPC paintArea startTiles releaseTiles tileLevel tilesIn drawTiles wantTiles pumpTiles OVI overviewPixels roomBox paintFloor camera zoomMax FRAMEGLOW GRIDKEY`. A clash stops the page with a clear console error, which the tests catch.
+Everything shares one script, so do not redeclare the functions above or: `W H Q R S $ ALL CFG IMG DM KEY CORE INK TAU TONE PROPS GLYPHS EFFECTS ART ASSETS NL VS FS P1 PX WHITE FLOOR_CACHE FLOOR_COPY drawFloor floorLightKey anim room now last torch parts rings soft fx gl hit cur pt idle scale fit view pan panning zoomAt fitMap viewChanged SCENES scene HOVER ANIMS IMGS LIGHT DMROOM setRoom inRoom roomState buildFloor sceneOf focusRoom resetFloor allHits runHit full begin find load seed both reseed lerp clamp tex prog bind sprite layer command frame SKY skyOn anySky indoorAt lampLit skyDir skyOpenings skyMask skyFrame skyBind CORE_SKY startWeather skyLight drawWeather WFS OV OVH OVT OVO ovOn ovRoom drawOverview progStart PRE SIGHT OCC QB occludeRun visPoly clearLine sightFrame fogMask visibleAt drawFog setupOcc occUpdate fogOn occOn shapeOf inRects revealed steadyLights steadySlots environmentalSample sampledFloor animated atmospheric ambientFx requestFrame ZERO releaseFloorCache releaseOcc releaseSkyMask FW FH region viewOf inView CAM VIEWR LIGHTCULL trimLights maskScale lightPoly TILES maxTex tiledFloor backingSize tileBytes tileBudget tileSprite addTile keepTile reuseTile tileCodec KEEPC paintArea startTiles releaseTiles tileLevel tilesIn drawTiles wantTiles pumpTiles OVI overviewPixels roomBox paintFloor camera zoomMax FRAMEGLOW GRIDKEY REUSE CPU settled reusable reusableProp castShadow hashText boxOf keyOf variant drawVariant stamp groundTexture fillTexture boulder wallBlock meadowDetail leafDetail paintedBox deviceRect softFill ptsBox DATA`. A clash stops the page with a clear console error, which the tests catch.

@@ -14,7 +14,7 @@ try{
  await d.sleep(1200);d.check('opens straight onto the map, nothing to click',await d.ev('started'));await d.shot('01-start');
  const b=await d.ev(`(()=>{const r=$('bDM').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.left,innerHeight-r.bottom,$('bDM').textContent]})()`);
  d.check('DM button at the bottom left',b[4]==='DM'&&b[2]<40&&b[3]<40,b.join());
- await d.tapAt(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
+ await d.tapScreen(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
  d.check('nothing loaded from the internet',!d.requests.some(u=>/^(https?|wss?):/.test(u)),d.requests.join());
  const before=await d.ev('gridOn');await d.key('g');d.check('G toggles the grid',before!==await d.ev('gridOn'));await d.key('g');
  // view: wheel zoom at the pointer, right-drag pan, clicks still land on the right thing, 0 fits again
@@ -33,7 +33,8 @@ try{
  // standard checks that must hold whatever the dungeon does
  if(!await d.ev('!!DM&&!DM.closed'))d.check('Shift+D opens the DM window',await d.openDM());else d.check('Shift+D opens the DM window',true);
  // DM controls reach the player screen in the same moment, with no delay or reload
- const now=b=>`(()=>{const s=opener.document.getElementById('stage'),a=s.style.transform;document.querySelector('[data-c="${b}"]').click();return a!==s.style.transform})()`;
+ // the camera: the stage's transform on a standard floor, the view itself on a tiled one
+ const now=b=>`(()=>{const c=()=>opener.eval('JSON.stringify([view.z,view.cx,view.cy,$("stage").style.transform])'),a=c();document.querySelector('[data-c="${b}"]').click();return a!==c()})()`;
  await d.ev('zoomAt(2)');d.check('DM fit changes the player screen at once',await d.dmEv(now('fit'))&&await d.ev('view.z')===1);
  d.check('DM grid toggles the player grid at once',await d.dmEv(`(()=>{const g=opener.eval('gridOn');document.querySelector('[data-c="grid"]').click();return g!==opener.eval('gridOn')})()`));
  await d.dm('grid');

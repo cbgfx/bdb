@@ -18,6 +18,7 @@ export default async d=>{
 | Call | Does |
 |---|---|
 | `tap(id)`, `tapAt(x,y)`, `drag(id,dx,dy)`, `key('g',shift)` | real input, in world units |
+| `tapScreen(x,y)` | real click in window pixels, for the page's own buttons |
 | `wheel(x,y,deltaY)`, `rightDrag(x,y,dx,dy)` | real wheel and right-button drag, in window pixels |
 | `state()`, `stateOf(id)` | copy of `S`, or of any room's state on any floor |
 | `ev('js')` | runs code in the page; every engine and dungeon name is visible |
@@ -53,8 +54,9 @@ The test browser is headless at 1920 x 1080. It cannot confirm two physical moni
 ## After changing the engine or library
 - `node scripts/regression.mjs` compares the painted map, sprites and lit frame with the untouched original (`scripts/fixtures/golden/`).
 - `node scripts/tiles-regression.mjs` plays a 32-chamber large floor (`scripts/fixtures/scale.mjs`): tiles repaint identically and join without seams, tile memory stays within budget while travelling the floor, and fog, doors and a puzzle spanning the floor work whatever is loaded.
+- `node scripts/reuse-regression.mjs` checks reusable artwork (`engine/reuse.js`): a floor painted whole makes none; a large floor makes variants only of what it places, a few of each, the same whatever order they are made in; placing one always draws four random numbers; a turned piece keeps its shadow below and to the right; woodland tiles (`scripts/fixtures/wild.mjs`) meet without seams; and a reused tile paints at least three times faster.
 - `node scripts/all.mjs` runs those plus every example. Allow several minutes.
-- `node scripts/scale-benchmark.mjs [chambers] [--firefox [--show]] [--out file.json]` is a short, targeted check of one large floor (64 chambers by default), each test stopped after 120 seconds with a note of what it was waiting for: cold start, the paint and upload time of single tiles, a six-place trip at full detail (time to fill each view, tiles freed and their textures deleted), and the browser's own memory at start, at peak and settled. `--firefox` runs it in Firefox (`scripts/firefox.mjs`); `--show` gives it a real window, which is how to measure a table machine's own GPU. Long endurance runs belong on the table machine with the final build. Results so far are in `references/large-floors.md`.
+- `node scripts/scale-benchmark.mjs [chambers] [--wild | --dungeon <folder>] [--painted] [--firefox [--show]] [--out file.json]` is a short, targeted check of one large floor (64 chambers by default, `--wild` a 7680 x 4320 woodland, or `--dungeon` a real dungeon's first floor; `--painted` turns reusable artwork off for comparison), each test stopped after 120 seconds with a note of what it was waiting for: cold start (with the reusable artwork it made), the time to generate and upload one whole tile, a six-place trip at full detail (time to fill each view, tiles freed and their textures deleted), and the browser's own memory at start, at peak and settled. `--firefox` runs it in Firefox (`scripts/firefox.mjs`); `--show` gives it a real window, which is how to measure a table machine's own GPU. Long endurance runs belong on the table machine with the final build. Results so far are in `references/large-floors.md`.
 
 ## Cleanup
 Tests leave nothing in dungeon or skill folders except the dungeon's own built page. Screenshots go to `<temp>/bdb-shots/<dungeon>/` and are replaced on every run. Test browsers delete their profile on close; any left by a crashed run are removed an hour later by the next run. `all.mjs`, `regression.mjs`, `tiles-regression.mjs`, `scale-benchmark.mjs` and `gallery.mjs` remove the pages they build.

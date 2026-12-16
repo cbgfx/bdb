@@ -26,9 +26,7 @@ function boulder(L,x,y,r,tones){
    const up=Math.sin(t)<.1;a.fillStyle=up?'#ffe8cc1c':'#0a060c4a';a.fill(f);m.save();m.clip(p);m.globalAlpha=.5;m.fillStyle=mat(up?190:105,60);m.fill(f);m.restore();ink(L,f,1.5,'#0f0b1280')}
   for(let i=0;i<4;i++)crack(L,x+rr(-r,r)*.7,y+rr(-r,r)*.7,r*rr(.5,1),undefined,2);a.restore();
 }
-reusable('boulder',{n:8,box:o=>o.big?[230,180]:[170,134],turn:.35,vary:.06,shade:[0,5],key:o=>({tones:o.tones,big:o.big}),make:(L,o)=>boulder(L,0,0,o.big?54:36,o.tones)});
-/* loose rock for caves and hillsides: stamp(L,'rock',x,y,{scale}) */
-reusable('rock',{n:8,box:90,turn:TAU,vary:.15,mirror:true,key:o=>({tone:o.tone}),make:(L,o)=>{const r=rr(18,28),p=smooth(ngon(9,r,R(),r*rr(.7,.9)).map(q=>[q[0]+rr(-3,3),q[1]+rr(-3,3)]));dropShadow(L,p,10);stone(L,p,-r,-r,2*r,2*r,pick(o.tone||TONE.rock),{top:rr(120,150),ink:2.2,shine:40})}});
+reusable('boulder',{n:8,box:o=>o.big?[230,180]:[170,134],mirror:true,vary:.06,shade:[0,5],key:o=>({tones:o.tones,big:o.big}),make:(L,o)=>boulder(L,0,0,o.big?54:36,o.tones)});
 
 /* [golden] large flagstones in mixed sizes, aligned to the 60-unit grid.
    path = Path2D of the room; area x,y,w,h should cover it in multiples of 120 */
@@ -38,12 +36,12 @@ function flagstones(L,path,o={}){
   fill(L,box(0,0,FW,FH),o.grout||'#1a141c',mat(80));
   for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120)region(L,x,y,120,120,()=>{
    const t=R();let c=t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
-   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;if(L.reuse){stamp(L,'flag',X+w/2-1.6,Y+h/2-1.6,{w:w-3.2,h:h-3.2,tone,shine:o.shine,cracks:o.cracks});continue}stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
+   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;if(L.reuse){stamp(L,'flag',X+w/2-1.6,Y+h/2-1.6,{w:w-3.2,h:h-3.2,tone,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58));continue}stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
   },30);
  });
 }
 
-reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))clipTo(L,p,()=>crack(L,rr(8,w-12)-w/2,rr(8,h-12)-h/2,rr(22,58)))}});
+reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine})}});   // cracks stay painted per slab, so no two slabs share one
 
 /* small rounded cobbles: streets, cellars, kitchens */
 function cobbles(L,path,o={}){
@@ -52,7 +50,7 @@ function cobbles(L,path,o={}){
   for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);region(L,cx-r,cy-r,r*2,r*2,()=>L.reuse?stamp(L,'cobble',cx,cy,{s,tone,scale:r/(s*.51)}):stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30}),10)}});
 }
 
-reusable('cobble',{n:10,box:o=>o.s*1.5,turn:.5,key:o=>({s:o.s,tone:o.tone}),make:(L,o)=>{const r=o.s*.51;stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+rr(-2,2),p[1]+rr(-2,2)])),-r,-r,r*2,r*2,pick(o.tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});
+reusable('cobble',{n:10,box:o=>o.s*1.5,mirror:true,key:o=>({s:o.s,tone:o.tone}),make:(L,o)=>{const r=o.s*.51;stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+rr(-2,2),p[1]+rr(-2,2)])),-r,-r,r*2,r*2,pick(o.tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});
 
 /* wooden boards. dir 'h' or 'v' */
 function planks(L,path,o={}){
@@ -106,16 +104,20 @@ function walls(L,runs,o={}){
   bands.push([x,y,dx,dy,len]);
  }
  const rect=(b,o,t,s=0,l=b[4])=>{const[x,y,dx,dy]=b,ax=x+dx*s+dy*o,ay=y+dy*s-dx*o,bx=x+dx*(s+l)+dy*(o+t),by=y+dy*(s+l)-dx*(o+t);return[Math.min(ax,bx),Math.min(ay,by),Math.abs(ax-bx),Math.abs(ay-by)]};
- const sh=new Path2D();bands.forEach(b=>sh.rect(...rect(b,0,T)));wallShade(L,sh);
- for(const b of bands)for(const[o,t]of[[1,15],[17,24]]){let s=0;while(s<b[4]-1){let l=o>1?rr(26,44):rr(18,30);if(b[4]-s-l<14)l=b[4]-s;const q=rect(b,o,t,s+.8,l-1.6);(L.reuse?wallBlock(L,q,tone,o>1):stone(L,slab(...q,1.1,4),...q,pick(tone).map(v=>v*(o>1?.82:1.08)),{top:o>1?225:205,ink:2,hatch:2,shine:26}));s+=l}}
+ const sh=new Path2D();bands.forEach(b=>sh.rect(...rect(b,0,T)));wallShade(L,sh,ptsBox(runs.flat(),T+8));
+ for(const b of bands)for(const[o,t]of[[1,15],[17,24]]){let s=0;while(s<b[4]-1){let l=o>1?rr(26,44):rr(18,30);if(b[4]-s-l<14)l=b[4]-s;const q=rect(b,o,t,s+.8,l-1.6);(L.reuse?wallBlock(L,q,tone,o>1,!!b[2]):stone(L,slab(...q,1.1,4),...q,pick(tone).map(v=>v*(o>1?.82:1.08)),{top:o>1?225:205,ink:2,hatch:2,shine:26}));s+=l}}
 }
-/* one wall block from the reusable set: the nearest of four lengths, stretched to fit. q = [x,y,w,h] */
-function wallBlock(L,q,tone,inner){const[x,y,w,h]=q,hor=w>=h,l=hor?w:h,c=[18,26,36,48].reduce((a,b)=>Math.abs(b-l)<Math.abs(a-l)?b:a),i=R()*4|0,k=l/c;
+/* one wall block from the reusable set: the nearest of four lengths, stretched to fit. q = [x,y,w,h]; hor = the wall runs left to right */
+function wallBlock(L,q,tone,inner,hor){const[x,y,w,h]=q,l=hor?w:h,c=[18,26,36,48].reduce((a,b)=>Math.abs(b-l)<Math.abs(a-l)?b:a),i=R()*4|0,k=l/c;
  if(inView(viewOf(L),x,y,w,h,8))drawVariant(L,variant('block',{hor,t:Math.round(hor?h:w),l:c,tone,inner},i),x+w/2,y+h/2,0,hor?k:1,hor?1:k,null)}
 reusable('block',{n:4,box:o=>o.hor?[o.l+10,o.t+10]:[o.t+10,o.l+10],make:(L,o)=>{const[w,h]=o.hor?[o.l,o.t]:[o.t,o.l],q=[-w/2,-h/2,w,h];stone(L,slab(...q,1.1,4),...q,pick(o.tone).map(v=>v*(o.inner?.82:1.08)),{top:o.inner?225:205,ink:2,hatch:2,shine:26})}});
 /* deep painted shadow where floor meets wall */
-function wallShade(L,sh){
- for(const[bl,al]of[[58,.75],[26,.8],[9,.8]]){L.a.save();L.a.shadowColor=`rgba(8,4,12,${al})`;L.a.shadowBlur=bl*Q;L.a.shadowOffsetY=5*Q;fill(L,sh,'#0a060c');L.a.restore()}
+/* [x,y,w,h] around points, widened by pad */
+const ptsBox=(p,pad=0)=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x=Math.min(...xs)-pad,y=Math.min(...ys)-pad;return[x,y,Math.max(...xs)+pad-x,Math.max(...ys)+pad-y]};
+/* b: [x,y,w,h] around the walls, which keeps the reused version cheap */
+function wallShade(L,sh,b){
+ if(L.reuse){const o=new Path2D();o.addPath(sh,new DOMMatrix().translate(0,5));for(const[bl,al]of[[58,.75],[26,.8],[9,.8]])softFill(L.a,o,`rgba(8,4,12,${al})`,bl/2,b&&[b[0],b[1],b[2],b[3]+5]);fill(L,sh,'#0a060c')}   // the same soft shadows, blurred at low resolution
+ else  for(const[bl,al]of[[58,.75],[26,.8],[9,.8]]){L.a.save();L.a.shadowColor=`rgba(8,4,12,${al})`;L.a.shadowBlur=bl*Q;L.a.shadowOffsetY=5*Q;fill(L,sh,'#0a060c');L.a.restore()}
  ink(L,sh,9,INK,mat(60));fill(L,sh,INK,mat(150));
 }
 
@@ -131,10 +133,10 @@ function wallPath(L,pts,o={}){
  const turn=(p,q)=>{let t=q.d-p.d;while(t>Math.PI)t-=TAU;while(t<-Math.PI)t+=TAU;return t};
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]),q=segs[i+1]||(o.closed&&segs[0]);s.e0=p?T*Math.tan(turn(p,s)/2):0;s.e1=q?T*Math.tan(turn(s,q)/2):0});
  const sh=new Path2D();for(const s of segs){const c=Math.cos(s.d),n=Math.sin(s.d),P=(u,v)=>[s.a[0]+c*u+n*v,s.a[1]+n*u-c*v];sh.addPath(poly([P(0,0),P(s.l,0),P(s.l+s.e1,T),P(-s.e0,T)]))}
- wallShade(L,sh);
+ wallShade(L,sh,ptsBox(pts,T*3));
  for(const s of segs)at(L,s.a[0],s.a[1],()=>{
   if(o.style==='timber'){for(const[v,t]of[[2,18],[21,20]])wood(L,slab(0,-v-t,s.l,t,.8,2),0,-v-t,s.l,t,pick(tone),{top:v>2?220:200,ink:2.4});return}
-  for(const[v,t]of[[1,15],[17,24]]){const k=(v+t/2)/T,x0=-Math.max(s.e0,-99)*k,x1=s.l+s.e1*k;let u=x0;while(u<x1-1){let l=v>1?rr(26,44):rr(18,30);if(x1-u-l<14)l=x1-u;const q=[u+.8,-v-t,l-1.6,t];(L.reuse?wallBlock(L,q,tone,v>1):stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26}));u+=l}}
+  for(const[v,t]of[[1,15],[17,24]]){const k=(v+t/2)/T,x0=-Math.max(s.e0,-99)*k,x1=s.l+s.e1*k;let u=x0;while(u<x1-1){let l=v>1?rr(26,44):rr(18,30);if(x1-u-l<14)l=x1-u;const q=[u+.8,-v-t,l-1.6,t];(L.reuse?wallBlock(L,q,tone,v>1,true):stone(L,slab(...q,1.1,4),...q,pick(tone).map(c=>c*(v>1?.82:1.08)),{top:v>1?225:205,ink:2,hatch:2,shine:26}));u+=l}}
  },s.d);
  if(o.quoins||o.style==='timber')segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]);if(!p||Math.abs(turn(p,s))<.2)return;const m=p.d+turn(p,s)/2;at(L,s.a[0]+Math.sin(m)*T*.52,s.a[1]-Math.cos(m)*T*.52,()=>{const q=[-25,-25,50,50];dropShadow(L,slab(...q),8);if(o.style==='timber'){wood(L,circle(0,0,23),-23,-23,46,46,[168,122,76],{top:238,ink:3});for(const r of[16,10,5])ink(L,smooth(ngon(9,r,R()).map(p=>[p[0]+rr(-1,1),p[1]+rr(-1,1)])),1.1,'#3a221466')}else stone(L,slab(...q,1.6,7),...q,pick(tone),{top:240,ink:2.8,hatch:4})},m)});
 }

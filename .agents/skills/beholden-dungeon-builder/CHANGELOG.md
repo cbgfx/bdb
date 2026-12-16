@@ -39,6 +39,24 @@ Large floors
 - Rooms, fog, doors and puzzles never depend on which tiles are loaded; a lever can light a seal at the far end of an unloaded floor.
 - `scripts/tiles-regression.mjs` (run by `all.mjs`) and `scripts/scale-benchmark.mjs`, on generated 4- to 64-chamber floors (`scripts/fixtures/scale.mjs`). Design and measurements: `references/large-floors.md`.
 
+Reusable artwork
+- Repeated scenery is painted once as a few high-quality variants and reused: rocks and boulders, rubble, bones, flagstones, cobbles, wall blocks, mushrooms, trees, ferns, bushes, flowers, stumps, logs, barrels, crates, sacks, urns, stools, chairs, papers, candles and torches. Meadow and leaf-litter detail become seamless ground textures anchored to the world. Each kind has a fixed number of variants (3 to 10); placement turns, mirrors and scales them. Colour, material and lighting are kept.
+- A kind's variants are made only when a floor first uses it, so a dungeon makes nothing it does not show. On the 64-chamber test floor: 127 variants, 16 MB; on the woodland: 49 variants and 2 textures, 28 MB.
+- Cast shadows are kept apart from the sprites and always fall the same way, so a turned or mirrored rock keeps consistent light.
+- On by default on tiled floors; `reuse:true` turns it on for a whole floor, and `place(...,{unique:true})` paints one piece on its own. Whole floors without the flag paint exactly as before, so the golden regression and every existing dungeon are unchanged. Room shapes, centrepieces, mechanisms and bespoke art stay procedural.
+- A tile at full detail now takes 60 ms in Chrome and 91 ms in Firefox on the 64-chamber floor, instead of about 440 ms; a view fills in 1.5-1.7 s in Chrome and 3.6-4.7 s in Firefox, instead of 12-16 s. The woodland went from 1.2 s a tile to 87-129 ms. Full measurements: `references/large-floors.md`.
+- `scripts/reuse-regression.mjs` (run by `all.mjs`): nothing is made on whole floors, the library stays bounded, results do not depend on painting order, shadows stay consistent, and reuse is at least three times faster than painting. `scale-benchmark.mjs --wild` and `--painted`.
+
+Map and adventure import
+- `scripts/trace-map.mjs` traces a battle-map image into a dungeon's geometry: cave outline, water, coloured floors and sand as smoothed loops in map units, and, from one seed point per area label, each area as whole squares for a room's `shape`, reaching into the rock around it. It writes an overlay of the result on the image for checking. The image itself never goes into the page.
+- `scripts/read-adventure.mjs` reads a Beholden adventure export into an authoring record: the notes by area and the adventure-wide notes, with encounters and treasure named only. Statistics, treasure values and combat stay in Beholden.
+- A dungeon's `data/` folder is built into the page as `DATA`; builds without one are unchanged.
+- `dungeons/failing-weave`: the first imported dungeon, Level 4 of the Failing Weave overlay, traced from its map. 35 rooms with fog and occlusion, the river and Memory-Lake, the 16A island, the 12B log over its crevasse, and fungi, crystals and webs from reusable artwork. The DM window holds each area's notes. DM controls exist only where the source sets them up: the hidden arch gates of 10 and 11C, the stated outcome of the boat check, and the finale at 16A. Checked against QA-REVIEW.md sections 8 and 9 (48 checks); see its `ACCEPTANCE.md`.
+- `scale-benchmark.mjs --dungeon <folder>` measures a real dungeon.
+
+Test driver
+- The standard DM-button check clicked in map units, which missed the button on a large floor; it now clicks in window pixels (`tapScreen`). The DM Fit check compares the camera itself, since a tiled floor moves its camera without a CSS transform.
+
 Housekeeping
 - The golden Shadow Temple page moved from `examples/` to `scripts/fixtures/golden/`, beside the regression test that uses it. Examples hold only current dungeons that follow the current rendering rules.
 - Frozen releases are history and regression material only: the skill's instructions and library guide say never to read or copy them for new work.
