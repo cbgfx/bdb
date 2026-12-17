@@ -38,6 +38,7 @@ function skyOpenings(){
 }
 /* the sky mask: red = open sky (0 indoors), green = sunlight, blue = moonlight (half resolution, softened) */
 function skyMask(){
+ if(scene.cfg.sky.inside&&!scene.cfg.sky.indoors){console.warn('sky.inside is ignored; use sky.indoors');scene.cfg.sky.indoors=scene.cfg.sky.inside}
  const ins=scene.cfg.sky.indoors||[],ops=skyOpenings(),key=SIGHT.ver+'#'+ops.map(p=>p.flat(2).map(v=>v|0).join()).join('|');if(key===SKY.key&&SKY.tex)return;SKY.key=key;
  const k=maskScale(),mw=Math.round(FW*k),mh=Math.round(FH*k);if(SKY.c&&(SKY.c.width!==mw||SKY.c.height!==mh))releaseSkyMask();   // half resolution, as the fog
  const c=SKY.c||(SKY.c=Object.assign(document.createElement('canvas'),{width:mw,height:mh})),x=c.getContext('2d');

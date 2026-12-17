@@ -77,12 +77,10 @@ const nave={
  paint(L){
   flagstones(L,box(780,300,540,600),{x:780,y:300,w:600,h:600,cracks:.3});cobbles(L,box(1320,570,120,120),{x:1320,y:570,w:120,h:120});
   ritualCircle(L,1050,600,230);
-  // one unbroken wall is painted, so the secret door's stones match their neighbours exactly. Only the real walls block sight.
-  walls(L,[[[780,570],[780,300],[1320,300],[1320,570]],[[1320,690],[1320,900],[780,900],[780,690]]],{tone:WALL,occlude:false});
-  occludeRun([[780,570],[780,300],[1200,300]]);occludeRun([[1260,300],[1320,300],[1320,570]]);occludeRun([[1320,690],[1320,900],[780,900],[780,690]]);
+  // Real walls stop cleanly at the secret doorway [1200..1260, 270..300] so the continuous cobble floor beneath remains intact.
+  walls(L,[[[780,570],[780,300],[1200,300]],[[1260,300],[1320,300],[1320,570]],[[1320,690],[1320,900],[780,900],[780,690]]],{tone:WALL});
   for(const[x,y]of[[900,420],[1200,420],[900,780],[1200,780]])pillar(L,x,y);
   altar(L,1050,600);for(const[x,y]of BRAZ)place(L,'brazier',x,y);
-  place(L,'rug',1050,800,{w:110,h:120,color:[86,42,64]});
   for(const[x,y]of[[830,350],[1270,350],[830,850],[1270,850]])place(L,'gargoyle',x,y,{rot:Math.atan2(600-y,1050-x)-TAU/4,eyes:'#ffb04a'});
   for(const[x,y,r]of[[1290,660,15],[812,500,16],[1100,870,14]])place(L,'urn',x,y,{r,color:[150,84,52]});
   for(const[x,y,n]of[[1000,340,5],[860,620,4],[1280,520,4]])place(L,'rubble',x,y,{n});
@@ -91,8 +89,20 @@ const nave={
  sprites:{
   door:()=>doorLeaf(TONE.iron),
   seam:()=>spriteLayer(80,60,L=>{for(const x of[-30,30]){const q=line([x,-22],[x+rr(-1,1),-8],[x+rr(-1,1),8],[x,22]);L.a.save();L.a.translate(1.2,0);ink(L,q,1.4,'#fff0d23a');L.a.restore();ink(L,q,2.6,'#08050ae0',mat(60))}ink(L,line([-30,21],[30,21]),2,'#08050aa0',mat(70));fill(L,box(-4,-3,8,6,1),'#06040a',mat(40));ink(L,box(-4,-3,8,6,1),1,'#c8b89a66')},6),
-  gap:()=>spriteLayer(64,46,L=>{cobbles(L,box(-30,-23,60,46),{x:-30,y:-23,w:60,h:46,size:24});for(const x of[-30,30])ink(L,line([x,-23],[x,23]),2.4,'#08050a',mat(60))},7),
   slab:()=>spriteLayer(70,52,L=>{at(L,-30,21,()=>wallSlab(L,60,{tone:WALL}))},8)},
+ layers:{
+  architecture:[{
+   id:'secretWall',sprite:'slab',
+   x:()=>SECRET[0]+60*anim.secret,y:SECRET[1],clip:[1200,250,1260,310],
+   glow:()=>hoverId==='secret'?1.3:0,
+   present:()=>anim.secret<.99
+  }],
+  furniture:[{
+   id:'naveRug',x:1050,y:800,
+   make:()=>spriteLayer(140,150,L=>place(L,'rug',0,0,{w:110,h:120,color:[86,42,64]}),9),
+   present:()=>!S.rugRemoved
+  }]
+ },
  enter(){Object.assign(anim,{door:S.door?1:0,secret:S.secret?1:0})},
  doors:()=>[{a:[1428,570],b:[1428,690],open:anim.door},{a:[1200,288],b:[1260,288],open:anim.secret}],
  hits:()=>[{id:'chapelDoor',x:EAST[0],y:EAST[1],w:60,h:120,click:()=>{S.door=!S.door;save()}},...(S.found?[{id:'secret',x:SECRET[0],y:SECRET[1],w:72,h:56,click:toggleSecret}]:[])],
@@ -101,9 +111,7 @@ const nave={
  environmentLights(){torchLight(NAVE_T);BRAZ.forEach(([x,y])=>light(x,y,80,430,[1,.58,.26],1.9*.86*torch));light(1050,600,40,220,[1,.72,.42],.9*.86*torch)},
  draw(){
   sideDoors(...EAST,anim.door,hoverId==='chapelDoor');
-  const g=hoverId==='secret'?1.3:0;
-  if(anim.secret>.01){put('gap',...SECRET,{glow:0});if(anim.secret<.99)put('slab',SECRET[0]+60*anim.secret,SECRET[1],{glow:g,clip:[1200,250,1260,310]})}
-  else if(S.found)put('seam',...SECRET,{glow:g});
+  if(S.found&&anim.secret<.01)put('seam',...SECRET,{glow:hoverId==='secret'?1.3:0});
  },
  atmosphere(t,dt){NAVE_T.forEach(([x,y],i)=>flame(x,y,i*7.3+3,t,dt));BRAZ.forEach(([x,y],i)=>flame(x,y,i*2+1,t,dt,1.5));candleGlow(1002,582,t);candleGlow(1094,614,t)},
  dm:()=>`<div>Door to the Chapel: <b>${S.door?'open':'closed'}</b> &nbsp; Secret door: <b class="${S.found?'ok':'no'}">${S.found?'found':'not found'}</b>, <b>${S.secret?'open':'closed'}</b></div>

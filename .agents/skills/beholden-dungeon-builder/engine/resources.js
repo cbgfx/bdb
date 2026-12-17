@@ -5,8 +5,16 @@ const ARTWORK_DISK = {
 };
 const PREPARED_STATE = {
  enabled:false, hits:0, tileHits:0, decodeMs:0, uploadMs:0,
- paintCalls:0, spritePaintCalls:0, tilePaintCalls:0
+ paintCalls:0, spritePaintCalls:0, tilePaintCalls:0, missing:[], errors:[]
 };
+const preparedArtworkActive=()=>typeof PREPARED_ART!=='undefined'&&!!PREPARED_ART?.records;
+function reportPreparedFallback(kind,key,reason){
+ if(!preparedArtworkActive())return;
+ const id=preparedRecordKey(key)||String(key);
+ const bucket=kind==='decode'?PREPARED_STATE.errors:PREPARED_STATE.missing;
+ if(bucket.length<64)bucket.push({kind,key:id,reason});
+ console.warn(`BDB prepared artwork fallback (${kind}) for ${id}: ${reason}`);
+}
 function preparedRecordKey(key){
  try{const parts=JSON.parse(key);return Array.isArray(parts)&&parts.length>2?parts.slice(2).join('/'):null}catch{return null}
 }
@@ -24,17 +32,19 @@ async function decodePreparedImage(src){
  return img;
 }
 const nextPreparedTick=()=>new Promise(r=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>r()):setTimeout(r,0));
+const resolvePreparedUrl=v=>typeof v==='number'&&Array.isArray(PREPARED_ART?.blobs)?PREPARED_ART.blobs[v]:v;
 async function readPreparedArtwork(key,{yieldBetween=false}={}){
  const rec=preparedRecord(key);if(!rec)return null;
  PREPARED_STATE.enabled=true;
  const t=performance.now();
+ const srcA=resolvePreparedUrl(rec.a),srcM=rec.m!=null?resolvePreparedUrl(rec.m):null;
  let a,m=null;
- if(yieldBetween&&rec.m){
-  a=await decodePreparedImage(rec.a);
+ if(yieldBetween&&srcM){
+  a=await decodePreparedImage(srcA);
   await nextPreparedTick();
-  m=await decodePreparedImage(rec.m);
+  m=await decodePreparedImage(srcM);
  }else{
-  [a,m]=await Promise.all([decodePreparedImage(rec.a),rec.m?decodePreparedImage(rec.m):null]);
+  [a,m]=await Promise.all([decodePreparedImage(srcA),srcM?decodePreparedImage(srcM):null]);
  }
  PREPARED_STATE.decodeMs+=performance.now()-t;
  PREPARED_STATE.hits++;
@@ -70,7 +80,8 @@ async function decompressPixels(blob,w,h){
 }
 async function readArtwork(key,opts){
  if(hasPreparedArtwork(key)){
-  try{return await readPreparedArtwork(key,opts)}catch{return null}
+  try{return await readPreparedArtwork(key,opts)}
+  catch(err){reportPreparedFallback('decode',key,err?.message||'image decode failed');return null}
  }
  try{
   const db=await artworkDisk();if(!db)return null;

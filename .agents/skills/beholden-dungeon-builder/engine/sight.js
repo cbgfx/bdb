@@ -30,9 +30,19 @@ function clearLine(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0;return!SIGHT.segs.some(s
 /* every frame: walls plus the closed parts of doors; open doorways */
 function sightFrame(){
  if(!fogOn()&&!occOn()&&!skyOn()&&!OV)return;const segs=[],ports=[],doors=SIGHT.doors=[];
- for(const r of scene.rooms)inRoom(r,()=>{(r.doors?.()||[]).forEach((d,i)=>{const k=clamp(+d.open||0),[a,b]=[d.a,d.b],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  if(k<.98){const p=1-k;segs.push([a[0],a[1],lerp(a[0],m[0],p),lerp(a[1],m[1],p)],[b[0],b[1],lerp(b[0],m[0],p),lerp(b[1],m[1],p)])}
-  doors.push(d);if(k>.35)ports.push(Object.assign({id:r.id+':'+i},d))})});
+ for(const r of scene.rooms)inRoom(r,()=>{
+  (r.doors?.()||[]).forEach((d,i)=>{const raw=clamp(+d.open||0),k=raw<.01?0:raw,[a,b]=[d.a,d.b],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   if(k<.98){const p=1-k;segs.push([a[0],a[1],lerp(a[0],m[0],p),lerp(a[1],m[1],p)],[b[0],b[1],lerp(b[0],m[0],p),lerp(b[1],m[1],p)])}
+   doors.push(d);if(k>.35)ports.push(Object.assign({id:r.id+':'+i},d))});
+  for(const kind of['architecture','furniture']){
+   const list=typeof r.layers?.[kind]==='function'?r.layers[kind]():(r.layers?.[kind]||[]);
+   for(const item of list){
+    if(!item.occlude||item.present===false||(typeof item.present==='function'&&!item.present()))continue;
+    const occ=typeof item.occlude==='function'?item.occlude():item.occlude;
+    if(Array.isArray(occ))for(const s of occ)segs.push(s);
+   }
+  }
+ });
  // Wall runs are fixed for this floor. Only moving doors can change the per-frame key.
  const key=segs.map(s=>s.map(v=>v|0).join()).join('|');if(key!==SIGHT.key){SIGHT.key=key;SIGHT.segs=SIGHT.walls.concat(segs);SIGHT.ver++}
  // a door that has just opened reveals the room beyond it; doors already open when the map loads do not

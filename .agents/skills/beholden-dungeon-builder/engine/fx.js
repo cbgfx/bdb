@@ -19,8 +19,8 @@ const candleGlow=(x,y,t)=>blob(x,y+4,34*flick(t,x),'#ffb04a',.4*torch);
 /* drifting motes over an area: dust, snow, spores, ash. rate is per second */
 function motes(x,y,w,h,dt,o={}){if(Math.random()<dt*(o.rate||6))spark({x:x+Math.random()*w,y:y+Math.random()*h,vx:(o.vx||0)+(Math.random()-.5)*(o.spread||14),vy:(o.vy||0)+(Math.random()-.5)*(o.spread||14),d:o.life||4,r:(o.r||1.4)*(.6+Math.random()),c:o.c||'#ffe0b0'})}
 /* expanding ring: ripples and shockwaves */
-const rings=[];const ripple=(x,y,c,o={})=>{if(!ambientFx&&!rings.length)requestFrame();rings.push({x,y,c,r:o.from||8,v:o.speed||140,l:1,d:o.life||1.1,w:o.width||4,ambient:ambientFx})};
+const rings=[];const ripple=(x,y,c,o={})=>{if(typeof c!=='string'){console.warn('ripple(x,y,color,opts): color must be a CSS string');return}if(!ambientFx&&!rings.length)requestFrame();rings.push({x,y,c,r:o.from||8,v:o.speed||140,l:1,d:o.life||1.1,w:o.width||4,clip:o.clip||null,ambient:ambientFx})};
 function drawParts(dt){
  for(const p of parts){p.l-=dt/p.d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*1.4;p.vy*=1-dt*.8;blob(p.x,p.y,p.r*3,p.c,p.l)}parts=parts.filter(p=>p.l>0);
- for(let i=rings.length;i--;){const q=rings[i];q.l-=dt/q.d;q.r+=q.v*dt;if(q.l<=0){rings.splice(i,1);continue}for(const[w,a]of[[3,.2],[1,.8]]){fx.globalAlpha=q.l*a;fx.strokeStyle=q.c;fx.lineWidth=q.w*w;fx.beginPath();fx.arc(q.x,q.y,q.r,0,TAU);fx.stroke()}}
+ for(let i=rings.length;i--;){const q=rings[i];q.l-=dt/q.d;q.r+=q.v*dt;if(q.l<=0){rings.splice(i,1);continue}if(q.clip){fx.save();fx.beginPath();if(Array.isArray(q.clip))fx.arc(q.clip[0],q.clip[1],q.clip[2],0,TAU);fx.clip()}for(const[w,a]of[[3,.2],[1,.8]]){fx.globalAlpha=q.l*a;fx.strokeStyle=q.c;fx.lineWidth=q.w*w;fx.beginPath();fx.arc(q.x,q.y,q.r,0,TAU);fx.stroke()}if(q.clip)fx.restore()}
 }

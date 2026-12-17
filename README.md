@@ -4,10 +4,10 @@ Beholden Dungeon Builder compiles authored D&D encounters, puzzle rooms, and mul
 
 ## Architecture
 
-- **Build-time procedural artwork compiler:** Procedural painters (`paint()` and `sprites` factories) generate static floor surfaces, material maps, and interactive sprite variants once during adventure construction (`scripts/bake.mjs`, invoked by default from `scripts/build.mjs`).
-- **Prepared runtime compositor:** Production builds embed prepared artwork (`PREPARED_ART`) using WebP q90 for colour maps and verified lossless WebP/PNG for material maps, opacity masks, and sprites. At runtime the browser decodes and uploads prepared textures directly without running static procedural painters (`PREPARED_STATE.paintCalls === 0`).
-- **Logical layer separation:** Continuous floor surfaces sit beneath doors, secret walls, and movable props; dynamic lighting, occlusion, fog of war, weather, and interactive gameplay state remain live in WebGL and `S`.
-- **Development mode:** Pass `--unbaked` to `scripts/build.mjs` for fast unbaked builds during local iteration.
+- **Complete build-time procedural artwork compiler:** Procedural painters (`paint()`, `room.sprites`, and `room.layers`) generate static floor surfaces, all detail-zoom tile chunks for large maps, lossless material maps, and interactive sprite variants once during adventure construction (`scripts/bake.mjs`, invoked by default from `scripts/build.mjs`).
+- **Seven-layer logical scene model (`SCENE_LAYERS`):** Separates `0. terrain`, `1. architecture`, `2. furniture`, `3. interactive`, `4. overhead`, `5. lighting`, and `6. fog`. Immutable layers are composited at build time to preserve GPU memory budgets, while independently addressable walls, furniture, interactive objects, and overhead roofs keep their own prepared lossless sprites, logical identities, and dynamic occlusion over continuous underlying terrain.
+- **Prepared runtime compositor:** Production builds embed prepared artwork (`PREPARED_ART`) using WebP q90 for colour maps/tiles and verified lossless WebP/PNG for material maps, opacity masks, and sprites. Runtime static procedural painting is eliminated (`paintCalls === 0`, `spritePaintCalls === 0`, `tilePaintCalls === 0`).
+- **Development modes:** Pass `--overview-only` (partial tiled bake) or `--unbaked` to `scripts/build.mjs` during local iteration.
 
 ## Repository Structure
 
@@ -66,3 +66,11 @@ node .agents/skills/beholden-dungeon-builder/scripts/all.mjs
 - **Dalamere baked acceptance (127 checks):** `scripts/test.mjs dungeons/dalamere --baked`
 - **Dalamere transition benchmark:** `scripts/dalamere-benchmark.mjs --route-hints --baked`
 - **Firefox verification:** `scripts/firefox-check.mjs <page.html> <outDir>`
+
+## Tabletop Diagnostics (Firefox / Linux)
+
+To measure startup, floor transition latency, frame pacing, decode time, texture residency, and runtime paint counters on target hardware with zero overhead during normal play:
+
+1. Open the standalone HTML in Firefox with `?diag=1` appended to the `file://` URL (e.g. `file:///.../dalamere-rc-baked.html?diag=1`), or run `localStorage.setItem('bdb_diag','1')` and reload.
+2. Navigate through the adventure's floors and interactions as in live play.
+3. Press **`Shift+I`** (or run `JSON.stringify(BDB_DIAG.report(), null, 2)` in Firefox DevTools Console `Ctrl+Shift+K`) to print the complete JSON report. Remove `?diag=1` (or `localStorage.removeItem('bdb_diag')`) to return to normal play.

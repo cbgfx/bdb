@@ -110,22 +110,42 @@ let goSeq=0;
 function goTo(id){
  const sc=sceneOf(id),r=CFG.rooms.find(x=>x.id===id);if(!sc)return;
  if(sc===scene){if(r)focusRoom(r);return}
- const seq=++goSeq;
+ const seq=++goSeq,diagStart=DIAG?performance.now():0,diagFrom=scene?.id||null;
  const readyEntry=SCENE_ART.entries.has(sc.id)||(SCENE_ART.pending?.sc===sc&&SCENE_ART.pending.steps);
+ const finishDiag=()=>{if(DIAG)requestAnimationFrame(()=>{DIAG.transitions.push({from:diagFrom,to:sc.id,prepared:!!readyEntry,ms:Math.round((performance.now()-diagStart)*10)/10});if(DIAG.transitions.length>64)DIAG.transitions.shift()})};
  if(!readyEntry&&sc.cfg.cacheArtwork!==false&&hasPreparedArtwork(sceneMapKey(sc))){
   cancelScenePreparation();
   warmArtworkRead(sc).then(cached=>{
    if(seq!==goSeq)return;
-   loadRoom(id,cached);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();
+   loadRoom(id,cached);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();finishDiag();
   });
   return;
  }
- loadRoom(id);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged()}
+ loadRoom(id);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();finishDiag()}
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
 function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
+/* Canonical seven-layer logical scene architecture. Immutable static layers may be composited
+   at build time, while independently addressable objects keep their own prepared sprites & state. */
+const SCENE_LAYERS=Object.freeze(['terrain','architecture','furniture','interactive','overhead','lighting','fog']);
+function layerItems(r,kind){
+ const list=r.layers?.[kind];
+ return typeof list==='function'?list():(list||[]);
+}
+function drawSceneLayer(rs,kind){
+ for(const r of rs)inRoom(r,()=>{
+  for(const item of layerItems(r,kind)){
+   if(item.present===false||(typeof item.present==='function'&&!item.present()))continue;
+   const x=typeof item.x==='function'?item.x():item.x,y=typeof item.y==='function'?item.y():item.y;
+   const sp=item.sprite||('layer:'+kind+':'+item.id);
+   const opt={rot:typeof item.rot==='function'?item.rot():item.rot||0,glow:typeof item.glow==='function'?item.glow():item.glow||0,clip:item.clip,scale:item.scale};
+   if(item.w&&item.h)draw(sp,x-item.w/2,y-item.h/2,item.w,item.h,opt);
+   else put(sp,x,y,opt);
+  }
+ });
+}
 let last=0,frameId=0,frameWindow=null,animated=false,sampledFloor=false,environmentalSample=null;
 let dirtyFrame=false,lastPaint=-Infinity,ambientFx=false,fxPainted=false,FRAMEGLOW=1,GRIDKEY='';
 /* what the canvas shows: the whole floor, or on a tiled floor the part in the window (see engine/tiles.js) */
@@ -149,6 +169,7 @@ function requestFrame(dirty=true){
   frameId=0;frameWindow=null;
   const ms=performance.now(),full=animated||skyTransitioning()||rings.some(q=>!q.ambient)||parts.some(p=>!p.ambient)||
    scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()));
+  if(DIAG){if(DIAG.lastMs>0){const gap=ms-DIAG.lastMs;DIAG.gaps.push(gap);if(DIAG.gaps.length>600)DIAG.gaps.shift()}DIAG.lastMs=ms}
   if(dirtyFrame||full||ms-lastPaint>=1000/30-1){dirtyFrame=false;lastPaint=ms;frame(ms,true)}
   const ambient=weatherMoving()||parts.length||rings.length||scene.rooms.some(atmospheric)||
    (environmentalSample?.steady.some(steady=>!steady)&&(!fogOn()||scene.rooms.some(r=>playerRoomInView(r,80))))||
@@ -196,7 +217,12 @@ function frame(ms,clipToPlayer=false){
  const paintMap=TILES.on?()=>drawTiles(glow):()=>draw(IMG._map,0,0,FW,FH,{glow});
  if(sample&&!bake)paintMap();
  else drawFloor(TILES.on?TILES:IMG._map,glow,bake?key+'|'+sample.steady:key,clipped,bake,paintMap,[VIEWR[0],VIEWR[1],VIEWR[2]-VIEWR[0],VIEWR[3]-VIEWR[1]]);
- each(r=>r.draw?.(t,dt));drawWeather(t);
+ drawSceneLayer(rs,'architecture');
+ drawSceneLayer(rs,'furniture');
+ each(r=>r.draw?.(t,dt));
+ drawSceneLayer(rs,'overhead');
+ each(r=>r.drawOverhead?.(t,dt));
+ drawWeather(t);
  if(clipped)gl.disable(gl.SCISSOR_TEST);
  const paintFx=parts.length||rings.length||rs.some(r=>r.fx||atmospheric(r));
  if(paintFx||fxPainted){
@@ -284,7 +310,7 @@ addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.e
 hit.onpointercancel=()=>{panning=null;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
 $('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
 let idle;addEventListener('pointermove',()=>{for(const t of['tools','dmtool'])$(t).classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{for(const t of['tools','dmtool'])$(t).classList.remove('on')},2200)});
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='i'&&e.shiftKey&&DIAG){const r=BDB_DIAG.report();console.log('BDB_DIAG',JSON.stringify(r,null,2));say('Diagnostics logged to console')}else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
 addEventListener('resize',()=>{resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
@@ -477,9 +503,49 @@ function overviewNeedsFrame(t){
 }
 const OVO=document.createElement('canvas');
 
+/* ---- optional tabletop diagnostics (?diag=1 or localStorage.bdb_diag==='1') --------- */
+let DIAG=null;
+function initDiag(){
+ let on=false;
+ try{on=new URLSearchParams(location.search).get('diag')==='1'||localStorage.getItem('bdb_diag')==='1'}catch{}
+ if(!on)return;
+ DIAG={bootAt:performance.now(),startupMs:null,lastMs:0,gaps:[],transitions:[]};
+ const pct=(arr,p)=>arr.length?Math.round(arr[Math.min(arr.length-1,Math.floor(arr.length*p))]*10)/10:0;
+ window.BDB_DIAG={
+  reset(){DIAG.gaps.length=0;DIAG.transitions.length=0;DIAG.lastMs=0},
+  report(){
+   const s=DIAG.gaps.slice().sort((a,b)=>a-b);
+   const ext=gl?.getExtension('WEBGL_debug_renderer_info');
+   const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):(gl?gl.getParameter(gl.RENDERER):null);
+   return {
+    dungeon:CFG?.id||null,floor:scene?.id||null,room:room?.id||null,
+    ua:navigator.userAgent,renderer,startupMs:DIAG.startupMs,
+    prepared:{...PREPARED_STATE,decodeMs:Math.round(PREPARED_STATE.decodeMs*10)/10,uploadMs:Math.round(PREPARED_STATE.uploadMs*10)/10},
+    residency:{sceneBytes:SCENE_ART.bytes,sceneBudget:SCENE_ART.budget,residentFloors:[...SCENE_ART.entries.keys()],tileBytes:TILES.bytes||0,reuseBytes:REUSE.bytes||0,diskHits:ARTWORK_DISK.hits,diskWrites:ARTWORK_DISK.writes},
+    pacing:{samples:s.length,medianMs:pct(s,.5),p95Ms:pct(s,.95),p99Ms:pct(s,.99),maxMs:s.length?Math.round(s[s.length-1]*10)/10:0,over50ms:s.filter(v=>v>50).length},
+    transitions:DIAG.transitions.slice()
+   };
+  }
+ };
+}
+
 /* ---- start -------------------------------------------------------------------------- */
 function Dungeon(c){
+ initDiag();
  CFG=c.rooms?c:{id:c.id,title:c.title,subtitle:c.subtitle,stateVersion:c.stateVersion,rooms:[{...c,id:'main',name:c.name||c.title}]};
+ for(const r of CFG.rooms){
+  if(!r.layers)continue;
+  for(const kind of['architecture','furniture','overhead']){
+   const list=r.layers[kind];if(!Array.isArray(list))continue;
+   for(const item of list){
+    if(item.make&&!item.sprite){
+     r.sprites=r.sprites||{};
+     const key='layer:'+kind+':'+item.id;
+     if(!r.sprites[key])r.sprites[key]=item.make;
+    }
+   }
+  }
+ }
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
@@ -487,6 +553,6 @@ function Dungeon(c){
    await loadArt(ASSETS);load();setupGL();
    const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first,{startup:true});
    loadRoom(ALL.room,cached);P1=prog(PRE.P1);
-   if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame();wakeScenePreparation();
+   if(v){Object.assign(view,v);viewChanged()}ready=true;if(DIAG)DIAG.startupMs=Math.round((performance.now()-DIAG.bootAt)*10)/10;begin();requestFrame();wakeScenePreparation();
   }catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
 }

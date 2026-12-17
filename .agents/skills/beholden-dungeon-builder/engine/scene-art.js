@@ -87,6 +87,7 @@ function* buildSceneArtwork(sc,entry,cached){
    if(tiled)Object.assign(entry.plan,meta.plan);
    yield* uploadSceneMap(sc,entry,px.a,px.m,!!px.prepared);
   }else{
+   if(disk)reportPreparedFallback('map',key,px?'prepared map metadata or dimensions mismatch':'missing prepared map record');
    PREPARED_STATE.paintCalls++;
    if(tiled&&!stagedTilePaint(sc)){
     L=withSceneArt(sc,entry,true,()=>paintArea(0,0,w,h,q,true,0));
@@ -119,6 +120,7 @@ function* buildSceneArtwork(sc,entry,cached){
    for(const [name,factory] of Object.entries(r.sprites||{})){
     const k=sceneSpriteKey(sc,r,name),px=cached?.sprites?.get(k);
     const image=px?uploadArtwork(px):withSceneArt(sc,entry,false,()=>{
+     if(disk)reportPreparedFallback('sprite',k,'missing prepared sprite record');
      PREPARED_STATE.spritePaintCalls++;
      setRoom(r);reseed(40);const L=factory();
      if(disk&&!hasPreparedArtwork(k))snapshotArtwork(k,L,null);

@@ -171,3 +171,46 @@ function slideTrack(L,cx,y,o={}){
  bronze(L,g,6);
  for(const s of stops){const x=cx+s;fill(L,circle(x,y,47),'#2a212e',mat(96));for(let i=0;i<8;i++){const t=i/8*TAU+.39;ink(L,line([x+Math.cos(t)*28,y+Math.sin(t)*28],[x+Math.cos(t)*45,y+Math.sin(t)*45]),1.8,'#100b13',mat(60))}ink(L,circle(x,y,27),2,'#100b13',mat(60));fill(L,circle(x,y,9),'#0d090f',mat(40));bronze(L,circle(x,y,47),4.5)}
 }
+
+/* Hinged wooden door leaf sprite (hinge at -len/2, brass handle at +len/2-9) for physically rotating doors */
+function hingeDoorLeaf(len=58,thick=14,tone=TONE.wood[0],seedNo=71){
+ return spriteLayer(len+12,thick+12,L=>{
+  const b=box(-len/2,-thick/2,len,thick,2);dropShadow(L,b,6);
+  wood(L,b,-len/2,-thick/2,len,thick,tone,{top:214,ink:2,knots:0});
+  iron(L,line([-len/2+2,0],[-len/2+18,0]),3.2,228);
+  fill(L,circle(-len/2+3,0,3.2),rgb(TONE.iron,1.1),mat(236,220));
+  fill(L,circle(len/2-9,0,3.4),'#e2b866',mat(242,220));ink(L,circle(len/2-9,0,3.4),1.1);
+ },seedNo);
+}
+/* Draw a physical hinged double door rotating around real hinge pins (hx1,hy1) and (hx2,hy2) */
+function swingDoubleDoor(sprite,hx1,hy1,hx2,hy2,halfLen,open,closedRot,swingSign,glow=0){
+ const a1=closedRot+swingSign*open*1.48,a2=closedRot+Math.PI-swingSign*open*1.48;
+ put(sprite,hx1+Math.cos(a1)*halfLen,hy1+Math.sin(a1)*halfLen,{rot:a1,glow});
+ put(sprite,hx2+Math.cos(a2)*halfLen,hy2+Math.sin(a2)*halfLen,{rot:a2,glow});
+}
+/* Architectural stone staircase sprite with balustrades, depth shading, and engraved UP / DN indicator */
+function carvedStaircase(w=76,h=104,dir='up',seedNo=61){
+ return spriteLayer(w+28,h+28,L=>{
+  const b=slab(-w/2,-h/2,w,h,1,4);dropShadow(L,b,12);
+  stone(L,b,-w/2,-h/2,w,h,[118,110,116],{top:196,ink:2.6});
+  const steps=7,up=dir==='up',stepH=(h-24)/steps;
+  for(let i=0;i<steps;i++){
+   const t=i/(steps-1),y=-h/2+12+i*stepH,shade=up?(1.22-t*.44):(1.16-t*.56),inset=up?6:6+t*4;
+   const q=box(-w/2+inset,y,w-inset*2,stepH-1.5,1.5);
+   fill(L,q,rgb([132,124,128],shade),mat(Math.round(125+shade*85),24));ink(L,q,1.4);
+  }
+  for(const sx of[-1,1]){const q=[sx*(w/2-5)-3,-h/2+2,6,h-4];stone(L,box(...q,2),...q,[152,144,140],{top:234,ink:1.6})}
+  const g=L.a.createLinearGradient(0,-h/2+8,0,h/2-8);
+  g.addColorStop(0,up?'#fff4dc28':'#fff4dc18');g.addColorStop(1,up?'#08050d55':'#040208c8');
+  L.a.fillStyle=g;L.a.fill(box(-w/2+7,-h/2+10,w-14,h-20,2));
+  const tipY=up?-h/2+22:h/2-22,baseY=up?-h/2+38:h/2-38;
+  const chev=poly([[0,tipY],[13,baseY],[6,baseY],[0,up?tipY+9:tipY-9],[-6,baseY],[-13,baseY]]);
+  fill(L,chev,up?'#f0ca78':'#96c2e8',mat(242,210,60));ink(L,chev,1.6,'#1a120a');
+  const txtY=up?h/2-24:-h/2+24,label=up?'UP':'DN';
+  for(const c of[L.a,L.m]){c.save();c.font='bold 14px Georgia,"Times New Roman",serif';c.textAlign='center';c.textBaseline='middle'}
+  L.a.lineWidth=3.2;L.a.strokeStyle='#120c0a';L.a.strokeText(label,0,txtY);
+  L.a.fillStyle=up?'#f5dca0':'#b8dcf8';L.a.fillText(label,0,txtY);
+  L.m.fillStyle=mat(244,190,50);L.m.fillText(label,0,txtY);
+  L.a.restore();L.m.restore();
+ },seedNo);
+}

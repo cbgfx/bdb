@@ -74,7 +74,16 @@ function releaseTiles(){
  Object.assign(TILES,{on:false,sc:null,base:null,plan:null,bytes:0});
 }
 /* tile resolution for the zoom: the nearest power of two to screen pixels per unit; 0 = the low-resolution map is enough */
-function tileLevel(){const q=Math.min(Q,2**Math.round(Math.log2(scale*backingSize()[2])));return q>TILES.qb?q:0}
+function tileLevel(){
+ const q=Math.min(Q,2**Math.round(Math.log2(scale*backingSize()[2])));
+ if(q<=TILES.qb)return 0;
+ const baked=preparedArtworkActive()&&PREPARED_ART.tileLevels?.[TILES.sc?.id];
+ if(Array.isArray(baked)&&baked.length){
+  for(const lvl of baked)if(lvl>=q)return lvl;
+  return baked[baked.length-1];
+ }
+ return q;
+}
 function tilesIn(q,[x0,y0,x1,y1],ring){const U=TILES.T/q,o=[],nx=Math.ceil(FW/U)-1,ny=Math.ceil(FH/U)-1;
  for(let iy=Math.max(0,Math.floor(y0/U)-ring);iy<=Math.min(ny,Math.floor((y1-1e-6)/U)+ring);iy++)for(let ix=Math.max(0,Math.floor(x0/U)-ring);ix<=Math.min(nx,Math.floor((x1-1e-6)/U)+ring);ix++)o.push([ix,iy]);return o}
 /* called for the floor pass of a frame; a tile not painted yet shows the low-resolution map in its place */
@@ -109,6 +118,9 @@ function pumpTiles(){
  const diskKey=artworkKey('tile',TILES.sc.id,q,...next);
  if((hasPreparedArtwork(diskKey)||artworkStorageReady)&&TILES.sc.cfg.cacheArtwork!==false&&!TILES.diskMiss.has(k)){
   loadDiskTile(k,diskKey,q,visible?onScreen:near1,visible);return;
+ }
+ if(TILES.sc.cfg.cacheArtwork!==false&&preparedArtworkActive()&&PREPARED_ART.tilesBaked){
+  reportPreparedFallback('tile',diskKey,'missing prepared detail tile');
  }
  PREPARED_STATE.tilePaintCalls++;
  const[ix,iy]=next,a=TILES.A/q,area=[ix*U-a,iy*U-a,U+2*a,U+2*a,q],start=performance.now();

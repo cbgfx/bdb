@@ -79,6 +79,12 @@ export default async d=>{
  const pl=await lum(1215,225,4.5);d.check('open secret door: sight line clear',await clear('1230,330','1230,200'));d.check('open secret door: players see into the passage',await vis(1230,200));d.check('open secret door: light passes',pl>passage*1.15,`${passage.toFixed(1)} -> ${pl.toFixed(1)}`);
  d.check('no light or sight leaks where the passage meets the Nave wall',!(await clear('1230,250','1330,250'))&&!(await clear('1230,250','1130,250'))&&!(await vis(1300,260))&&!(await vis(1700,380)));
  d.check('opening the secret door reveals the passage and the reliquary',await vis(1620,170)&&await vis(1690,260)&&await vis(1380,150));
+ d.check('secret door uses removable wall layer over continuous floor (no gap patch sprite)',await d.ev(`!('gap' in IMGS.nave)&&SCENE_LAYERS.length===7`));
+ const rugBefore=await lum(1050,800,12),paintBefore=await d.ev('PREPARED_STATE.paintCalls+PREPARED_STATE.spritePaintCalls');
+ await d.ev('ALL.rooms.nave.rugRemoved=true;requestFrame()');await d.sleep(150);
+ const rugAfter=await lum(1050,800,12),paintAfter=await d.ev('PREPARED_STATE.paintCalls+PREPARED_STATE.spritePaintCalls');
+ await d.ev('delete ALL.rooms.nave.rugRemoved;requestFrame()');await d.sleep(150);
+ d.check('removing a furniture object exposes intact underlying terrain with zero procedural painting',Math.abs(rugAfter-rugBefore)>3&&rugAfter>15&&paintAfter===paintBefore,`${rugBefore.toFixed(1)} -> ${rugAfter.toFixed(1)}`);
  await d.shot('06-secret-open');await d.key('0');
  await d.dm('reliquary>fog');await d.sleep(300);d.check('DM conceals the reliquary',!(await vis(1620,170)));
  await d.dm('reliquary>fog');await d.sleep(300);d.check('DM reveals it again',await vis(1620,170));

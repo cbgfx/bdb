@@ -1,28 +1,101 @@
 // Build-time procedural artwork compiler for Beholden Dungeon Builder.
-//   node scripts/bake.mjs <dungeon-folder> [output.html] [--tiles] [--quality=0.9]
-// Paints static floor maps, room sprites, and optional detail tiles once in headless Chrome
-// through the engine's own paint path, encodes colour as high-quality WebP and material/sprites
-// as verified lossless images, and packages a self-contained offline HTML adventure.
+//   node scripts/bake.mjs <dungeon-folder> [output.html] [--overview-only|--no-tiles] [--all-levels] [--quality=0.85]
+// Paints static floor maps, room/layer sprites, and detail tiles once in headless Chrome
+// through the engine's own paint path, encodes colour as WebP (default q85) and material/sprites
+// as pixel-exact optimal lossless (smaller of verified lossless WebP or adaptive-filter PNG level 9),
+// deduplicates identical blobs, and packages a self-contained offline HTML adventure.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { build } from './build.mjs';
 import { launch } from './browser.mjs';
 
-const ENCODE_HELPER = `
-window.__bdbEncode = async (canvas, lossless, quality) => {
- const toDataUrl = blob => new Promise((res, rej) => {
-  const r = new FileReader();
-  r.onload = () => res(r.result);
-  r.onerror = () => rej(r.error);
-  r.readAsDataURL(blob);
- });
- if (!lossless) {
-  const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
-  return { url: await toDataUrl(blob), bytes: blob.size, format: 'webp-q' + Math.round(quality * 100), exact: null };
+const CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+ let c = n;
+ for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+ CRC_TABLE[n] = c >>> 0;
+}
+function crc32(buf) {
+ let c = 0xffffffff;
+ for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8);
+ return (c ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+ const len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
+ const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+ const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body), 0);
+ return Buffer.concat([len, body, crc]);
+}
+function paeth(a, b, c) {
+ const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+ return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+}
+// Exact pixel-accurate PNG encoder: RGB-24 when opaque else RGBA-32, per-scanline adaptive filter, zlib level 9.
+function encodePngOptimal(rgba, w, h) {
+ let opaque = true;
+ for (let i = 3; i < rgba.length; i += 4) if (rgba[i] !== 255) { opaque = false; break; }
+ const bpp = opaque ? 3 : 4, stride = w * bpp;
+ const raw = Buffer.alloc((stride + 1) * h);
+ const prev = Buffer.alloc(stride);
+ const curr = Buffer.alloc(stride);
+ const c0 = Buffer.alloc(stride), c1 = Buffer.alloc(stride), c2 = Buffer.alloc(stride), c3 = Buffer.alloc(stride), c4 = Buffer.alloc(stride);
+ const cands = [c0, c1, c2, c3, c4];
+ for (let y = 0; y < h; y++) {
+  const rowOff = y * w * 4;
+  if (opaque) {
+   for (let x = 0, si = rowOff, di = 0; x < w; x++, si += 4, di += 3) {
+    curr[di] = rgba[si]; curr[di + 1] = rgba[si + 1]; curr[di + 2] = rgba[si + 2];
+   }
+  } else {
+   curr.set(rgba.subarray(rowOff, rowOff + stride), 0);
+  }
+  for (let i = 0; i < stride; i++) {
+   const x = curr[i], a = i >= bpp ? curr[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+   c0[i] = x;
+   c1[i] = (x - a) & 255;
+   c2[i] = (x - b) & 255;
+   c3[i] = (x - ((a + b) >> 1)) & 255;
+   c4[i] = (x - paeth(a, b, c)) & 255;
+  }
+  let bestF = 4, bestSum = Infinity;
+  for (let f = 0; f < 5; f++) {
+   let s = 0; const buf = cands[f];
+   for (let i = 0; i < stride; i++) s += buf[i] < 128 ? buf[i] : 256 - buf[i];
+   if (s < bestSum) { bestSum = s; bestF = f; }
+  }
+  const outOff = y * (stride + 1);
+  raw[outOff] = bestF;
+  cands[bestF].copy(raw, outOff + 1);
+  curr.copy(prev);
  }
- // Verified lossless: try Chrome lossless WebP (q=1.0), verify exact pixel roundtrip, else fall back to PNG.
+ const ihdr = Buffer.alloc(13);
+ ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
+ ihdr[8] = 8; ihdr[9] = opaque ? 2 : 6;
+ const idat = zlib.deflateSync(raw, { level: 9 });
+ return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
+const ENCODE_HELPER = `
+window.__bdbToB64 = u8 => {
+ let s = '';
+ for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768));
+ return btoa(s);
+};
+window.__bdbBlobUrl = blob => new Promise((res, rej) => {
+ const r = new FileReader();
+ r.onload = () => res(r.result);
+ r.onerror = () => rej(r.error);
+ r.readAsDataURL(blob);
+});
+window.__bdbEncodeColour = async (canvas, quality) => {
+ const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
+ return { url: await window.__bdbBlobUrl(blob), bytes: blob.size, format: 'webp-q' + Math.round(quality * 100) };
+};
+window.__bdbEncodeLossless = async (canvas) => {
  const refCtx = canvas.getContext('2d', { willReadFrequently: true });
  const ref = refCtx.getImageData(0, 0, canvas.width, canvas.height).data;
  const webp = await new Promise(r => canvas.toBlob(r, 'image/webp', 1.0));
@@ -38,18 +111,20 @@ window.__bdbEncode = async (canvas, lossless, quality) => {
    exact = got.length === ref.length;
    if (exact) {
     for (let i = 0; i < got.length; i++) {
-     // Compare RGB only where alpha > 0, and always compare alpha exactly
      if ((i & 3) === 3 ? got[i] !== ref[i] : (ref[(i & ~3) + 3] > 0 && got[i] !== ref[i])) { exact = false; break; }
     }
    }
    c2.width = 0;
   } catch { exact = false; }
  }
- if (exact) {
-  return { url: await toDataUrl(webp), bytes: webp.size, format: 'webp-lossless', exact: true };
- }
- const png = await new Promise(r => canvas.toBlob(r, 'image/png'));
- return { url: await toDataUrl(png), bytes: png.size, format: 'png-lossless', exact: true };
+ // Return verified WebP plus raw RGBA (deflated in Chrome) so Node can pick min(webp-lossless, adaptive PNG-9)
+ const comp = new Uint8Array(await new Response(new Blob([ref]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+ return {
+  w: canvas.width, h: canvas.height,
+  webpUrl: exact ? await window.__bdbBlobUrl(webp) : null,
+  webpBytes: exact ? webp.size : Infinity,
+  rawDeflateB64: window.__bdbToB64(comp)
+ };
 };
 `;
 
@@ -61,14 +136,36 @@ async function readLargeString(d, expr) {
  return out;
 }
 
-export async function bake(dir, out, { quality = 0.9, bakeTiles = 'auto', quiet = false } = {}) {
+function finalizeLossless(item) {
+ const rgba = zlib.inflateSync(Buffer.from(item.rawDeflateB64, 'base64'));
+ const pngBuf = encodePngOptimal(rgba, item.w, item.h);
+ if (item.webpUrl && item.webpBytes <= pngBuf.length) {
+  return { url: item.webpUrl, bytes: item.webpBytes, format: 'webp-lossless', exact: true };
+ }
+ return { url: 'data:image/png;base64,' + pngBuf.toString('base64'), bytes: pngBuf.length, format: 'png-opt-9', exact: true };
+}
+
+export async function bake(dir, out, { quality = 0.85, bakeTiles = true, allLevels = false, quiet = false } = {}) {
  dir = path.resolve(dir);
  const tStart = Date.now();
  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bdb-bake-'));
  const staging = build(dir, path.join(tmp, 'unbaked.html'));
  const d = await launch(staging.out, { shots: tmp });
  const records = {};
- const summary = { floors: 0, sprites: 0, tiles: 0, totalImageBytes: 0, formats: {}, exactLossless: true };
+ const blobs = [];
+ const blobIndex = new Map();
+ const tileLevels = {};
+ const summary = { floors: 0, sprites: 0, tiles: 0, deduped: 0, totalImageBytes: 0, formats: {}, exactLossless: true };
+
+ const intern = url => {
+  if (url == null) return null;
+  const h = crypto.createHash('sha256').update(url).digest('hex');
+  if (blobIndex.has(h)) { summary.deduped++; return blobIndex.get(h); }
+  const idx = blobs.length;
+  blobs.push(url);
+  blobIndex.set(h, idx);
+  return idx;
+ };
 
  try {
   await d.ev(ENCODE_HELPER);
@@ -76,7 +173,6 @@ export async function bake(dir, out, { quality = 0.9, bakeTiles = 'auto', quiet 
 
   for (const floorId of floorIds) {
    const tf = Date.now();
-   // Paint floor (whole or tiled overview) and encode
    const mapInfo = JSON.parse(await d.ev(`(async () => {
     const sc = sceneOf(${JSON.stringify(floorId)}), entry = makeSceneEntry(sc);
     let L;
@@ -89,14 +185,15 @@ export async function bake(dir, out, { quality = 0.9, bakeTiles = 'auto', quiet 
      do { s = withSceneArt(sc, entry, true, () => steps.next()); } while (!s.done);
      finishMap(L);
     }
-    const a = await window.__bdbEncode(L.a.canvas, false, ${quality});
-    const m = await window.__bdbEncode(L.m.canvas, true, 1.0);
-    window.__bdbA = a.url; window.__bdbM = m.url;
+    const a = await window.__bdbEncodeColour(L.a.canvas, ${quality});
+    const m = await window.__bdbEncodeLossless(L.m.canvas);
+    window.__bdbA = a.url;
+    window.__bdbM = JSON.stringify(m);
     const info = {
      w: L.a.canvas.width, h: L.a.canvas.height, tiled: entry.tiled, q: entry.q,
      fw: entry.w, fh: entry.h,
      meta: { q: entry.q, walls: entry.walls, plan: entry.plan },
-     aBytes: a.bytes, aFmt: a.format, mBytes: m.bytes, mFmt: m.format, mExact: m.exact,
+     aBytes: a.bytes, aFmt: a.format,
      sprites: sc.rooms.flatMap(r => Object.keys(r.sprites || {}).map(name => [r.id, name]))
     };
     L.a.canvas.width = L.m.canvas.width = 0;
@@ -105,68 +202,83 @@ export async function bake(dir, out, { quality = 0.9, bakeTiles = 'auto', quiet 
    })()`));
 
    const mapA = await readLargeString(d, 'window.__bdbA');
-   const mapM = await readLargeString(d, 'window.__bdbM');
+   const mapMLossless = finalizeLossless(JSON.parse(await readLargeString(d, 'window.__bdbM')));
    await d.ev('window.__bdbA = window.__bdbM = ""');
-   records[`map/${floorId}`] = { a: mapA, m: mapM, w: mapInfo.w, h: mapInfo.h, meta: mapInfo.meta };
+   records[`map/${floorId}`] = { a: intern(mapA), m: intern(mapMLossless.url), w: mapInfo.w, h: mapInfo.h, meta: mapInfo.meta };
    summary.floors++;
-   summary.totalImageBytes += mapInfo.aBytes + mapInfo.mBytes;
+   summary.totalImageBytes += mapInfo.aBytes + mapMLossless.bytes;
    summary.formats[mapInfo.aFmt] = (summary.formats[mapInfo.aFmt] || 0) + 1;
-   summary.formats[mapInfo.mFmt] = (summary.formats[mapInfo.mFmt] || 0) + 1;
-   if (!mapInfo.mExact) summary.exactLossless = false;
+   summary.formats[mapMLossless.format] = (summary.formats[mapMLossless.format] || 0) + 1;
 
-   // Paint and encode all room sprites for this floor (verified lossless for exact alpha & material)
+   // Paint and encode all room/layer sprites (pixel-exact optimal lossless)
    for (const [roomId, spriteName] of mapInfo.sprites) {
-    const spInfo = JSON.parse(await d.ev(`(async () => {
+    await d.ev(`(async () => {
      const sc = sceneOf(${JSON.stringify(floorId)}), r = sc.rooms.find(x => x.id === ${JSON.stringify(roomId)});
      const S = withSceneArt(sc, window.__bdbEntry, false, () => { setRoom(r); reseed(40); return r.sprites[${JSON.stringify(spriteName)}](); });
-     const a = await window.__bdbEncode(S.a.canvas, true, 1.0);
-     const m = S.m ? await window.__bdbEncode(S.m.canvas, true, 1.0) : null;
-     window.__bdbA = a.url; window.__bdbM = m ? m.url : '';
-     const info = { w: S.a.canvas.width, h: S.a.canvas.height, hasM: !!m, aBytes: a.bytes, aFmt: a.format, aExact: a.exact, mBytes: m ? m.bytes : 0, mFmt: m ? m.format : null, mExact: m ? m.exact : true };
+     const a = await window.__bdbEncodeLossless(S.a.canvas);
+     const m = S.m ? await window.__bdbEncodeLossless(S.m.canvas) : null;
+     window.__bdbRow = JSON.stringify({ w: S.a.canvas.width, h: S.a.canvas.height, a, m });
      S.a.canvas.width = 0; if (S.m) S.m.canvas.width = 0;
-     return JSON.stringify(info);
-    })()`));
-    const spA = await readLargeString(d, 'window.__bdbA');
-    const spM = spInfo.hasM ? await readLargeString(d, 'window.__bdbM') : null;
-    await d.ev('window.__bdbA = window.__bdbM = ""');
-    records[`sprite/${floorId}/${roomId}/${spriteName}`] = { a: spA, m: spM, w: spInfo.w, h: spInfo.h, meta: null };
+     return 1;
+    })()`);
+    const sp = JSON.parse(await readLargeString(d, 'window.__bdbRow'));
+    await d.ev('window.__bdbRow = ""');
+    const spA = finalizeLossless(sp.a);
+    const spM = sp.m ? finalizeLossless(sp.m) : null;
+    records[`sprite/${floorId}/${roomId}/${spriteName}`] = { a: intern(spA.url), m: spM ? intern(spM.url) : null, w: sp.w, h: sp.h, meta: null };
     summary.sprites++;
-    summary.totalImageBytes += spInfo.aBytes + spInfo.mBytes;
-    summary.formats[spInfo.aFmt] = (summary.formats[spInfo.aFmt] || 0) + 1;
-    if (spInfo.mFmt) summary.formats[spInfo.mFmt] = (summary.formats[spInfo.mFmt] || 0) + 1;
-    if (!spInfo.aExact || !spInfo.mExact) summary.exactLossless = false;
+    summary.totalImageBytes += spA.bytes + (spM ? spM.bytes : 0);
+    summary.formats[spA.format] = (summary.formats[spA.format] || 0) + 1;
+    if (spM) summary.formats[spM.format] = (summary.formats[spM.format] || 0) + 1;
    }
 
-   // Optional detail tiles for tiled large floors
+   // Detail-chunk baking for tiled large floors: single optimal detail level (q=2 if <=256 tiles, else q=1)
    if (mapInfo.tiled && bakeTiles !== false) {
-    const q = 2;
-    const U = 512 / q;
-    const nx = Math.ceil(mapInfo.fw / U), ny = Math.ceil(mapInfo.fh / U);
-    const total = nx * ny;
-    if (bakeTiles === true || total <= 64) {
+    let levels = [];
+    if (allLevels) {
+     for (let q = mapInfo.q * 2; q <= 2 + 1e-9; q *= 2) levels.push(q);
+    } else {
+     const q2Count = Math.ceil(mapInfo.fw / 256) * Math.ceil(mapInfo.fh / 256);
+     const targetQ = q2Count <= 256 ? 2 : Math.max(mapInfo.q * 2, 1);
+     levels = [targetQ];
+    }
+    tileLevels[floorId] = levels;
+    for (const q of levels) {
+     const tq = Date.now();
+     const U = 512 / q;
+     const nx = Math.ceil(mapInfo.fw / U), ny = Math.ceil(mapInfo.fh / U);
+     let levelTiles = 0;
      for (let iy = 0; iy < ny; iy++) {
-      for (let ix = 0; ix < nx; ix++) {
-       const ti = JSON.parse(await d.ev(`(async () => {
-        const sc = sceneOf(${JSON.stringify(floorId)}), entry = window.__bdbEntry;
-        const q = ${q}, U = TILES.T / q, aPad = TILES.A / q;
-        const px = withSceneArt(sc, entry, false, () => paintArea(${ix} * U - aPad, ${iy} * U - aPad, U + 2 * aPad, U + 2 * aPad, q, false, TILES.M));
-        const mk = id => { const c = document.createElement('canvas'); c.width = id.width; c.height = id.height; c.getContext('2d').putImageData(id, 0, 0); return c; };
+      await d.ev(`(async () => {
+       const sc = sceneOf(${JSON.stringify(floorId)}), entry = window.__bdbEntry;
+       const q = ${q}, U = TILES.T / q, aPad = TILES.A / q;
+       const mk = id => { const c = document.createElement('canvas'); c.width = id.width; c.height = id.height; c.getContext('2d').putImageData(id, 0, 0); return c; };
+       const row = [];
+       for (let ix = 0; ix < ${nx}; ix++) {
+        const px = withSceneArt(sc, entry, false, () => paintArea(ix * U - aPad, ${iy} * U - aPad, U + 2 * aPad, U + 2 * aPad, q, false, TILES.M));
         const ca = mk(px.a), cm = mk(px.m);
-        const a = await window.__bdbEncode(ca, false, ${quality});
-        const m = await window.__bdbEncode(cm, true, 1.0);
-        window.__bdbA = a.url; window.__bdbM = m.url;
-        const info = { w: ca.width, h: ca.height, aBytes: a.bytes, mBytes: m.bytes, mExact: m.exact };
+        const a = await window.__bdbEncodeColour(ca, ${quality});
+        const m = await window.__bdbEncodeLossless(cm);
+        row.push({ ix, iy: ${iy}, w: ca.width, h: ca.height, a, m });
         ca.width = cm.width = 0;
-        return JSON.stringify(info);
-       })()`));
-       const tA = await readLargeString(d, 'window.__bdbA');
-       const tM = await readLargeString(d, 'window.__bdbM');
-       await d.ev('window.__bdbA = window.__bdbM = ""');
-       records[`tile/${floorId}/${q}/${ix}/${iy}`] = { a: tA, m: tM, w: ti.w, h: ti.h, meta: null };
+       }
+       window.__bdbRow = JSON.stringify(row);
+       return row.length;
+      })()`);
+      const row = JSON.parse(await readLargeString(d, 'window.__bdbRow'));
+      await d.ev('window.__bdbRow = ""');
+      for (const ti of row) {
+       const tM = finalizeLossless(ti.m);
+       records[`tile/${floorId}/${q}/${ti.ix}/${ti.iy}`] = { a: intern(ti.a.url), m: intern(tM.url), w: ti.w, h: ti.h, meta: null };
        summary.tiles++;
-       summary.totalImageBytes += ti.aBytes + ti.mBytes;
-       if (!ti.mExact) summary.exactLossless = false;
+       levelTiles++;
+       summary.totalImageBytes += ti.a.bytes + tM.bytes;
+       summary.formats[ti.a.format] = (summary.formats[ti.a.format] || 0) + 1;
+       summary.formats[tM.format] = (summary.formats[tM.format] || 0) + 1;
       }
+     }
+     if (!quiet) {
+      console.log(`  Baked detail tiles for ${floorId} q=${q} (${nx}x${ny} = ${levelTiles} tiles) in ${Date.now() - tq} ms`);
      }
     }
    }
@@ -181,16 +293,19 @@ export async function bake(dir, out, { quality = 0.9, bakeTiles = 'auto', quiet 
  }
 
  const prepared = {
-  version: 1,
+  version: 2,
   quality,
+  tilesBaked: bakeTiles !== false,
+  tileLevels,
   bakedAt: new Date().toISOString(),
+  blobs,
   records
  };
  const result = build(dir, out, { write: true, prepared });
  const elapsedMs = Date.now() - tStart;
  if (!quiet) {
   console.log(`Built baked adventure: ${result.out}`);
-  console.log(`Size: ${(result.bytes / 1048576).toFixed(2)} MB | Floors: ${summary.floors} | Sprites: ${summary.sprites} | Tiles: ${summary.tiles} | Formats: ${JSON.stringify(summary.formats)} | Verified lossless: ${summary.exactLossless} | ${elapsedMs} ms`);
+  console.log(`Size: ${(result.bytes / 1048576).toFixed(2)} MB | Floors: ${summary.floors} | Sprites: ${summary.sprites} | Tiles: ${summary.tiles} | Deduped: ${summary.deduped} | Formats: ${JSON.stringify(summary.formats)} | Verified lossless: ${summary.exactLossless} | ${elapsedMs} ms`);
  }
  return { ...result, summary, elapsedMs };
 }
@@ -199,11 +314,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
  const args = process.argv.slice(2);
  const positional = args.filter(a => !a.startsWith('--'));
  if (!positional[0]) {
-  console.error('Usage: node scripts/bake.mjs <dungeon-folder> [output.html] [--tiles] [--no-tiles] [--quality=0.9]');
+  console.error('Usage: node scripts/bake.mjs <dungeon-folder> [output.html] [--overview-only|--no-tiles] [--all-levels] [--quality=0.85]');
   process.exit(2);
  }
  const qArg = args.find(a => a.startsWith('--quality='));
- const quality = qArg ? Number(qArg.split('=')[1]) : 0.9;
- const bakeTiles = args.includes('--tiles') ? true : args.includes('--no-tiles') ? false : 'auto';
- await bake(positional[0], positional[1], { quality, bakeTiles });
+ const quality = qArg ? Number(qArg.split('=')[1]) : 0.85;
+ const bakeTiles = (args.includes('--no-tiles') || args.includes('--overview-only')) ? false : true;
+ const allLevels = args.includes('--all-levels');
+ await bake(positional[0], positional[1], { quality, bakeTiles, allLevels });
 }
