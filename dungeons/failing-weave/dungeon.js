@@ -68,7 +68,7 @@ function area(a){
   state:()=>({}),
   paint(L){for(const d of dress)for(const[x,y,r,size]of d.at)place(L,d.k,x,y,{...d.o,...(size?{[d.k==='log'?'l':'r']:size}:{}),rot:r*TAU})},
   environmentLights(){for(const[x,y,c]of lights)light(x,y,30,200,c.map(v=>v/255),.5)},
-  dm:()=>notesHtml(id)};
+  dmNotes:()=>notesHtml(id)};
  return room}
 // notes for a whole area split into lettered parts (16, 24) are shown with each part
 const whole=id=>{const g=id.replace(/[A-Z]$/,'');return g!==id&&NOTES[g]&&!AREAS.some(a=>a.id===g)?`<p><b>Area ${g}: ${esc(NOTES[g].title)}</b>${NOTES[g].overlay?' / '+esc(NOTES[g].overlay):''}</p><p>${esc(NOTES[g].text)}</p>`:''};
@@ -85,7 +85,8 @@ for(const[id,g]of[['a10',GATE10],['a11c',GATE11C]])Object.assign(R_[id],{
  update(t,dt){anim.gate=approach(anim.gate,S.gate?1:0,2,dt)},
  draw(){if(anim.gate>.01)put('gate',g[0],g[1],{rot:g[2],alpha:anim.gate})},
  commands:{gate(){S.gate=!S.gate;save();dmLog(`<b>${room.name}:</b> arch gate ${S.gate?'found':'hidden again'}.`)}},
- dm:()=>notesHtml(id==='a10'?'10':'11C')+`<div>Arch gate: ${S.gate?'<span class="ok">found</span>':'hidden'}</div>`+btn('gate:',S.gate?'Hide the arch gate':'Arch gate found',S.gate)});
+ dmStatus:()=>`<div>Arch gate: ${S.gate?'<span class="ok">found</span>':'hidden'}</div>`,
+ dm:()=>btn('gate:',S.gate?'Hide the arch gate':'Arch gate found',S.gate)});
 // 12A/12B: the crevasse and the log bridge, painted with 12B
 {const r=R_.a12b,p=r.paint;r.bounds=[4400,3150,700,700];r.paint=L=>{crevasse(L,GAP,...CREVASSE);p(L);logBridge(L,...LOG)}}
 // 16A: the island, the petrified otyugh and the finale
@@ -100,7 +101,8 @@ Object.assign(R_.a16a,{
  lights(){if(anim.f>.01)light(ISLAND[0],ISLAND[1]+40,60,420,[.6,.4,1],1.6*anim.f)},
  atmosphere(t,dt){if(anim.f<.05)return;for(let i=0;i<26;i++){const k=(t*.05+i/26)%1,a=i*2.4+t*.35*(1+k),r=520*(1-k)+60;blob(ISLAND[0]+Math.cos(a)*r,ISLAND[1]+40+Math.sin(a)*r*.8,10+14*k,i%3?'#b9a2ff':'#e8f4ff',.5*anim.f*Math.sin(k*Math.PI))}},
  commands:{finale(){S.fracture=!S.fracture;save();dmLog(S.fracture?'<b>16A:</b> the fracture into the Shadow Temple is revealed. The adventure ends here.':'<b>16A:</b> fracture hidden again.')}},
- dm:()=>notesHtml('16A')+`<div>Fracture: ${S.fracture?'<span class="ok">revealed</span>':'hidden'}</div>`+btn('finale:',S.fracture?'Hide the fracture':'Reveal the fracture (finale)',S.fracture)});
+ dmStatus:()=>`<div>Fracture: ${S.fracture?'<span class="ok">revealed</span>':'hidden'}</div>`,
+ dm:()=>btn('finale:',S.fracture?'Hide the fracture':'Reveal the fracture (finale)',S.fracture)});
 // 16B: the boat check. The DM rolls; these buttons only record the result the source gives for it.
 const BOATS=['nothing manifests; they can spend another 5 minutes and try again','it manifests, but unstable; everyone starts the crossing with disadvantage on their first Memory Concentration save','the boat resolves fully and can carry the party'];
 Object.assign(R_.a16b,{
@@ -113,8 +115,21 @@ Object.assign(R_.a16b,{
  atmosphere(t){if(anim.b>.01&&S.boat===1){const f=.45+.35*Math.sin(t*5.3)*Math.sin(t*1.7);put('boat',BOAT[0]+Math.sin(t*2.1)*4,BOAT[1],{rot:-.3,alpha:f*anim.b,glow:.5*anim.b})}},
  lights(){if(anim.b>.01)light(BOAT[0],BOAT[1],40,260,[.6,.8,1],.8*anim.b)},
  commands:{boat(n){S.boat=n;save();dmLog(n<0?'<b>16B:</b> the boat is gone.':`<b>16B boat check:</b> ${['0-1','2','3+'][n]} successes: ${BOATS[n]}.`)}},
- dm:()=>notesHtml('16B')+`<p><b>Boat check</b> (each participating PC, DC 13 Wisdom). Result: ${S.boat<0?'not made':esc(BOATS[S.boat])}</p>`+
+ dm:()=>`<p><b>Boat check</b> (each participating PC, DC 13 Wisdom). Result: ${S.boat<0?'not made':esc(BOATS[S.boat])}</p>`+
   btn('boat:2','3+ successes',S.boat===2)+btn('boat:1','2 successes',S.boat===1)+btn('boat:0','0-1 successes',S.boat===0)+btn('boat:-1','No boat',S.boat<0)});
+// Objects the notes name but the map does not draw, placed where they make sense: rafts on 14's shore, the damaged
+// rowboat at the water's edge in 18, Klaabu's statue in the middle of 21A. Scenery only; capacity and rules stay unset.
+const scan=(a,ok,score)=>{let best=null,bs=-1e9;for(const r of a.shape)for(let x=r[0]+10;x<r[0]+r[2];x+=20)for(let y=r[1]+10;y<r[1]+r[3];y+=20)if(ok(x,y)){const s=score(x,y);if(s>bs){bs=s;best=[x,y]}}return best};
+const nearWater=(x,y,d)=>[0,1,2,3,4,5,6,7].some(k=>onWater(x+Math.cos(k*TAU/8)*d,y+Math.sin(k*TAU/8)*d));
+const shoreDir=(x,y)=>{let bx=0,by=0;for(let k=0;k<16;k++){const c=Math.cos(k*TAU/16),s=Math.sin(k*TAU/16);if(onWater(x+c*120,y+s*120)){bx+=c;by+=s}}return Math.atan2(by,bx)};
+const A_=id=>AREAS.find(a=>a.id===id);
+const waterDist=(x,y)=>{for(let d=30;d<=600;d+=30)if(nearWater(x,y,d))return d;return 1e4};
+const towards=(x,y,d)=>{let bx=0,by=0;for(let k=0;k<16;k++){const c=Math.cos(k*TAU/16),s=Math.sin(k*TAU/16);if(onWater(x+c*d,y+s*d)){bx+=c;by+=s}}return Math.atan2(by,bx)};
+const RAFTS=(()=>{const a=A_('14'),ok=(x,y)=>onLand(x,y)&&clearance(x,y,90)>=60,one=scan(a,ok,(x,y)=>-waterDist(x,y));if(!one)return[];
+ const two=scan(a,(x,y)=>ok(x,y)&&Math.hypot(x-one[0],y-one[1])>170,(x,y)=>-waterDist(x,y)-Math.hypot(x-one[0],y-one[1])*.1);return[one,two].filter(Boolean).map(p=>[...p,towards(...p,waterDist(...p)+30)])})();
+const ROWBOAT=(()=>{const a=A_('18'),p=scan(a,(x,y)=>onWater(x,y)&&[0,1,2,3,4,5,6,7].some(k=>onLand(x+Math.cos(k*TAU/8)*70,y+Math.sin(k*TAU/8)*70)),(x,y)=>-Math.hypot(x-a.at[0][0],y-a.at[0][1]));return p&&[...p,shoreDir(...p)+Math.PI/2]})();
+const STATUE=(()=>{const a=A_('21A');return scan(a,(x,y)=>onLand(x,y)&&clearance(x,y,90)>=75,(x,y)=>clearance(x,y,150)*4-Math.hypot(x-a.at[0][0],y-a.at[0][1])*.2)})();
+for(const[id,f]of[['a14',L=>RAFTS.forEach(([x,y,r])=>raft(L,x,y,r+Math.PI/2))],['a18',L=>ROWBOAT&&brokenRowboat(L,...ROWBOAT)],['a21a',L=>STATUE&&klaabu(L,...STATUE)]]){const r=R_[id],p=r.paint;r.paint=L=>{p(L);f(L)}}
 // phrases only the DM window may show
 R_.a4.secrets=['Memory-Sour Alchemy'];R_.a11c.secrets=['Coin-Fall Gate'];R_.a16a.secrets=['Reveal the fracture','Shadow Temple Threshold'];
 Dungeon({id:'bdb-failing-weave',title:'The Failing Weave',subtitle:'Level 4',

@@ -15,6 +15,7 @@ export default async d=>{
  d.check('16A is an island: land, with water all round it',await d.ev(`onLand(...ISLAND)&&[0,1,2,3,4,5,6,7].every(k=>onWater(ISLAND[0]+Math.cos(k*TAU/8)*330,ISLAND[1]+Math.sin(k*TAU/8)*300))`));
  d.check('12B: the log spans the crevasse, floor at both ends and a void beneath its middle',await d.ev(`onLand(...BRIDGE[0])&&onLand(...BRIDGE[1])&&!onLand((BRIDGE[0][0]+BRIDGE[1][0])/2,(BRIDGE[0][1]+BRIDGE[1][1])/2)`));
  d.check('the arch gates of 10 and 11C stand at open ground inside their areas (11C against the wall, as drawn)',await d.ev(`[GATE10,GATE11C].every(g=>[0,1,2,3,4,5,6,7].some(k=>onLand(g[0]+Math.cos(k*TAU/8)*40,g[1]+Math.sin(k*TAU/8)*40)))&&inRects(R_.a10.shape,GATE10[0],GATE10[1])&&inRects(R_.a11c.shape,GATE11C[0],GATE11C[1])`));
+ d.check('objects the notes name stand in their areas: two rafts on the side of 14 nearest the water, the rowboat at the shore in 18, Klaabu\'s statue in 21A',await d.ev(`RAFTS.length===2&&RAFTS.every(([x,y])=>onLand(x,y)&&waterDist(x,y)<600&&inRects(R_.a14.shape,x,y))&&!!ROWBOAT&&onWater(ROWBOAT[0],ROWBOAT[1])&&inRects(R_.a18.shape,ROWBOAT[0],ROWBOAT[1])&&!!STATUE&&onLand(...STATUE)&&inRects(R_.a21a.shape,...STATUE)`));
  d.check('the river is one connected body of water from the west edge to the south-east edge',await d.ev(`(()=>{const s=60,W2=Math.ceil(WW/s),H2=Math.ceil(HH/s),w=new Uint8Array(W2*H2);for(let y=0;y<H2;y++)for(let x=0;x<W2;x++)w[y*W2+x]=onWater(x*s+30,y*s+30)?1:0;
   const st=[...Array(H2).keys()].map(y=>y*W2).filter(j=>w[j]),seen=new Uint8Array(W2*H2);st.forEach(j=>seen[j]=1);while(st.length){const j=st.pop(),x=j%W2;for(const n of[x>0&&j-1,x<W2-1&&j+1,j-W2,j+W2])if(n!==false&&n>=0&&n<W2*H2&&w[n]&&!seen[n]){seen[n]=1;st.push(n)}}
   let e=0;for(let y=0;y<H2;y++)if(seen[y*W2+W2-1])e++;for(let x=0;x<W2;x++)if(seen[(H2-1)*W2+x])e++;return e>0})()`));
@@ -29,6 +30,10 @@ export default async d=>{
  d.check('no note, encounter or area title reaches the player page',(await d.ev(`Object.entries(NOTES).filter(([k])=>k[0]!=='_').map(([,n])=>[n.text.slice(0,40),n.overlay,...n.encounters])`)).flat().filter(Boolean).every(s=>!pt.includes(s.toLowerCase())));
  d.check('DM window opens',await d.openDM());
  const dt=await d.dmText();
+ d.check('imported notes and boat controls appear in separate DM sections',await d.dmEv(`
+  document.getElementById('section-notes').textContent.includes('Running the Null Choir')&&
+  document.querySelector('#section-notes [data-c="a16b>boat:2"]')===null&&
+  !!document.querySelector('[data-c="a16b>boat:2"]')`));
  d.check('the DM window has every area\'s notes and the adventure-wide notes',(await d.ev(`Object.entries(NOTES).filter(([k])=>k[0]!=='_').map(([,n])=>n.title)`)).every(t=>dt.includes(t))&&dt.includes('Running the Null Choir')&&dt.includes('Mechanics'));
  d.check('encounters are named as being in Beholden, with no statistics',dt.includes('In Beholden: Area 13')&&!/\b(AC|HP|hit points)\s*\d/i.test(dt));
  d.check('the boat check is offered with the source\'s wording and rolls no dice itself',dt.includes('DC 13 Wisdom')&&dt.includes('3+ successes')&&!(await d.ev(`/roll|die\\(/.test(R_.a16b.commands.boat.toString())`)));
@@ -55,5 +60,6 @@ export default async d=>{
  // the whole floor, and close looks at the set pieces
  await d.key('0');await d.sleep(3000);await d.shot('06-whole-floor');
  for(const[n,z,x,y]of[['07-crystals',3,1400,1900],['08-bridge',7,4780,3480],['09-island',2.5,4100,5200],['10-webs',3,6200,1300],['11-scavengers',2.5,5600,2600],['12-refuge',2.5,2400,3300],['13-grove',8,6150,4700],['14-warrens',2.5,3600,7700]]){await look(z,x,y);await d.shot(n)}
+ for(const[n,p]of[['15-rafts','RAFTS[0]'],['16-rowboat','ROWBOAT'],['17-klaabu','STATUE']]){const q=await d.ev(p);if(q){await look(6,q[0],q[1]);await d.shot(n)}}
  const ru=await d.ev('[REUSE.made,Math.round(REUSE.bytes/1048576)]');d.check('reusable artwork stays bounded',ru[0]<=200&&ru[1]<64,ru.join(' variants, ')+' MB');console.log('INFO  reusable artwork: '+ru[0]+' variants, '+ru[1]+' MB');
 };

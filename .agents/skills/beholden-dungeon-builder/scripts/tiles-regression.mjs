@@ -80,16 +80,25 @@ check('a tile matches the same ground painted as one larger piece (no seams)',sa
  else check('the DM window opens, so the Entire Map is tested',false,'openDM failed')
  // a hidden player page paints no tiles, and carries on when shown again
  await d.ev(`(()=>{view.z=zoomMax();view.cx=FW*.3;view.cy=FH*.7;viewChanged()})()`);await sleep(10);
- const hid=JSON.parse(await d.ev(`new Promise(r=>{Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});const n=TILES.painted;TILES.movedAt=0;TILES.lastView=VIEWR.join();clearTimeout(TILES.timer);TILES.timer=0;pumpTiles();wantTiles();
-  setTimeout(()=>{const a=TILES.painted-n;delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));setTimeout(()=>r(JSON.stringify([a,TILES.painted-n])),1500)},700)})`));
- check('a hidden player page paints no tiles, and paints them once shown again',hid[0]===0&&hid[1]>0,JSON.stringify(hid));
+ const hid=JSON.parse(await d.ev(`new Promise(r=>{
+  Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});
+  const completed=()=>TILES.painted+TILES.reused,n=completed();
+  for(const t of TILES.map.values())freeSprite(t);
+  TILES.map.clear();TILES.bytes=0;TILES.ver++;
+  TILES.movedAt=0;TILES.lastView=VIEWR.join();clearTimeout(TILES.timer);TILES.timer=0;pumpTiles();wantTiles();
+  setTimeout(()=>{const a=completed()-n;delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+   const end=performance.now()+5000;
+   (function wait(){if(completed()>n||performance.now()>=end)r(JSON.stringify([a,completed()-n]));else setTimeout(wait,50)})();
+  },700)})`));
+ check('a hidden player page loads no tiles and resumes painting or restoring them once shown',hid[0]===0&&hid[1]>0,JSON.stringify(hid));
  // a light that grows where it stands gets a new shadow area
  const grow=JSON.parse(await d.ev(`(()=>{const r=CFG.rooms.find(r=>r.id==='u5'),x=r.area[0]+300,y=r.area[1]+240,seen=[],o=lightPoly;lightPoly=(a,b,c)=>{seen.push(c);return o(a,b,c)};
   const LP=new Float32Array(NL*3),LR=new Float32Array(NL);LP[0]=x;LP[1]=y;try{for(const rad of[100,200]){LR[0]=rad;occUpdate(LP,LR)}}finally{lightPoly=o}OCC.keys=[];requestFrame();return JSON.stringify(seen)})()`));
  check('a light that grows without moving gets a new shadow area on a tiled floor',grow.length===2&&grow[1]>=200,JSON.stringify(grow));
- // changing floors frees every tile and the low-resolution map
+ // Changing floors frees the active view's detail textures while retaining the prepared overview.
  await d.ev(`(()=>{window.__old=[TILES.base.a,TILES.base.m,...[...TILES.map.values()].flatMap(t=>[t.a,t.m])]})()`);await d.ev(`goTo('l')`);await sleep(800);
- check('changing floors frees the previous floor\'s tiles and low-resolution map',await d.ev(`TILES.sc.id==='l'&&__old.length>2&&__old.every(t=>!gl.isTexture(t))`));
+ check('changing floors frees detail tiles and keeps the prepared overview',await d.ev(`
+  TILES.sc.id==='l'&&__old.length>2&&__old.slice(0,2).every(t=>gl.isTexture(t))&&__old.slice(2).every(t=>!gl.isTexture(t))`));
  check('no errors or warnings on the tiled floor',!d.errors.length,d.errors.join(' | '));
  await d.close();
 }finally{fs.rmSync(root,{recursive:true,force:true})}

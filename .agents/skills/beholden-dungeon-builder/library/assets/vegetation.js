@@ -1,0 +1,109 @@
+/* ---- Vegetation and fungi ---------------------------------------------------------------------
+   The canonical library already has tree (oak, pine), bush, fern, flowers, stump, log and small
+   mushrooms. These complement them: giant and shelf fungi, glowing caps, puffballs, vines, reeds,
+   lily pads, brambles, moss and tall grass. */
+const CAPS={rust:{c:[156,74,48],spot:[232,214,184]},violet:{c:[118,84,92],spot:[226,212,188]},ivory:{c:[204,192,164],spot:[140,104,74]},
+ glow:{c:[52,96,128],spot:[150,250,230],glow:200}};
+
+registerScenicProp('giantMushroom',{cat:'vegetation',name:'Giant mushroom',desc:'A towering fungus seen from above: a domed, spotted cap over a ring of gills, with young caps at its foot.',
+ source:'Generalised from zurkh in dungeons/failing-weave/library.js',
+ params:{cap:{def:'violet',values:Object.keys(CAPS),desc:'cap colouring; glow has luminous spots'},r:{def:60,range:[30,110],desc:'cap radius in units (scales the artwork, no new variants)'}},
+ n:5,box:200,shade:[16,22],sizeBy:['r',60,70],foot:[140,140],
+ glows:o=>o.cap==='glow'?[[0,0,1,[.4,1,.9]]]:[],
+ gallery:[{cap:'rust'},{cap:'ivory'},{cap:'glow'}],
+ place:'Underdark forests and fungal caverns; scatter several sizes together. The cap is overhead: tokens may stand under it. 2 to 4 squares.',
+ make:(L,o)=>{const k=CAPS[o.cap||'violet'],c=k.c,r=o.r||60,p=smooth(ngon(16,r,R()*TAU,r*rr(.9,1)).map(q=>[q[0]*rr(.93,1.06),q[1]*rr(.93,1.06)]));
+  ScenicBrush.tallShadow(L,0,0,r*.55,r*1.6);
+  for(let i=0;i<3;i++){const a=R()*TAU,d=r*rr(1,1.15),s=r*rr(.12,.2),x=Math.cos(a)*d,y=Math.sin(a)*d,q=ScenicBrush.blobPath(x,y,s,9,.08);dropShadow(L,q,6);ScenicBrush.dome(L,q,x,y,s,c,{top:200});ink(L,q,1.4)}
+  dropShadow(L,p,24);fill(L,p,rgb(c,.42),mat(200));
+  for(let i=0;i<64;i++){const a=i/64*TAU+rr(-.02,.02);ink(L,line([Math.cos(a)*r*.7,Math.sin(a)*r*.7],[Math.cos(a)*r*1.02,Math.sin(a)*r*1.02]),1,rgb(c,.28),mat(194))}
+  const top=smooth(ngon(16,r*.9,R()*TAU,r*.88).map(q=>[q[0]*rr(.96,1.04)-r*.04,q[1]*rr(.96,1.04)-r*.05]));
+  ScenicBrush.dome(L,top,-r*.04,-r*.05,r*.9,c,{top:248,shine:70});
+  clipTo(L,top,()=>{for(let i=0;i<12;i++){const a=R()*TAU,d=rr(.08,.72)*r,s=rr(.04,.1)*r;fill(L,smooth(ngon(7,s,R()*TAU,s*.8).map(q=>[q[0]+Math.cos(a)*d,q[1]+Math.sin(a)*d])),rgb(k.spot,.95),mat(244,60,k.glow||0))}
+   for(let i=0;i<22;i++){const a=R()*TAU,d=rr(.2,.85)*r;ink(L,line([Math.cos(a)*d,Math.sin(a)*d],[Math.cos(a+.08)*(d+rr(4,9)),Math.sin(a+.08)*(d+rr(4,9))]),.8,rgb(c,.6))}});
+  ink(L,top,1.6,rgb(c,.4));ink(L,p,2.4)}});
+
+registerScenicProp('shelfFungus',{cat:'vegetation',name:'Shelf fungus',desc:'Tiers of bracket fungi fanning out from rotten wood or a damp wall, ridged and banded.',
+ params:{tone:{def:'ochre',values:['ochre','rust','pale'],desc:'colour'}},n:4,box:90,turn:TAU,foot:[60,40],
+ place:'On stumps, logs and the foot of damp walls; the flat edge (top of the artwork) goes against the wood or wall. Rotate to suit.',
+ make:(L,o)=>{const c={ochre:[196,148,78],rust:[168,88,52],pale:[214,200,170]}[o.tone||'ochre'],n=3+(R()*3|0);
+  ink(L,line([-34,-12],[34,-12]),3,'#2a1a1050');
+  for(let i=0;i<n;i++){const x=rr(-16,16),y=-12+i*rr(3,6),w=rr(20,32)*(1-i*.1),h=w*rr(.6,.8),p=new Path2D();p.moveTo(x-w,y);p.bezierCurveTo(x-w,y+h*1.2,x+w,y+h*1.2,x+w,y);p.closePath();
+   dropShadow(L,p,6);const g=L.a.createLinearGradient(x,y,x,y+h);g.addColorStop(0,rgb(c,.62));g.addColorStop(.6,rgb(c,1.05));g.addColorStop(1,rgb(c,1.3));fill(L,p,g,mat(206,70));
+   clipTo(L,p,()=>{for(let b=1;b<4;b++){const q=new Path2D();q.moveTo(x-w*b/4,y);q.bezierCurveTo(x-w*b/4,y+h*1.2*b/4,x+w*b/4,y+h*1.2*b/4,x+w*b/4,y);ink(L,q,1.1,rgb(c,.55+b*.1),mat(190+b*10,50))}
+    for(let k=0;k<9;k++){const a=Math.PI*(k+.5)/9;ink(L,line([x,y],[x-Math.cos(a)*w,y+Math.sin(a)*h*.9]),.6,'#2a180c40')}});
+   ink(L,p,1.6)}}});
+
+registerScenicProp('glowcaps',{cat:'vegetation',name:'Glowcaps',desc:'A clump of slender mushrooms whose caps shine with their own cold light.',
+ params:{color:{def:'cyan',values:['cyan','violet','green','amber'],desc:'light colour'}},n:6,box:96,turn:TAU,foot:[56,56],
+ gallery:[{color:'violet'},{color:'amber'}],
+ glows:o=>[[0,0,1,{cyan:[.4,.95,1],violet:[.75,.5,1],green:[.55,1,.5],amber:[1,.75,.35]}[o.color||'cyan']]],
+ place:'Fungal light source for caves and dark forests. Add light(x,y,40,150,colour,.6) per clump, or a few per room. Under one square; does not block.',
+ make:(L,o)=>{const c={cyan:[90,230,240],violet:[190,130,255],green:[140,250,120],amber:[255,196,90]}[o.color||'cyan'];
+  const caps=[];for(let i=0;i<5+(R()*5|0);i++){const a=R()*TAU,d=rr(0,22);caps.push([Math.cos(a)*d,Math.sin(a)*d,rr(5,10)])}
+  caps.sort((p,q)=>p[1]-q[1]);
+  for(const[x,y,r]of caps){dropShadow(L,circle(x+1,y+2,r),5);ink(L,line([x,y+r*.4],[x+rr(-2,2),y+r*1.2]),1.6,'#d8d0c0',mat(170));
+   const p=ScenicBrush.blobPath(x,y,r,9,.06);const g=L.a.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,rgb(c,1.35));g.addColorStop(1,rgb(c,.7));
+   fill(L,p,g,mat(205,60,230));fill(L,circle(x-r*.3,y-r*.35,r*.32),'#ffffffb0',mat(215,80,255));ink(L,p,1.3,'#08141a')}}});
+
+registerScenicProp('puffballs',{cat:'vegetation',name:'Puffballs',desc:'Round pale puffballs in a cluster; one has burst, leaving a dusting of brown spores.',
+ n:4,box:90,turn:TAU,foot:[56,50],
+ place:'Damp woodland floor, cave floors, graveyards. Under one square.',
+ make:(L,o)=>{for(let i=0;i<40;i++){const a=R()*TAU,d=rr(4,26);fill(L,circle(Math.cos(a)*d+8,Math.sin(a)*d+6,rr(.6,1.6)),'#7a5a3460',mat(140))}
+  const n=3+(R()*3|0);for(let i=0;i<n;i++){const a=R()*TAU,d=i?rr(10,20):0,x=Math.cos(a)*d,y=Math.sin(a)*d,r=i?rr(5,9):rr(10,13),p=ScenicBrush.blobPath(x,y,r,10,.06);
+   dropShadow(L,p,6);ScenicBrush.dome(L,p,x,y,r,[222,214,196],{top:215,shine:30,hi:1.12,lo:.62});
+   if(i===1){fill(L,ScenicBrush.blobPath(x+r*.1,y-r*.1,r*.42,7,.2),'#5a3e24',mat(150));ink(L,ScenicBrush.blobPath(x+r*.1,y-r*.1,r*.46,7,.2),1.2,'#e8e0d0')}
+   clipTo(L,p,()=>{for(let k=0;k<6;k++)fill(L,circle(x+rr(-r,r),y+rr(-r,r),rr(.6,1.2)),'#9a8a6a80')});ink(L,p,1.5)}}});
+
+registerScenicProp('vines',{cat:'vegetation',name:'Creeping vines',desc:'A run of creeping vine: twisting stems and broad leaves trailing across stone or earth.',
+ params:{tone:{def:'green',values:['green','dark','autumn'],desc:'leaf colour'}},n:4,box:[220,100],turn:TAU,mirror:true,foot:[180,50],
+ place:'Along the foot of ruined walls, over rubble, across a doorway. Chain several runs end to end with small turns. 3 squares long.',
+ make:(L,o)=>{const c={green:[84,128,64],dark:[52,86,58],autumn:[168,104,52]}[o.tone||'green'];
+  for(let s=0;s<2;s++){const pts=[];let y=rr(-8,8);for(let x=-90;x<=90;x+=15){y+=rr(-6,6);y=clamp(y,-18,18);pts.push([x,y])}
+   const stem=line(...pts);ScenicBrush.softShadow(L,stem,6,'#000a');ink(L,stem,4.6,INK,mat(150));ink(L,stem,2.8,'#6a7a3c',mat(175,20));
+   for(let i=0;i<pts.length-1;i++)for(const side of[-1,1]){if(R()<.25)continue;const[x,y]=pts[i],a=side*rr(.8,1.6)+rr(-.3,.3),l=rr(13,21),lx=x+Math.cos(a)*l*.4,ly=y+Math.sin(a)*l*.9;
+    at(L,lx,ly,()=>{const p=new Path2D();p.moveTo(-l*.5,0);p.quadraticCurveTo(0,-l*.42,l*.5,0);p.quadraticCurveTo(0,l*.42,-l*.5,0);fill(L,p,rgb(c,rr(.8,1.2)),mat(190,40));ink(L,line([-l*.45,0],[l*.4,0]),.7,'#1a280f90');ink(L,p,1.2,'#0c160a')},a+rr(-.4,.4))}}}});
+
+registerScenicProp('reeds',{cat:'vegetation',name:'Reeds and cattails',desc:'A clump of tall reeds with brown cattail heads, for the edges of water and marsh.',
+ n:4,box:110,turn:TAU,foot:[70,70],
+ place:'Along shores, pools and marshes; half in, half out of the water. Light cover. About one square.',
+ make:(L,o)=>{ScenicBrush.softShadow(L,circle(0,0,24),12);const n=34+(R()*10|0);
+  for(let i=0;i<n;i++){const a=R()*TAU,l=rr(18,44),b=rr(-.3,.3),e=[Math.cos(a)*l,Math.sin(a)*l],m=[Math.cos(a+b)*l*.5,Math.sin(a+b)*l*.5],p=line([0,0],m,e);
+   ink(L,p,2.6,'#0c140a',mat(150));ink(L,p,1.5,rgb([116,142,72],rr(.7,1.2)),mat(170+(l|0),30))}
+  for(let i=0;i<6;i++){const a=R()*TAU,d=rr(10,30),x=Math.cos(a)*d,y=Math.sin(a)*d,p=box(-3.6,-10,7.2,20,3.6);at(L,x,y,()=>{fill(L,p,'#5a321a',mat(220,40));fill(L,box(-1.8,-8,2.6,15,1.3),'#a0683c60');ink(L,p,1.4);ink(L,line([0,-10],[0,-15]),1.2,'#b8a070')},a+Math.PI/2)}}});
+
+registerScenicProp('lilyPads',{cat:'vegetation',name:'Lily pads',desc:'Floating lily pads, each with its notch, and now and then a pale flower.',
+ n:4,box:130,turn:TAU,foot:[100,90],
+ place:'On still water: ponds, flooded halls, rimstone pools. Paint under any water effect so it reads beneath the surface, or above it to float.',
+ make:(L,o)=>{for(let i=0;i<5+(R()*3|0);i++){const a=R()*TAU,d=rr(0,40),x=Math.cos(a)*d,y=Math.sin(a)*d,r=rr(9,16),t=R()*TAU;
+  at(L,x,y,()=>{const p=new Path2D();p.moveTo(0,0);p.arc(0,0,r,.35,TAU-.05);p.closePath();fill(L,p,'#0a161090');
+   const g=L.a.createRadialGradient(-r*.3,-r*.3,1,0,0,r);g.addColorStop(0,'#7cae58');g.addColorStop(1,'#3c6a34');fill(L,p,g,mat(160,140));
+   for(let k=0;k<7;k++){const u=.5+k*.8;ink(L,line([0,0],[Math.cos(u)*r*.85,Math.sin(u)*r*.85]),.6,'#24401c90')}ink(L,p,1.2,'#0a1608')},t);
+  if(R()<.3){for(let k=0;k<8;k++){const u=k/8*TAU;fill(L,smooth([[x,y],[x+Math.cos(u-.3)*6,y+Math.sin(u-.3)*6],[x+Math.cos(u)*9,y+Math.sin(u)*9],[x+Math.cos(u+.3)*6,y+Math.sin(u+.3)*6]]),k%2?'#f4e8f0':'#e8c0d8',mat(205,60))}fill(L,circle(x,y,2.4),'#f2c840',mat(215))}}}});
+
+registerScenicProp('brambles',{cat:'vegetation',name:'Brambles',desc:'A thorny tangle of arching canes with small leaves and dark berries.',
+ n:4,box:140,turn:TAU,mirror:true,foot:[110,90],
+ place:'Hedge gaps, ruin edges, overgrown paths. Difficult terrain; tears cloth. About two squares.',
+ make:(L,o)=>{ScenicBrush.softShadow(L,ScenicBrush.blobPath(0,0,40,10,.2,32),16,'#000a');
+  for(let i=0;i<16;i++){const a=R()*TAU,l=rr(30,58),b=rr(-.8,.8),pts=[0,.33,.66,1].map(t=>[Math.cos(a+b*t)*l*t+rr(-3,3),Math.sin(a+b*t)*l*t*.8+rr(-3,3)]),p=line(...pts);
+   ink(L,p,3.2,'#140a0c',mat(170));ink(L,p,1.8,rgb([116,56,58],rr(.8,1.2)),mat(190,30));
+   for(let t=.2;t<1;t+=.18){const[x,y]=pts[Math.min(3,Math.round(t*3))];ink(L,line([x,y],[x+rr(-4,4),y+rr(-4,4)]),.8,'#d8c0a0')}
+   const[x,y]=pts[3];if(R()<.8){const q=new Path2D();q.ellipse(x,y,8,4.4,a,0,TAU);fill(L,q,rgb([70,112,58],rr(.8,1.2)),mat(200,40));ink(L,q,1,'#0a140a')}
+   if(R()<.4)for(let k=0;k<3;k++){const bx=x+rr(-5,5),by=y+rr(-5,5);fill(L,circle(bx,by,2.2),k?'#2a0c28':'#6a1428',mat(210,160));fill(L,circle(bx-.7,by-.7,.7),'#ffffffa0')}}}});
+
+registerScenicProp('mossCarpet',{cat:'vegetation',name:'Moss patch',desc:'A soft cushion of moss with a feathered edge, lighter on top, for stone and old wood.',
+ params:{tone:{def:'green',values:['green','gold','grey'],desc:'colour'}},n:4,box:130,turn:TAU,mirror:true,foot:[100,80],
+ place:'On flagstones, walls, roots, tombs and statues: anywhere damp and old. Flat; does not block. Overlap several.',
+ make:(L,o)=>{const c={green:[86,118,58],gold:[150,140,62],grey:[118,124,104]}[o.tone||'green'],blobs=[];for(let i=0;i<7;i++){const a=R()*TAU,d=rr(0,26);blobs.push([Math.cos(a)*d,Math.sin(a)*d*.8,rr(14,24)])}
+  for(const[x,y,r]of blobs){const p=ScenicBrush.blobPath(x,y,r,12,.22);fill(L,p,rgb(c,.62),mat(152,20))}
+  for(const[x,y,r]of blobs){const p=ScenicBrush.blobPath(x-1,y-1,r*.8,12,.2);fill(L,p,rgb(c,.86),mat(166,25))}
+  for(let i=0;i<420;i++){const a=R()*TAU,d=rr(0,40)*Math.sqrt(R()),x=Math.cos(a)*d,y=Math.sin(a)*d*.8,lit=(x+y)<0;fill(L,circle(x,y,rr(.7,1.6)),rgb(c,lit?rr(1.05,1.45):rr(.5,.85)),mat(lit?176:160,lit?30:10))}
+  for(let i=0;i<14;i++){const a=R()*TAU,d=rr(30,46),x=Math.cos(a)*d,y=Math.sin(a)*d*.8;ink(L,line([x,y],[x+Math.cos(a)*rr(3,7),y+Math.sin(a)*rr(3,7)]),1,rgb(c,.9),mat(160))}}});
+
+registerScenicProp('tallGrass',{cat:'vegetation',name:'Tall grass',desc:'A tussock of long grass blades arching out from a dense centre, with a few seed heads.',
+ params:{tone:{def:'green',values:['green','dry','frost'],desc:'season'}},n:6,box:110,turn:TAU,mirror:true,foot:[70,70],
+ place:'Meadow edges, ruins, cave mouths, graves. Light cover. About one square; scatter in drifts.',
+ make:(L,o)=>{const c={green:[104,138,62],dry:[176,156,96],frost:[170,190,176]}[o.tone||'green'];ScenicBrush.softShadow(L,circle(0,0,22),12);
+  for(let i=0;i<44;i++){const a=R()*TAU,l=rr(14,40),b=rr(-.5,.5),e=[Math.cos(a+b)*l,Math.sin(a+b)*l],m=[Math.cos(a)*l*.55,Math.sin(a)*l*.55],p=line([0,0],m,e),lit=Math.cos(a+2.4)>0;
+   ink(L,p,2.2,'#0c140a90',mat(150));ink(L,p,1.3,rgb(c,lit?rr(1,1.35):rr(.6,.9)),mat(165+(l|0),30))}
+  for(let i=0;i<4;i++){const a=R()*TAU,l=rr(28,40),x=Math.cos(a)*l,y=Math.sin(a)*l;for(let k=0;k<5;k++)fill(L,circle(x+Math.cos(a)*k*1.8,y+Math.sin(a)*k*1.8,1.3),rgb(c,1.3),mat(200))}}});

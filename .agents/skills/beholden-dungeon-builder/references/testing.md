@@ -4,6 +4,12 @@ A passing run records which bundled HTML and browser tests passed. The release s
 
 `node scripts/test.mjs <dungeon-folder>` builds, opens a real browser, runs the standard checks, then your `test.mjs`.
 
+For verification of an existing dungeon, add `--isolated`. Its output and screenshots go to a unique directory and no release proof is written. When a browser test needs a second dungeon, pass `d.artifactPath('other.html')` as its build output. The non-isolated test command is for producing a new build and its release proof.
+
+Run `node scripts/all.mjs` for release verification. It runs the golden, corrections, tiled-floor, reusable-artwork, asset and resource regressions and the example browser tests. It prints each log's path under `<temp>/bdb-shots/managed/`. Supplement it with isolated tests of maintained project dungeons and check all frozen release hashes.
+
+Run `node scripts/cleanup-test-artifacts.mjs` to preview cleanup, then add `--apply` to remove the listed runs. Cleanup covers only completed, marked runs in the managed root that are older than 14 days. It retains the newest run for each test label, and leaves unmarked or active evidence in place.
+
 Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings. On every floor, once its mechanisms settle: every room that moves declares `animating()`, the page paints at most at the decorative rate, and the floor is not shaded again.
 
 ## Your test.mjs
@@ -12,7 +18,7 @@ export default async d=>{
  await d.tap('valve0');                                 // real mouse click on the hits() object with that id
  await d.drag('pillar2',-180,0);                        // press, move, release
  d.check('valve turned',(await d.state()).turns[0]===1);
- await d.sleep(1500); await d.shot('02-after-turn');    // saved to <temp>/bdb-shots/<dungeon>/
+ await d.sleep(1500); await d.shot('02-after-turn');    // saved in the printed test run directory
 };
 ```
 | Call | Does |
@@ -24,6 +30,7 @@ export default async d=>{
 | `ev('js')` | runs code in the page; every engine and dungeon name is visible |
 | `check(name,ok,info)` | records a result |
 | `shot(name)`, `dmShot(name)` | screenshots |
+| `artifactPath(filename)` | absolute path for an auxiliary file in this run's output directory |
 | `openDM()`, then `dm('command:args')` | clicks the real DM button |
 | `playerText()`, `dmText()` | visible text |
 | `reload()` | refreshes and re-enters; the DM window closes |
@@ -59,4 +66,4 @@ The test browser is headless at 1920 x 1080. It cannot confirm two physical moni
 - `node scripts/scale-benchmark.mjs [chambers] [--wild | --dungeon <folder>] [--painted] [--firefox [--show]] [--out file.json]` is a short, targeted check of one large floor (64 chambers by default, `--wild` a 7680 x 4320 woodland, or `--dungeon` a real dungeon's first floor; `--painted` turns reusable artwork off for comparison), each test stopped after 120 seconds with a note of what it was waiting for: cold start (with the reusable artwork it made), the time to generate and upload one whole tile, a six-place trip at full detail (time to fill each view, tiles freed and their textures deleted), and the browser's own memory at start, at peak and settled. `--firefox` runs it in Firefox (`scripts/firefox.mjs`); `--show` gives it a real window, which is how to measure a table machine's own GPU. Long endurance runs belong on the table machine with the final build. Results so far are in `references/large-floors.md`.
 
 ## Cleanup
-Tests leave nothing in dungeon or skill folders except the dungeon's own built page. Screenshots go to `<temp>/bdb-shots/<dungeon>/` and are replaced on every run. Test browsers delete their profile on close; any left by a crashed run are removed an hour later by the next run. `all.mjs`, `regression.mjs`, `tiles-regression.mjs`, `scale-benchmark.mjs` and `gallery.mjs` remove the pages they build.
+Isolated tests leave dungeon and skill deliverables untouched. Test browsers delete their own profiles on close. Crash leftovers and older unmanaged directories are outside screenshot and log cleanup. The gallery build commands deliberately regenerate their gallery outputs when explicitly invoked.

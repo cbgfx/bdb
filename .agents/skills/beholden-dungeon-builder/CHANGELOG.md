@@ -2,6 +2,14 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## Unreleased · 1.0 stabilization
+
+- The canonical catalog contains 250 assets. Optional `artwork.json` lists camelCase asset IDs or functional module IDs. The offline build includes their modules and dependencies. Legacy asset spellings resolve to the same canonical registrations.
+- Catalog parameters distinguish finite choices, positive scale values and bounded numeric ranges. Valid sizes reach the painter. Invalid input reports an authoring diagnostic and uses the documented default without changing the player UI.
+- Artwork persists in IndexedDB where available. A bundled-source revision invalidates older artwork records. Reusable canvases, prepared scenes, detail tiles and persistent records have separate budgets. The engine prepares a neighboring floor during idle periods, pins the active floor, and suspends inactive rendering.
+- The DM sections accept `dmStatus`, `dmNotes` and `dmHandouts` as HTML strings or room callbacks. The Failing Weave supplies imported notes in their authored order. Shared code has no knowledge of its area IDs or note data.
+- The master runner includes asset and resource regressions and retains complete logs. Isolated dungeon tests write auxiliary builds and screenshots to their own run directories. Explicit artifact cleanup preserves recent, latest and incomplete runs.
+
 ## 0.1.8 (2026-12-15)
 Entire Map
 - Entire Map in the DM window, on any floor of more than one room. It shows the whole current floor with the fog lifted, concealed rooms and secret passages included. Revealed rooms are bright with a solid green outline; concealed rooms are dimmed and hatched, with a dashed orange outline. Each is labelled.
@@ -21,7 +29,7 @@ Static-first rendering
 - Stationary torches, braziers, candles and lamps (`environmentLights`) share one baked flicker. Puzzle and cue lights (`lights`) are shaded live while a mechanism moves, then join the bake as steady light once it settles; hover changes refresh it.
 - A room declares `animating()` while something it authored is still moving; otherwise the page draws only when something changes. Decorative flames, glows, motes and ambient ripples (`atmosphere`) draw at about 30 frames per second, and only while in view. Interaction asks for a frame at once, expired particles stop waking the renderer, and a hidden player window stops drawing.
 - Clear weather is still, snow is stationary outdoor cover, and storms keep outdoor rain and lightning. Fog keeps its feathered reveal edges with a stationary veil.
-- Memory: changing floors releases the previous floor's artwork, lit floor, shadow and sky buffers at once. Effect masks share one empty material texture. The Entire Map stays at or below the player map's resolution.
+- Memory in this release: changing floors released the previous floor's artwork and transient buffers. Prepared scene residency in the unreleased engine supersedes that artwork lifetime. Effect masks share one empty material texture. The Entire Map stays at or below the player map's resolution.
 - Woodland Cottage, Hidden Shrine, Tidewell, Sunken Shrine, Shadow Temple R1 and the gallery all follow these rules. At rest each draws at about 30 frames per second instead of 60 and shades its floor only when its lighting changes. Their artwork, mechanics and puzzles are unchanged; torch light keeps its flicker through the shared bake, and slow pulses on puzzle lights (Tidewell and Sunken Shrine pools, Shadow Temple veil and seals) are steady.
 - Tidewell: a beam that has reached its end counts as at rest, so a well solved by the players no longer keeps drawing at full rate.
 - Standard tests, on every floor of every dungeon: each room that moves declares `animating()`; once settled, the page paints at most 36 times a second and does not shade the floor again. `d.idle()` checks the same after a solve. The skill's instructions, API reference and sample room teach these rules.
@@ -51,7 +59,7 @@ Map and adventure import
 - `scripts/trace-map.mjs` traces a battle-map image into a dungeon's geometry: cave outline, water, coloured floors and sand as smoothed loops in map units, and, from one seed point per area label, each area as whole squares for a room's `shape`, reaching into the rock around it. It writes an overlay of the result on the image for checking. The image itself never goes into the page.
 - `scripts/read-adventure.mjs` reads a Beholden adventure export into an authoring record: the notes by area and the adventure-wide notes, with encounters and treasure named only. Statistics, treasure values and combat stay in Beholden.
 - A dungeon's `data/` folder is built into the page as `DATA`; builds without one are unchanged.
-- `dungeons/failing-weave`: the first imported dungeon, Level 4 of the Failing Weave overlay, traced from its map. 35 rooms with fog and occlusion, the river and Memory-Lake, the 16A island, the 12B log over its crevasse, and fungi, crystals and webs from reusable artwork. The DM window holds each area's notes. DM controls exist only where the source sets them up: the hidden arch gates of 10 and 11C, the stated outcome of the boat check, and the finale at 16A. Checked against QA-REVIEW.md sections 8 and 9 (48 checks); see its `ACCEPTANCE.md`.
+- `dungeons/failing-weave`: the first imported dungeon, Level 4 of the Failing Weave overlay, traced from its map. 35 rooms with fog and occlusion, the river and Memory-Lake, the 16A island, the 12B log over its crevasse, and fungi, crystals and webs from reusable artwork. The DM window holds each area's notes. DM controls exist only where the source sets them up: the hidden arch gates of 10 and 11C, the stated outcome of the boat check, and the finale at 16A. Objects the notes establish but the map does not draw are placed as scenery: two rafts with poles in 14 by the river, the damaged rowboat in 18's inlet, Klaabu's statue in 21A. Checked against QA-REVIEW.md sections 8 and 9 (49 checks); see its `ACCEPTANCE.md`.
 - `scale-benchmark.mjs --dungeon <folder>` measures a real dungeon.
 
 Test driver

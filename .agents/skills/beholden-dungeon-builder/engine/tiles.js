@@ -39,15 +39,16 @@ function paintArea(x,y,w,h,q,record=false,m=TILES.M){
 }
 /* a tile's textures from its pixels (ImageData or ImageBitmap) */
 const tileSprite=px=>({a:tex(px.a),m:tex(px.m),w:px.a.width,h:px.a.height});
-function startTiles(sc){
- const B=Math.min(2048,maxTex);let q=Q;while(Math.max(FW,FH)*q>B)q/=2;
- Object.assign(TILES,{on:true,sc,qb:q,plan:{seeds:[],next:[],i:0,record:false},ver:TILES.ver+1});tileBudget();
+function tileBaseLevel(w,h){
+ const B=Math.min(2048,maxTex);let q=Q;while(Math.max(w,h)*q>B)q/=2;return q;
+}
+function startTiles(sc,base,plan,q,baseMs){
+ Object.assign(TILES,{on:true,sc,base,qb:q,plan,baseMs,lastView:'',ver:TILES.ver+1});tileBudget();
  if(TILES.codec===undefined){TILES.codec=null;tileCodec().then(c=>TILES.codec=c)}
- const t0=performance.now();TILES.base=Object.assign(sprite(paintArea(0,0,FW,FH,q,true,0)),{q,floor:true});TILES.baseMs=performance.now()-t0;
 }
 function releaseTiles(){
  clearTimeout(TILES.timer);TILES.timer=0;TILES.loading=null;   // kept tiles stay: changing floors and back reuses them
- for(const t of TILES.map.values())freeSprite(t);TILES.map.clear();if(TILES.base)freeSprite(TILES.base);
+ for(const t of TILES.map.values())freeSprite(t);TILES.map.clear(); // the scene cache owns the base
  Object.assign(TILES,{on:false,sc:null,base:null,plan:null,bytes:0});
 }
 /* tile resolution for the zoom: the nearest power of two to screen pixels per unit; 0 = the low-resolution map is enough */
@@ -75,10 +76,30 @@ function pumpTiles(){
   next=ring.filter(t=>!TILES.map.has(key(t))).sort(near)[0];if(!next)return;
  }
  const k=key(next);if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
- if(TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
+ if(TILES.sc.cfg.cacheArtwork!==false&&TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
+ const diskKey=artworkKey('tile',TILES.sc.id,q,...next);
+ if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false&&!TILES.diskMiss.has(k)){
+  loadDiskTile(k,diskKey,q,visible?onScreen:near1,visible);return;
+ }
  const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),px=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q),t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
- TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);keepTile(k,px);
+ TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);
+ if(TILES.sc.cfg.cacheArtwork!==false)keepTile(k,px);
+ if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false)keepArtwork(diskKey,px.a.width,px.a.height,null,()=>px);
  wantTiles();
+}
+TILES.diskMiss=new Set();
+function loadDiskTile(k,diskKey,q,keep,visible){
+ const job={};TILES.loading=job;const t0=performance.now();
+ readArtwork(diskKey).then(px=>{
+  if(TILES.loading!==job||document.hidden)return;
+  if(!px?.m||px.a.width!==TILES.T+2*TILES.A||px.a.height!==TILES.T+2*TILES.A){
+   if(TILES.diskMiss.size>=1024)TILES.diskMiss.delete(TILES.diskMiss.values().next().value);
+   TILES.diskMiss.add(k);return;
+  }
+  addTile(k,Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame}),keep,visible);
+  TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift();
+  keepTile(k,px);
+ }).finally(()=>{if(TILES.loading===job){TILES.loading=null;wantTiles()}});
 }
 /* hold a tile's textures, then free what the budget no longer allows, never anything in keep */
 function addTile(k,t,keep,visible){
@@ -88,12 +109,15 @@ function addTile(k,t,keep,visible){
 }
 /* keep a finished tile as lossless images; the browser encodes them off the main thread */
 const KEEPC=document.createElement('canvas');
+const tileEncodes=new Set();
 function keepTile(kk,px){
- if(!TILES.codec||TILES.kept.has(kk))return;const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
+ if(!TILES.codec||TILES.kept.has(kk)||tileEncodes.has(kk)||tileEncodes.size>=6)return;
+ tileEncodes.add(kk);const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
  const enc=d=>{x.putImageData(d,0,0);return new Promise(r=>c.toBlob(r,TILES.codec,1))};   // the canvas is copied when toBlob is called
  const pa=enc(px.a),pm=enc(px.m);
  Promise.all([pa,pm]).then(([a,m])=>{if(!a||!m||TILES.kept.has(kk))return;const e={a,m,bytes:a.size+m.size,used:performance.now()};TILES.kept.set(kk,e);TILES.keptBytes+=e.bytes;
-  while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}});
+  while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}
+ }).finally(()=>tileEncodes.delete(kk));
 }
 /* bring a kept tile back: decode off the main thread, upload, and carry on */
 function reuseTile(k,q,keep,visible){

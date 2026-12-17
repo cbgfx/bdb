@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {build} from './build.mjs';
 import {launch} from './browser.mjs';
 
+import{expiredArtifacts}from'./test-artifacts.mjs';
 const scripts=path.dirname(fileURLToPath(import.meta.url));
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-corrections-'));
 const run=(name,dir)=>spawnSync(process.execPath,[path.join(scripts,name),dir],{encoding:'utf8'});
@@ -23,6 +24,7 @@ try{
   {id:'first',fog:true,occlusion:true,sky:{},light:.4},{id:'second',fog:true}
  ],rooms:[
   {id:'open',floor:'first',area:[0,0,320,400],revealed:true,state:()=>({ticks:0}),paint(L){fill(L,box(0,0,320,400),'#555');},
+   dmStatus:'<p>Status sample</p>',dmNotes:()=>'<p>Notes for '+room.id+'</p>',dmHandouts:'<p>Handout sample</p>',
    hits:()=>[{id:'threshold',x:200,y:412,r:12,click(){S.ticks++;}}]},
   {id:'concealed',floor:'first',area:[320,0,300,400],state:()=>({ticks:0}),paint(L){fill(L,box(320,0,300,400),'#eb923d');},
    hits:()=>[{id:'concealed-object',x:330,y:200,r:35,click(){S.ticks++;}}]},
@@ -66,11 +68,12 @@ try{
    const old=[IMG._map.a,FLOOR_CACHE.tex,OCC.tex,SKY.tex], program=OCC.prog;
    if(!old.every(t=>t&&gl.isTexture(t)))return false;
    goTo('second');
-   const disposed=old.every(t=>!gl.isTexture(t))&&!FLOOR_CACHE.fb&&!OCC.fb&&!SKY.c&&!SKY.t;
+   const [art,...transient]=old;
+   const disposed=gl.isTexture(art)&&transient.every(t=>!gl.isTexture(t))&&!FLOOR_CACHE.fb&&!OCC.fb&&!SKY.c&&!SKY.t;
    goTo('first');frame(performance.now());
-   return disposed&&gl.isTexture(OCC.tex)&&gl.isTexture(SKY.tex)&&OCC.prog===program&&gl.getError()===0;
+   return disposed&&IMG._map.a===art&&gl.isTexture(OCC.tex)&&gl.isTexture(SKY.tex)&&OCC.prog===program&&gl.getError()===0;
   })()`);
-  check('leaving the floor releases its artwork and buffers and returning recreates them',released);
+  check('leaving a prepared floor releases transient buffers and reuses its static artwork on return',released);
   const masks=await d.ev(`(()=>{
    const a=sprite(maskOf(()=>box(0,0,12,12),16,16,0)()),b=sprite(maskOf(()=>box(0,0,8,8),16,16,0)());
    const shared=a.m===ZERO&&b.m===ZERO&&gl.isTexture(a.a)&&gl.isTexture(b.a);
@@ -100,6 +103,7 @@ try{
   await d.sleep(250);
   check('a static floor with fog has no idle rendering loop',await d.ev('fogIdleFrames')===0);
   if(!await d.openDM()) throw Error('Could not open the overview test window');
+  check('explicit DM fields use their respective sections and room context',await d.dmEv(`[['status','Status sample'],['notes','Notes for open'],['clues','Handout sample']].every(([id,text])=>document.getElementById('section-'+id).textContent.includes(text))`));
   await d.dmEv(`(()=>{
    window.overviewCopies=0;
    const original=CanvasRenderingContext2D.prototype.drawImage;
@@ -203,15 +207,24 @@ try{
  const fake=path.join(temp,'runner');
  fs.mkdirSync(path.join(fake,'examples'),{recursive:true});
  fs.mkdirSync(path.join(fake,'scripts'));
+ fs.writeFileSync(path.join(fake,'scripts','test-artifacts.mjs'),'export const testArtifacts=()=>process.cwd();');
  const source=fs.readFileSync(path.join(scripts,'all.mjs'),'utf8');
  fs.writeFileSync(path.join(fake,'scripts','all.mjs'),source.replace("from'node:child_process'","from'./spawn.mjs'"));
  fs.writeFileSync(path.join(fake,'scripts','spawn.mjs'),`export const spawnSync=(exe,args)=>args[0].endsWith('corrections-regression.mjs')
   ? {status:null,signal:'SIGTERM',stdout:'partial output',stderr:''}
   : {status:null,error:Error('fixture spawn failure'),stdout:null,stderr:null};`);
- const failed=spawnSync(process.execPath,[path.join(fake,'scripts','all.mjs')],{encoding:'utf8'});
+ const failed=spawnSync(process.execPath,[path.join(fake,'scripts','all.mjs')],{encoding:'utf8',cwd:fake});
  check('runner returns failure for a spawn error and a signal',
-  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===4&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
+  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===6&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
   failed.stdout+failed.stderr);
+ const evidence=path.join(temp,'evidence');fs.mkdirSync(evidence);
+ const now=Date.now();
+ for(const [run,label,days] of [['expired','suite',21],['older','suite',20],['recent','suite',1],['only','other',30],['active',null,30]]){
+  const dir=path.join(evidence,run);fs.mkdirSync(dir);
+  if(label)fs.writeFileSync(path.join(dir,'.bdb-test-complete.json'),JSON.stringify({version:1,label,run,completed:now-days*86400000}));
+ }
+ check('retention protects recent, newest and unmarked runs',
+  JSON.stringify(expiredArtifacts(evidence,now).map(p=>path.basename(p)).sort())===JSON.stringify(['expired','older']));
 }finally{
  fs.rmSync(temp,{recursive:true,force:true});
 }

@@ -56,8 +56,6 @@ function shake(){const s=$('stage');s.classList.remove('shake');void s.offsetWid
 function finishMap(L,r){const x=L.m;x.setTransform(1,0,0,1,0,0);x.filter=`blur(${.8*Q}px)`;if(r)x.drawImage(x.canvas,...r,...r);else x.drawImage(x.canvas,0,0);x.filter='none';return L}   // r: blur only this pixel rectangle
 /* copy the left half of a map, flipped, onto the right half */
 function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,0,0);const c=document.createElement('canvas');c.width=W*Q/2;c.height=H*Q;c.getContext('2d').drawImage(x.canvas,0,0);x.translate(W*Q,0);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}}
-/* a moving object's artwork, painted around 0,0 */
-function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* shape for effect(...,{mask}): covers the whole map by default. Returns a sprite function. */
 const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{
  const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -69,27 +67,39 @@ const buildMap=r=>{reseed(r.seed??7);const L=layer(FW,FH);L.reuse=r.reuse??CFG.r
 /* where a room's paint() reaches: bounds:[x,y,w,h], or its shape and two squares around it. Tiles skip rooms that miss them */
 const roomBox=r=>{if(r.bounds)return r.bounds;const s=shapeOf(r),x0=Math.min(...s.map(a=>a[0])),y0=Math.min(...s.map(a=>a[1])),x1=Math.max(...s.map(a=>a[0]+a[2])),y1=Math.max(...s.map(a=>a[1]+a[3]));return[x0-120,y0-120,x1-x0+240,y1-y0+240]};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
-function paintFloor(sc,L){
+function* paintFloorSteps(sc,L){
  L.reuse??=sc.cfg.reuse??CFG.reuse??!!L.plan;   // reusable artwork (engine/reuse.js): on by default on a tiled floor
  if(sc.solo){reseed(sc.rooms[0].seed??7);sc.rooms[0].paint(L);return}
- reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);sc.rooms.forEach((r,i)=>region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0));
+ reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);
+ if(sc.cfg.paint)yield;
+ for(const [i,r] of sc.rooms.entries()){
+  region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0);
+  yield;
+ }
 }
+function paintFloor(sc,L){for(const unused of paintFloorSteps(sc,L)){}}
 function buildFloor(sc){const L=layer(FW,FH);paintFloor(sc,L);return finishMap(L)}
 const quiet=owner=>{cancelAll(owner);dragging=null;parts=[];rings.length=0;say('');hideClue();$('nums').innerHTML=''};
 const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.some(r=>r.id===id));
-function loadRoom(id){
+function loadRoom(id,cached){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
+ SCENE_ART.queued=null;
+ const prepared=takeSceneArtwork(sc,cached);
+ const previous=scene;
  releaseFloorCache();releaseTiles();
- for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._shadow){if(IMG._map)freeSprite(IMG._map);freeSprite(IMG._shadow)}
+ for(const k in IMGS)delete IMGS[k];
  scene=sc;[FW,FH]=sc.cfg.size||[W,H];if(!occOn())releaseOcc();if(!skyOn())releaseSkyMask();
- ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map=null;try{if(tiledFloor(FW,FH))startTiles(sc);else map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:map&&Object.assign(sprite(map),{floor:true}),_shadow:sprite(paintShadow())};const shared=IMG;
- for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
+ ALL.room=first.id;SIGHT.walls=prepared.walls;SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}
+ if(prepared.plan)startTiles(sc,prepared.map,prepared.plan,prepared.q,prepared.baseMs);
+ Object.assign(IMGS,prepared.images);
+ if(previous?.cfg.cacheArtwork===false&&previous!==sc)dropSceneArtwork(previous.id);
+ trimSceneArtwork(sc);
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
  environmentalSample=null;
  sampledFloor=!skyOn()&&typeof sc.cfg.ambient!=='function'&&sc.rooms.some(r=>r.environmentLights)&&sc.rooms.every(r=>!r.lights||r.animating);
  animated=typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>!r.animating&&(r.update||r.lights||r.draw||r.fx||r.doors));
- resize(true);save();
+ resize(true);save();queueAdjacentArtwork(previous);
 }
 /* the room the DM window and the tests treat as current */
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
@@ -135,6 +145,7 @@ function requestFrame(dirty=true){
 }
 function renderingVisibilityChanged(){
  if(frameId){frameWindow.cancelAnimationFrame(frameId);frameId=0;frameWindow=null}
+ wakeScenePreparation();
  requestFrame();
 }
 document.addEventListener('visibilitychange',renderingVisibilityChanged);
@@ -334,11 +345,6 @@ function dmUpdate(node,html){
 }
 const dmGroup=(r,html)=>html?'<article>'+(!scene.solo&&scene.rooms.length>1?'<h3>'+dmEscape(r.name||r.id)+'</h3>':'')+html+'</article>':'';
 const dmPlainText=value=>String(value??'').replace(/\s+/g,' ').trim();
-function dmNoteText(node){
- const copy=node.cloneNode(true);
- for(const br of copy.querySelectorAll('br'))br.replaceWith(' ');
- return dmPlainText(copy.textContent);
-}
 function dmAuthored(d,r){
  const result={status:'',puzzles:'',notes:'',clues:''};
  const content=(field,key)=>{const value=typeof r[field]==='function'?r[field]():r[field];if(value)result[key]+=value};
@@ -346,11 +352,6 @@ function dmAuthored(d,r){
  const legacy=r.dm?.();
  if(legacy){
   const t=d.createElement('template');t.innerHTML=legacy;
-  // Imported adventure notes are supplied verbatim by the export, including the
-  // existing Weave room fragments. Identify their paragraphs by source text.
-  const noteData=typeof DATA==='undefined'?null:DATA.notes;
-  const areaKey=Object.keys(noteData||{}).find(k=>'a'+k.toLowerCase()===r.id);
-  const source=[noteData?.[areaKey],noteData?.[areaKey?.replace(/[A-Z]$/,'')]].filter(Boolean);
   let group='puzzles',leading=true;
   for(const node of t.content.childNodes){
    if(!node.textContent.trim()&&!node.querySelector?.('img'))continue;
@@ -358,14 +359,11 @@ function dmAuthored(d,r){
    const text=dmPlainText(node.textContent);
    const title=/^H[1-6]$/.test(tag);
    if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false}
-   const imported=(tag==='P'&&source.some(n=>text.includes(n.title)||dmNoteText(node)===dmPlainText(n.text)))||
-    (noteData&&tag==='DETAILS'&&noteData._general?.some(n=>node.querySelector('summary')?.textContent===n.title))||
-    (source.length&&/^In Beholden:/.test(text));
    const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
    const status=leading&&tag==='DIV'&&!node.querySelector('[data-c]')&&
     (node.querySelector('b,.ok,.no')||/^[^:]{1,32}: .{1,80}$/.test(text));
-   result[imported?'notes':clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
-   if(!imported)leading=false;
+   result[clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
+   leading=false;
   }
  }
  for(const k of Object.keys(result))if(result[k]){
@@ -471,5 +469,10 @@ function Dungeon(c){
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
-  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);P1=prog(PRE.P1);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame()}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
+  setTimeout(async()=>{try{
+   await loadArt(ASSETS);load();setupGL();
+   const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first);
+   loadRoom(ALL.room,cached);P1=prog(PRE.P1);
+   if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame();wakeScenePreparation();
+  }catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
 }

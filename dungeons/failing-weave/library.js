@@ -112,3 +112,22 @@ const fracture=()=>spriteLayer(260,260,L=>{const p=smooth(Array.from({length:18}
 // 16B: the boat the party's shared memory makes; stable or unstable is the DM's result of the check
 const memoryBoat=()=>spriteLayer(220,110,L=>{const hull=smooth([[-96,0],[-70,-28],[40,-32],[96,0],[40,32],[-70,28]]);
  fill(L,hull,'#cfe7ff',mat(170,120,150));ink(L,hull,3,'#e8f4ff',mat(180,120,200));for(const x of[-40,0,40])ink(L,line([x,-28],[x,28]),3,'#a8c8f0',mat(175,120,140));fill(L,smooth([[-80,0],[-60,-18],[40,-22],[80,0],[40,22],[-60,18]]),'#7fa8d860',mat(150,80,90))});
+
+/* objects the notes name, placed with artistic discretion (the map does not draw them); scenery only, no rules */
+// 14: a raft of lashed planks with its pole beside it
+function raft(L,x,y,rot){at(L,x,y,()=>{const w=150,h=96,b=box(-w/2,-h/2,w,h,6);dropShadow(L,b,16);
+ for(let i=0;i<6;i++){const q=[-w/2,-h/2+i*h/6,w,h/6-1.2];wood(L,slab(...q,.8,3),...q,pick(TONE.wood),{top:192,knots:1})}
+ for(const x of[-w*.36,0,w*.36]){fill(L,box(x-5,-h/2-4,10,h+8,3),'#6b5238',mat(200));for(let k=-2;k<=2;k++)ink(L,line([x-6,k*h/5],[x+6,k*h/5+3]),1.4,'#c8b088',mat(205))}
+ const pole=line([-w/2-10,h/2+16],[w/2+40,h/2+4]);dropShadow(L,pole,8);L.a.lineCap='round';ink(L,pole,7,'#4a3a2c',mat(196));ink(L,pole,4.5,'#8a6c4c',mat(204))},rot)}
+// 18: the damaged rowboat, part on the shore, planks sprung and river water inside
+function brokenRowboat(L,x,y,rot){at(L,x,y,()=>{const hull=smooth([[-86,0],[-70,-24],[-10,-34],[60,-26],[92,0],[60,26],[-10,34],[-70,24]]);
+ dropShadow(L,hull,18);wood(L,hull,-92,-34,184,68,[110,84,62],{top:196,ink:3,knots:2});
+ const inner=smooth([[-72,0],[-58,-16],[-6,-24],[52,-18],[76,0],[52,18],[-6,24],[-58,16]]);fill(L,inner,'#3a2a20',mat(150));
+ clipTo(L,inner,()=>{fill(L,smooth([[-20,-4],[20,-20],[60,-10],[70,8],[30,22],[-10,18]]),'rgba(30,90,100,.75)',mat(60,220));for(let i=-50;i<60;i+=26)ink(L,line([i,-24],[i+2,24]),4,'#5a4430',mat(170))});
+ fill(L,smooth([[8,-34],[24,-38],[34,-30],[28,-22],[14,-24]]),'#120c08',mat(40));for(const[a,b]of[[[10,-30],[0,-46]],[[26,-32],[34,-48]],[[30,-26],[46,-40]]])ink(L,line(a,b),3,'#6e5440',mat(190));
+ const oar=line([-40,46],[70,58]);L.a.lineCap='round';ink(L,oar,5,'#5a4632',mat(190));fill(L,box(56,50,30,14,6),'#6e5640',mat(192))},rot)}
+// 21A: Klaabu, the refugees' statue: rough-hewn stone on a plinth
+function klaabu(L,x,y){at(L,x,y,()=>{const plinth=slab(-46,-46,92,92,2.4,10);dropShadow(L,plinth,22);stone(L,plinth,-46,-46,92,92,[104,98,108],{top:200,ink:3});
+ const body=smooth([[-26,-8],[-20,-30],[0,-38],[22,-28],[28,-6],[24,18],[10,30],[-12,30],[-26,16]]);dropShadow(L,body,14);stone(L,body,-28,-38,56,68,[132,124,138],{top:235,ink:2.6,shine:40});
+ const head=smooth(ngon(9,15,R(),13).map(q=>[q[0],q[1]-22]));stone(L,head,-15,-35,30,26,[146,138,150],{top:245,ink:2.2});
+ for(const s of[-1,1])fill(L,circle(s*6,-24,2.6),'#2a2430',mat(210));for(let i=0;i<5;i++)engrave(L,line([rr(-18,18),rr(-6,20)],[rr(-18,18),rr(-6,20)]),1.6)},0,1.5)}

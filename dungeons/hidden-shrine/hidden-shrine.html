@@ -1953,6 +1953,11 @@ function dmUpdate(node,html){
 }
 const dmGroup=(r,html)=>html?'<article>'+(!scene.solo&&scene.rooms.length>1?'<h3>'+dmEscape(r.name||r.id)+'</h3>':'')+html+'</article>':'';
 const dmPlainText=value=>String(value??'').replace(/\s+/g,' ').trim();
+function dmNoteText(node){
+ const copy=node.cloneNode(true);
+ for(const br of copy.querySelectorAll('br'))br.replaceWith(' ');
+ return dmPlainText(copy.textContent);
+}
 function dmAuthored(d,r){
  const result={status:'',puzzles:'',notes:'',clues:''};
  const content=(field,key)=>{const value=typeof r[field]==='function'?r[field]():r[field];if(value)result[key]+=value};
@@ -1972,11 +1977,12 @@ function dmAuthored(d,r){
    const text=dmPlainText(node.textContent);
    const title=/^H[1-6]$/.test(tag);
    if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false}
-   const imported=source.some(n=>text===dmPlainText(n.text)||text.includes(n.title)&&tag==='P')||
+   const imported=(tag==='P'&&source.some(n=>text.includes(n.title)||dmNoteText(node)===dmPlainText(n.text)))||
     (noteData&&tag==='DETAILS'&&noteData._general?.some(n=>node.querySelector('summary')?.textContent===n.title))||
     (source.length&&/^In Beholden:/.test(text));
    const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
-   const status=leading&&tag==='DIV'&&node.querySelector('b,.ok,.no')&&!node.querySelector('[data-c]');
+   const status=leading&&tag==='DIV'&&!node.querySelector('[data-c]')&&
+    (node.querySelector('b,.ok,.no')||/^[^:]{1,32}: .{1,80}$/.test(text));
    result[imported?'notes':clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
    if(!imported)leading=false;
   }
@@ -1994,7 +2000,8 @@ function drawDM(){
  if(!DM||DM.closed||!room)return;
  const d=DM.document,g=id=>d.getElementById(id);if(!g('r'))return;
  const main=d.querySelector('main'),scroll=main.scrollTop,visibilityScroll=g('room-visibility').scrollTop,logScroll=g('l').querySelector('ol')?.scrollTop;
- const section=(id,html)=>{g('section-'+id).hidden=!html;dmUpdate(g(id),html)};
+ const hide=(node,value)=>{if(node.hidden!==value)node.hidden=value};
+ const section=(id,html)=>{hide(g('section-'+id),!html);dmUpdate(g(id),html)};
  const floors=!!CFG.floors,many=scene.rooms.length>1;
  const subtitle=floors?(scene.cfg.name===CFG.title&&CFG.subtitle?CFG.subtitle:dmWhere(scene.cfg)):CFG.rooms.length>1?room.name||room.id:CFG.subtitle||'';
  if(g('dm-floor').textContent!==subtitle)g('dm-floor').textContent=subtitle;
@@ -2004,9 +2011,9 @@ function drawDM(){
  if(g('tl').textContent!==lightLabel)g('tl').textContent=lightLabel;
  if(d.activeElement!==g('torch')&&+g('torch').value!==torch)g('torch').value=torch;
  section('environment',anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night)+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join(''):'');
- g('section-map').hidden=!(ovOn()||fogOn());
+ hide(g('section-map'),!(ovOn()||fogOn()));
  dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'');
- g('ov').hidden=!(OV&&ovOn());
+ hide(g('ov'),!(OV&&ovOn()));
  const legend=fogOn()?'Solid outline: revealed. Dashed outline: concealed. Click a room to reveal or conceal it.':'Players can see every room on this floor.';
  if(g('ovk').textContent!==legend)g('ovk').textContent=legend;
  dmUpdate(g('room-visibility'),fogOn()?scene.rooms.map(r=>btn(many?r.id+'>fog':'fog',dmEscape(r.name||r.id)+' · '+(revealed(r)?'Revealed':'Concealed'),revealed(r))).join(''):'');

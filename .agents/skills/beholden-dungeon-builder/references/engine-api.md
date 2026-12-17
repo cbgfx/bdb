@@ -43,9 +43,9 @@ All are optional except `state` and `paint`.
 | `state()` | start, reset | Fresh saved state; plain JSON data only |
 | `paint(L)` | once per room load | Paints the static map |
 | `sprites` | once per room load | Functions returning layers for things that move or glow |
-| `dmStatus` | on DM state changes | Useful room state as a string or a room callback returning markup |
-| `dmNotes` | on DM state changes | Supplied Adventure or DM notes as a string or a room callback returning markup |
-| `dmHandouts` | on DM state changes | Clue and handout text or actions as a string or a room callback returning markup |
+| `dmStatus` | on DM content refresh | HTML string or room callback returning HTML for Status |
+| `dmNotes` | on DM content refresh | HTML string or room callback returning HTML for DM Notes, in authored order |
+| `dmHandouts` | on DM content refresh | HTML string or room callback returning HTML for Clues and Handouts. Buttons use the normal room command routing. |
 | `enter()` | load, refresh, room change | Fill `anim` from `S`, so a refresh shows the right picture at once |
 | `begin()` | once the map has loaded | Opening flourish |
 | `reset()` | after a reset | Clear module-level flags such as `busy`; `S` is already fresh |
@@ -98,6 +98,19 @@ A layer `L` has `L.a` (colour) and `L.m` (material), both 2D canvas contexts.
 - Doors: sprite `()=>doorLeaf(TONE.iron)`, then `slidingDoors('door',cx,y,openAmount,{w})` in `draw`.
 - `GLYPHS`: `sun moon flame frost star eye wave bolt skull`. `glyphInlay(L,'eye',[r,g,b],scale)`.
 - `mirrorLeft(L)` copies the left half of the map to the right, flipped.
+
+The explicit DM fields are rendered for rooms on the active floor, in room context, with headings for multi-room floors. Empty fields add no content. The engine strips embedded styles, links, and scripts from authored DM markup. Escape imported text before interpolating it into HTML. Existing `dm()` fragments still use generic legacy grouping for controls, leading status and clues. Put adventure-specific ordering in `dmNotes`, the dungeon definition or its source data.
+
+## Canonical artwork selection
+
+Search the [250-asset manifest](../library/manifest.json) or open the [offline artwork gallery](../library/gallery.html) before painting a new asset. Put an array of camelCase asset IDs or functional module IDs in the dungeon's optional `artwork.json`. For example, `["barredGate","militaryTent","magicLamp"]` includes their defining modules and transitive dependencies. Existing built-in props and painters remain available without this file. The build copies selected source into the offline HTML. Compatibility spellings resolve to the canonical ID before lookup.
+
+- Use `place(L,id,x,y,{...})` for catalog props. In reuse-enabled painting, placement rotation, scale and the `v` variant index share the canonical reuse cache. An `enum` takes exactly the listed values. A `scale` option accepts any positive finite value and scales the existing variant. A `bounded` option accepts values within its inclusive range and requires an integer only when marked. Geometry changes within a bounded range can produce a separate cache key. Invalid values or unknown option names report a deduplicated browser-console diagnostic. The runtime uses the documented default and draws no player-facing warning. Legacy painter entries can list gallery presets alongside their existing API signatures.
+- Use `paintAssetPart(L,id,part,x,y,{variant,rot,scale})` for a fixed assembly component. The position is the component centre. Read each component's default offset and pivot from the manifest.
+- Assign `assetSprite(id,part,options)` as a callback in `room.sprites`, then use `put()` or `draw()` in the room lifecycle. The callback returns the same paired artwork interface as `spriteLayer()`. The room owns hit regions, saved states, motion, occlusion and timers. For a liftable tent, paint `tentPitch` and draw `militaryTent`'s `tentCanopySprite` above it.
+- Use `assetFixturePoints(id,'flames'|'glows'|'smoke',x,y,options)` for fixture points transformed by placement. Supply lighting and particles through the room's existing hooks.
+
+See [resource management](resource-management.md) for the persistent artwork revision, residency budgets and cross-floor preparation. Inactive scenes do not run drawing or update callbacks. The active scene can still serve its visible DM overview when the player document is hidden.
 
 ## Reusable artwork
 Repeated scenery is painted a few times and reused: a small fixed set of variants of each kind, each painted once by its own generator, colour and material together, then placed with turns, scaling and mirroring where the light allows. This is the preferred way to paint anything there are many of: rocks, floor slabs, wall blocks, rubble, fungi, plants, trees and common props. Keep room shapes, the centrepiece, set pieces, mechanisms and encounter artwork painted for the dungeon.

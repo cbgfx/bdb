@@ -5,8 +5,37 @@
 // The engine and library are COPIED INTO the output, so later changes here never affect finished dungeons.
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import{fileURLToPath,pathToFileURL}from'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const rd=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n').replace(/^﻿/,'');
+const rd=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n').replace(/^ï»¿/,'');
 const MIME={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
+export function canonicalArtworkId(id){
+ return id.replace(/^codex\./,'').replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+}
+export function artworkSources(requested){
+ if(!Array.isArray(requested)||requested.some(id=>typeof id!=='string'))throw Error('Artwork selection must be an array of asset or module IDs');
+ if(!requested.length)return [];
+ const dir=path.join(ROOT,'library'),manifest=JSON.parse(rd(path.join(dir,'manifest.json')));
+ const assets=new Map(manifest.assets.map(a=>[a.id,a])),ordered=new Set(),visiting=new Set();
+ const visit=id=>{
+  if(ordered.has(id))return;
+  if(!Object.hasOwn(manifest.modules,id))throw Error('Unknown artwork module '+id);
+  if(visiting.has(id))throw Error('Artwork dependency cycle at '+id);
+  visiting.add(id);
+  for(const dep of manifest.modules[id])visit(dep);
+  visiting.delete(id);ordered.add(id);
+ };
+ for(const id of requested){
+  const a=assets.get(id)||assets.get(canonicalArtworkId(id));
+  if(!a||!a.type.startsWith('legacy-'))visit(a?.module??id);
+ }
+ const selected=manifest.assets.filter(a=>ordered.has(a.module));
+ return ordered.size?[
+  canonicalArtworkId.toString(),
+  `const ASSET_CATALOG=new Map(${JSON.stringify(selected.map(a=>[a.id,{id:a.id,type:a.type,parameters:a.parameters}]))});`,
+  rd(path.join(dir,'assets','bindings.js')),
+  ...[...ordered].map(id=>rd(path.join(dir,'assets',id+'.js'))),
+  'bindAssetCatalog([...ASSET_CATALOG].map(([id,a])=>({...a,id})));'
+ ]:[];
+}
 // Only the files in data/ are included; nothing in the folder is shown to players unless dungeon.js draws it.
 const dataJs=dir=>{const d=path.join(dir,'data');if(!fs.existsSync(d))return'';const o={};for(const f of fs.readdirSync(d))if(f.endsWith('.json'))o[path.basename(f,'.json')]=JSON.parse(rd(path.join(d,f)));return`const DATA=${JSON.stringify(o)};`};
 export function build(dir,out,{write=true}={}){
@@ -17,7 +46,10 @@ export function build(dir,out,{write=true}={}){
   if(Object.keys(assets).length&&!fs.existsSync(path.join(ad,'CREDITS.md')))console.warn('WARNING: assets/ has no CREDITS.md. Record the source and licence of each image.')}
  const lib=fs.readdirSync(path.join(ROOT,'library')).filter(f=>f.endsWith('.js')).sort().map(f=>rd(path.join(ROOT,'library',f)));
  const e=f=>rd(path.join(ROOT,'engine',f)),version=rd(path.join(ROOT,'VERSION')).trim();
- const js=[`/* Built with Beholden Dungeon Builder ${version} */`,e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('tiles.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,...[dataJs(dir)].filter(Boolean),opt('library.js'),code].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
+ const artwork=opt('artwork.json');
+ const sources=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,dataJs(dir),...artworkSources(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),opt('library.js'),code];
+ const revision=crypto.createHash('sha256').update(JSON.stringify(sources)).digest('hex');
+ const js=[`/* Built with Beholden Dungeon Builder ${version} */`,`const ARTWORK_REVISION=${JSON.stringify(revision)};`,...sources].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
  const html=e('shell.html').replace('{{TITLE}}',()=>esc(title)).replace('{{CSS}}',()=>opt('dungeon.css')).replace('{{JS}}',()=>js)
   .replace('{{DM_CSS}}',()=>e('dm.css').replace(/^\uFEFF/,''))

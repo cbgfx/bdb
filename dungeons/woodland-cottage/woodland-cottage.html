@@ -313,6 +313,7 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 "use strict";
 const $=id=>document.getElementById(id);
 /* Built with Beholden Dungeon Builder 0.1.8 */
+const ARTWORK_REVISION="d8bfac1429bb14c1b5e81a9d86c7ceb4601b9b8fb4f21dc8e2691d47c75463d0";
 /* ============================================================================
    PAINTER  (engine/paint.js)
    Primitives are verbatim from the Shadow Temple v1.0 golden reference.
@@ -330,6 +331,8 @@ const rr=(a,b)=>a+R()*(b-a), pick=a=>a[R()*a.length|0], TAU=Math.PI*2, INK='#0f0
 const mat=(h,s=0,e=0)=>`rgb(${h},${s},${e})`;
 const rgb=(c,k=1)=>`rgb(${c.map(v=>Math.max(0,Math.min(255,v*k))|0).join()})`;
 function layer(w,h,o){const mk=()=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d',o);x.scale(Q,Q);x.lineJoin=x.lineCap='round';return x};return{a:mk(),m:mk()}}
+/* A room sprite's paired artwork, painted around its centre. */
+function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* Large floors are painted in tiles (engine/tiles.js). viewOf(L) = the box [x0,y0,x1,y1], in the current coordinates,
    that layer L can show, or null when it shows everything. inView(v,x,y,w,h,pad) tests a box against it.
    region(L,x,y,w,h,fn,pad) paints fn only when its box is in view; when it skips, the random numbers continue
@@ -431,7 +434,19 @@ const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,1
    default on a large (tiled) floor; reuse:true on a floor or room turns it on for
    one painted whole. Off, every function paints exactly as before.
    ========================================================================== */
-const REUSE={kinds:{},sets:new Map(),tex:new Map(),bytes:0,ms:0,made:0};
+const REUSE={kinds:{},sets:new Map(),tex:new Map(),resident:new Map(),bytes:0,ms:0,made:0,evicted:0,budget:64*1048576,limit:512};
+function touchReuse(key,entry){
+ const hit=REUSE.resident.get(key);
+ if(hit)REUSE.resident.delete(key);
+ if(entry){
+  if(hit){hit.release();REUSE.bytes-=hit.bytes}
+  REUSE.resident.set(key,entry);REUSE.bytes+=entry.bytes;
+ }else if(hit)REUSE.resident.set(key,hit);
+ while(REUSE.bytes>REUSE.budget||REUSE.resident.size>REUSE.limit){
+  const [old,record]=REUSE.resident.entries().next().value;
+  REUSE.resident.delete(old);record.release();REUSE.bytes-=record.bytes;REUSE.evicted++;
+ }
+}
 /* kind: n variants; box = size in units ([w,h] or one number), with room for outline and shadow;
    make(L,o,i) paints variant i around 0,0 (dropShadow and castShadow go to the shadow layer);
    turn = random turn either way in radians (TAU: any way); vary = random scale either way (.1 = 10%);
@@ -451,19 +466,28 @@ function paintedBox(cs){const W=cs[0].width,H=cs[0].height;let x0=W,y0=H,x1=-1,y
  if(x1<0)return null;x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);return[x0,y0,Math.min(W,x1+2)-x0,Math.min(H,y1+2)-y0]}
 const hashText=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return h|0};
 const boxOf=(K,o)=>{const b=typeof K.box==='function'?K.box(o):K.box;return typeof b==='number'?[b,b]:b};
-function keyOf(K,name,o){const c=K.key?K.key(o):Object.fromEntries(Object.entries(o).filter(([k])=>k!=='rot'&&k!=='scale'));return name+':'+JSON.stringify(c)}
+const canonicalArtworkOptions=o=>JSON.stringify(o,(_,v)=>{
+ if(!v||Array.isArray(v)||Object.getPrototypeOf(v)!==Object.prototype)return v;
+ return Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]]));
+});
+function keyOf(K,name,o){const c=K.key?K.key(o):Object.fromEntries(Object.entries(o).filter(([k])=>k!=='rot'&&k!=='scale'&&k!=='v'));return name+':'+canonicalArtworkOptions(c)}
 /* variant i of a kind with options o: {a, m, box, s (shadow, or null), sbox, w, h}, trimmed to what was painted. Made once, never during the random sequence of a map */
 function variant(name,o,i){
  const K=REUSE.kinds[name];if(!K)throw Error('No reusable artwork called '+name);
- const key=keyOf(K,name,o);let set=REUSE.sets.get(key);if(!set)REUSE.sets.set(key,set=[]);if(set[i])return set[i];
+ if(!Number.isInteger(i)||i<0||i>=K.n)throw RangeError('Variant outside the registered artwork set: '+name);
+ const key=keyOf(K,name,o),entry=JSON.stringify(['variant',key,i]);let set=REUSE.sets.get(key);if(!set)REUSE.sets.set(key,set=[]);if(set[i]){touchReuse(entry);return set[i]}
  const t=performance.now(),wasQ=Q,wasSeed=seed,[w,h]=boxOf(K,o);
- Q=2;let v;
+ Q=2;let v,bytes;
  try{reseed(hashText(key)+i*7919);const L=layer(w,h,CPU),S=document.createElement('canvas');S.q=1;S.width=w;S.height=h;L.s=S.getContext('2d',CPU);L.s.lineJoin=L.s.lineCap='round';
   at(L,w/2,h/2,()=>K.make(L,o,i));
   const b=paintedBox([L.a.canvas,L.m.canvas])||[0,0,1,1],sb=paintedBox([S]),u=(r,k)=>[r[0]/k-w/2,r[1]/k-h/2,r[2]/k,r[3]/k];   // trimmed; box and sbox in units from the centre
-  v={a:settled(L.a.canvas,b),m:settled(L.m.canvas,b),box:u(b,Q),s:sb&&settled(S,sb),sbox:sb&&u(sb,1),w,h};REUSE.bytes+=b[2]*b[3]*8+(sb?sb[2]*sb[3]*4:0)}   // the shadow is blurred anyway: one pixel a unit
+  v={a:settled(L.a.canvas,b),m:settled(L.m.canvas,b),box:u(b,Q),s:sb&&settled(S,sb),sbox:sb&&u(sb,1),w,h};bytes=b[2]*b[3]*8+(sb?sb[2]*sb[3]*4:0)}   // the shadow is blurred anyway: one pixel a unit
  finally{Q=wasQ;seed=wasSeed}
- REUSE.ms+=performance.now()-t;REUSE.made++;return set[i]=v;
+ set[i]=v;touchReuse(entry,{bytes,release(){
+  if(set[i]===v)delete set[i];
+  if(REUSE.sets.get(key)===set&&!set.some(Boolean))REUSE.sets.delete(key);
+ }});
+ REUSE.ms+=performance.now()-t;REUSE.made++;return v;
 }
 /* draw a variant centred on x,y: rot, scale sx/sy (negative sx mirrors), shadow offset sh in world units */
 function drawVariant(L,v,x,y,rot,sx,sy,sh){
@@ -477,23 +501,26 @@ function stamp(L,name,x,y,o={}){
  const i=Math.min(K.n-1,R()*K.n|0),tu=(R()*2-1)*K.turn,va=1+(R()*2-1)*K.vary,fl=K.mirror&&R()<.5?-1:1;if(!K.mirror)R();
  const[w,h]=boxOf(K,o),sc=(o.scale||1)*va*(K.size?K.size(o):1),r=Math.hypot(w,h)/2*sc;
  if(!inView(viewOf(L),x-r,y-r,2*r,2*r,40))return;
- drawVariant(L,variant(name,o,o.v??i),x,y,(o.rot||0)+tu,sc*fl,sc,typeof K.shade==='function'?K.shade(o):K.shade);
+ const v=Number.isInteger(o.v)?Math.max(0,Math.min(K.n-1,o.v)):i;
+ drawVariant(L,variant(name,o,v),x,y,(o.rot||0)+tu,sc*fl,sc,typeof K.shade==='function'?K.shade(o):K.shade);
 }
 /* a library prop that place() takes from reusable variants when L.reuse is on. sizeBy = [option, its default, the size
    the variants are painted at]: that option then scales the artwork instead of making new variants. free = options passed
    through without making new variants. place(L,name,x,y,{unique:true}) always paints its own */
 function reusableProp(name,k={}){const[sk,def,base]=k.sizeBy||[],free=k.free||[];
  reusable(name,Object.assign({prop:true,size:sk?o=>(o[sk]??def)/base:undefined,
-  key:o=>Object.fromEntries(Object.entries(o).filter(([q])=>q!=='rot'&&q!=='scale'&&q!==sk&&!free.includes(q))),
+  key:o=>Object.fromEntries(Object.entries(o).filter(([q])=>q!=='rot'&&q!=='scale'&&q!=='v'&&q!==sk&&!free.includes(q))),
   make:(L,o)=>PROPS[name](L,sk?{...o,[sk]:base}:o)},k))}
 /* seamless ground: make(L,size) paints a size x size square; anything crossing an edge comes back on the other side */
 function groundTexture(name,size,make){
- let t=REUSE.tex.get(name);if(t)return t;
+ const key=JSON.stringify(['texture',name]);let t=REUSE.tex.get(name);if(t){touchReuse(key);return t}
  const ms=performance.now(),wasQ=Q,wasSeed=seed;Q=2;
  try{const L=layer(size,size,CPU);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){reseed(hashText(name));at(L,dx*size,dy*size,()=>make(L,size))}
-  t={a:settled(L.a.canvas),m:settled(L.m.canvas),size};REUSE.bytes+=size*size*Q*Q*8}
+  t={a:settled(L.a.canvas),m:settled(L.m.canvas),size}}
  finally{Q=wasQ;seed=wasSeed}
- REUSE.ms+=performance.now()-ms;REUSE.tex.set(name,t);return t;
+ REUSE.ms+=performance.now()-ms;REUSE.tex.set(name,t);
+ touchReuse(key,{bytes:t.a.width*t.a.height*8,release(){if(REUSE.tex.get(name)===t)REUSE.tex.delete(name)}});
+ return t;
 }
 /* the device-pixel rectangle [x,y,w,h] of bounds (units) plus pad on context c, within its canvas; null if none or if c is turned */
 function deviceRect(c,b,pad){const T=c.getTransform(),cw=c.canvas.width,ch=c.canvas.height;if(T.b||T.c)return null;if(!b)return[0,0,cw,ch];
@@ -1478,6 +1505,94 @@ function drawWeather(t){
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 
+﻿/* Origin-local artwork cache. Only reconstructible pixels and static geometry go here. */
+const ARTWORK_DISK = {
+ db:null, bytesPending:0, pending:new Map(), hits:0, writes:0,
+ budget:160*1048576, pendingBudget:80*1048576
+};
+function artworkDisk(){
+ if(!ARTWORK_DISK.db)ARTWORK_DISK.db=new Promise(resolve=>{
+  try{
+   if(!globalThis.CompressionStream||!globalThis.DecompressionStream)return resolve(null);
+   const req=indexedDB.open('bdb-artwork-v1',1);
+   req.onupgradeneeded=()=>{req.result.createObjectStore('pixels');req.result.createObjectStore('usage')};
+   req.onerror=req.onblocked=()=>resolve(null);
+   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db)};
+  }catch{resolve(null)}
+ });
+ return ARTWORK_DISK.db;
+}
+const artworkKey=(...parts)=>JSON.stringify([ARTWORK_REVISION,CFG.id,...parts]);
+/* Compression preserves all four channels exactly, including material under partial alpha. */
+async function compressPixels(image){
+ const stream=new Blob([image.data]).stream().pipeThrough(new CompressionStream('deflate'));
+ return new Response(stream).blob();
+}
+async function decompressPixels(blob,w,h){
+ const stream=blob.stream().pipeThrough(new DecompressionStream('deflate'));
+ const data=new Uint8ClampedArray(await new Response(stream).arrayBuffer());
+ if(data.length!==w*h*4)throw Error('Invalid cached artwork size');
+ return new ImageData(data,w,h);
+}
+async function readArtwork(key){
+ try{
+  const db=await artworkDisk();if(!db)return null;
+  const record=await new Promise(resolve=>{
+   const req=db.transaction('pixels').objectStore('pixels').get(key);
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);
+  });
+  if(!record)return null;
+  const {w,h,a,m,meta}=record;
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<=0||h<=0||w*h*8>ARTWORK_DISK.pendingBudget)return null;
+  const [colour,material]=await Promise.all([decompressPixels(a,w,h),m&&decompressPixels(m,w,h)]);
+  ARTWORK_DISK.hits++;
+  const tx=db.transaction('usage','readwrite'),usage=tx.objectStore('usage'),recent=usage.get(key);
+  recent.onsuccess=()=>{if(recent.result)usage.put({...recent.result,used:Date.now()},key)};
+  return {a:colour,m:material,meta};
+ }catch{return null}
+}
+function keepArtwork(key,w,h,meta,pixels){
+ const bytes=w*h*8;
+ if(ARTWORK_DISK.pending.has(key)||bytes+ARTWORK_DISK.bytesPending>ARTWORK_DISK.pendingBudget)return;
+ ARTWORK_DISK.bytesPending+=bytes;
+ const persist=async()=>{
+  const db=await artworkDisk();if(!db)return;
+  const px=pixels();if(!px)return;
+  const [a,m]=await Promise.all([compressPixels(px.a),px.m&&compressPixels(px.m)]);
+  const size=a.size+(m?.size||0);
+  if(size>ARTWORK_DISK.budget)return;
+  await new Promise(resolve=>{
+   const tx=db.transaction(['pixels','usage'],'readwrite'),art=tx.objectStore('pixels'),usage=tx.objectStore('usage');
+   const get=usage.getAll();
+   get.onsuccess=()=>{
+    const records=get.result.filter(r=>r.key!==key).sort((x,y)=>x.used-y.used);
+    let total=records.reduce((n,r)=>n+r.size,size);
+    for(const r of records){
+     if(total<=ARTWORK_DISK.budget)break;
+     art.delete(r.key);usage.delete(r.key);total-=r.size;
+    }
+    art.put({w,h,a,m,meta},key);usage.put({key,size,used:Date.now()},key);
+   };
+   tx.oncomplete=()=>{ARTWORK_DISK.writes++;resolve()};tx.onerror=tx.onabort=()=>resolve();
+  });
+ };
+ const job=persist().catch(()=>{}).finally(()=>{ARTWORK_DISK.pending.delete(key);ARTWORK_DISK.bytesPending-=bytes});
+ ARTWORK_DISK.pending.set(key,job);
+ return job;
+}
+/* Snapshot synchronously only once the database is known to work. The caller still owns its canvases. */
+let artworkStorageReady=false;
+function snapshotArtwork(key,L,meta){
+ if(!artworkStorageReady)return;
+ const {width:w,height:h}=L.a.canvas;
+ if(ARTWORK_DISK.pending.has(key)||w*h*8+ARTWORK_DISK.bytesPending>ARTWORK_DISK.pendingBudget)return;
+ const px={a:L.a.getImageData(0,0,w,h),m:L.m?.getImageData(0,0,w,h)};
+ keepArtwork(key,w,h,meta,()=>px);
+}
+function uploadArtwork(px){
+ return {a:tex(px.a),m:px.m?tex(px.m):ZERO,w:px.a.width,h:px.a.height};
+}
+
 /* ============================================================================
    TILES  (engine/tiles.js): large floors, painted and kept in pieces.
    A floor up to the standard 1920 x 1080 is painted whole, as always. A larger one (size:[w,h]) would need
@@ -1519,15 +1634,16 @@ function paintArea(x,y,w,h,q,record=false,m=TILES.M){
 }
 /* a tile's textures from its pixels (ImageData or ImageBitmap) */
 const tileSprite=px=>({a:tex(px.a),m:tex(px.m),w:px.a.width,h:px.a.height});
-function startTiles(sc){
- const B=Math.min(2048,maxTex);let q=Q;while(Math.max(FW,FH)*q>B)q/=2;
- Object.assign(TILES,{on:true,sc,qb:q,plan:{seeds:[],next:[],i:0,record:false},ver:TILES.ver+1});tileBudget();
+function tileBaseLevel(w,h){
+ const B=Math.min(2048,maxTex);let q=Q;while(Math.max(w,h)*q>B)q/=2;return q;
+}
+function startTiles(sc,base,plan,q,baseMs){
+ Object.assign(TILES,{on:true,sc,base,qb:q,plan,baseMs,lastView:'',ver:TILES.ver+1});tileBudget();
  if(TILES.codec===undefined){TILES.codec=null;tileCodec().then(c=>TILES.codec=c)}
- const t0=performance.now();TILES.base=Object.assign(sprite(paintArea(0,0,FW,FH,q,true,0)),{q,floor:true});TILES.baseMs=performance.now()-t0;
 }
 function releaseTiles(){
  clearTimeout(TILES.timer);TILES.timer=0;TILES.loading=null;   // kept tiles stay: changing floors and back reuses them
- for(const t of TILES.map.values())freeSprite(t);TILES.map.clear();if(TILES.base)freeSprite(TILES.base);
+ for(const t of TILES.map.values())freeSprite(t);TILES.map.clear(); // the scene cache owns the base
  Object.assign(TILES,{on:false,sc:null,base:null,plan:null,bytes:0});
 }
 /* tile resolution for the zoom: the nearest power of two to screen pixels per unit; 0 = the low-resolution map is enough */
@@ -1555,10 +1671,30 @@ function pumpTiles(){
   next=ring.filter(t=>!TILES.map.has(key(t))).sort(near)[0];if(!next)return;
  }
  const k=key(next);if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
- if(TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
+ if(TILES.sc.cfg.cacheArtwork!==false&&TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
+ const diskKey=artworkKey('tile',TILES.sc.id,q,...next);
+ if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false&&!TILES.diskMiss.has(k)){
+  loadDiskTile(k,diskKey,q,visible?onScreen:near1,visible);return;
+ }
  const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),px=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q),t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
- TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);keepTile(k,px);
+ TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);
+ if(TILES.sc.cfg.cacheArtwork!==false)keepTile(k,px);
+ if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false)keepArtwork(diskKey,px.a.width,px.a.height,null,()=>px);
  wantTiles();
+}
+TILES.diskMiss=new Set();
+function loadDiskTile(k,diskKey,q,keep,visible){
+ const job={};TILES.loading=job;const t0=performance.now();
+ readArtwork(diskKey).then(px=>{
+  if(TILES.loading!==job||document.hidden)return;
+  if(!px?.m||px.a.width!==TILES.T+2*TILES.A||px.a.height!==TILES.T+2*TILES.A){
+   if(TILES.diskMiss.size>=1024)TILES.diskMiss.delete(TILES.diskMiss.values().next().value);
+   TILES.diskMiss.add(k);return;
+  }
+  addTile(k,Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame}),keep,visible);
+  TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift();
+  keepTile(k,px);
+ }).finally(()=>{if(TILES.loading===job){TILES.loading=null;wantTiles()}});
 }
 /* hold a tile's textures, then free what the budget no longer allows, never anything in keep */
 function addTile(k,t,keep,visible){
@@ -1568,12 +1704,15 @@ function addTile(k,t,keep,visible){
 }
 /* keep a finished tile as lossless images; the browser encodes them off the main thread */
 const KEEPC=document.createElement('canvas');
+const tileEncodes=new Set();
 function keepTile(kk,px){
- if(!TILES.codec||TILES.kept.has(kk))return;const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
+ if(!TILES.codec||TILES.kept.has(kk)||tileEncodes.has(kk)||tileEncodes.size>=6)return;
+ tileEncodes.add(kk);const c=KEEPC,x=c.getContext('2d',{willReadFrequently:true});c.width=px.a.width;c.height=px.a.height;
  const enc=d=>{x.putImageData(d,0,0);return new Promise(r=>c.toBlob(r,TILES.codec,1))};   // the canvas is copied when toBlob is called
  const pa=enc(px.a),pm=enc(px.m);
  Promise.all([pa,pm]).then(([a,m])=>{if(!a||!m||TILES.kept.has(kk))return;const e={a,m,bytes:a.size+m.size,used:performance.now()};TILES.kept.set(kk,e);TILES.keptBytes+=e.bytes;
-  while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}});
+  while(TILES.keptBytes>TILES.keptBudget){let old=null;for(const[k2,v]of TILES.kept)if(!old||v.used<old[1].used)old=[k2,v];TILES.kept.delete(old[0]);TILES.keptBytes-=old[1].bytes}
+ }).finally(()=>tileEncodes.delete(kk));
 }
 /* bring a kept tile back: decode off the main thread, upload, and carry on */
 function reuseTile(k,q,keep,visible){
@@ -1615,6 +1754,199 @@ function overviewPixels(cw,ch,t){
  const x=OVI.getContext('2d'),img=x.createImageData(cw,ch),row=cw*4;
  for(let y=0;y<ch;y++){img.data.set(px.subarray((ch-1-y)*row,(ch-y)*row),y*row)}for(let i=3;i<img.data.length;i+=4)img.data[i]=255;
  x.putImageData(img,0,0);return OVI;
+}
+
+﻿/* Prepared floor artwork is independent of the scene lifecycle and player camera. */
+const SCENE_ART={
+ entries:new Map(),bytes:0,budget:144*1048576,limit:2,shadow:null,
+ pending:null,idle:0,queued:null,prepared:0,hits:0,evicted:0,inputAt:-Infinity
+};
+for(const event of ['pointerdown','wheel','keydown']){
+ addEventListener(event,()=>{SCENE_ART.inputAt=performance.now()},{capture:true,passive:true});
+}
+const sceneSpriteKey=(sc,r,name)=>artworkKey('sprite',sc.id,r.id,name);
+const sceneMapKey=sc=>artworkKey('map',sc.id);
+const sceneMapBytes=(w,h,q)=>Math.floor(w*q)*Math.floor(h*q)*8;
+function sceneArtLayout(sc){
+ const [w,h]=sc.cfg.size||[W,H],tiled=tiledFloor(w,h);
+ return {w,h,tiled,q:tiled?tileBaseLevel(w,h):Q};
+}
+async function warmArtworkRead(sc){
+ if(sc.cfg.cacheArtwork===false)return null;
+ let timer;
+ const read=async()=>{
+  artworkStorageReady=!!(await artworkDisk());
+  if(!artworkStorageReady)return null;
+  const map=await readArtwork(sceneMapKey(sc));
+  if(!map)return null;
+  const sprites=await Promise.all(sc.rooms.flatMap(r=>Object.keys(r.sprites||{}).map(async name=>{
+   const key=sceneSpriteKey(sc,r,name);
+   return [key,await readArtwork(key)];
+  })));
+  return {map,sprites:new Map(sprites)};
+ };
+ try{return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(resolve,450,null)})])}
+ finally{clearTimeout(timer)}
+}
+/* Every synchronous paint step borrows the floor context and gives it back before yielding. */
+function withSceneArt(sc,entry,record,run){
+ const prev={scene,FW,FH,room,S,anim,IMG,hoverId,seed,Q,walls:SIGHT.walls,rec:SIGHT.rec,sc:TILES.sc,plan:TILES.plan};
+ try{
+  scene=sc;FW=entry.w;FH=entry.h;setRoom(sc.rooms[0]);SIGHT.walls=entry.walls;SIGHT.rec=record;
+  if(entry.plan){TILES.sc=sc;TILES.plan=entry.plan}
+  return run();
+ }finally{
+  ({scene,FW,FH,room,S,anim,IMG,hoverId,seed,Q}=prev);
+  SIGHT.walls=prev.walls;SIGHT.rec=prev.rec;TILES.sc=prev.sc;TILES.plan=prev.plan;
+ }
+}
+function makeSceneEntry(sc){
+ const layout=sceneArtLayout(sc);
+ const plan=layout.tiled?{seeds:[],next:[],i:0,record:false}:null;
+ if(!SCENE_ART.shadow)SCENE_ART.shadow=sprite(paintShadow());
+ const shared={_map:null,_shadow:SCENE_ART.shadow};
+ return {...layout,plan,shared,walls:[],images:{},bytes:0,baseMs:0,map:null,done:false};
+}
+function retainSceneSprite(entry,s){
+ const bytes=s.w*s.h*(s.m===ZERO?4:8);
+ entry.bytes+=bytes;SCENE_ART.bytes+=bytes;
+ return s;
+}
+function* buildSceneArtwork(sc,entry,cached){
+ const {w,h,q,tiled}=entry,key=sceneMapKey(sc),disk=sc.cfg.cacheArtwork!==false;
+ let L;
+ try{
+  const start=performance.now(),px=cached?.map,meta=px?.meta;
+  if(px?.m&&px.a.width===Math.floor(w*q)&&px.a.height===Math.floor(h*q)&&meta?.q===q&&
+     Array.isArray(meta.walls)&&(!tiled||Array.isArray(meta.plan?.seeds)&&Array.isArray(meta.plan?.next))){
+   entry.walls=meta.walls;
+   if(tiled)Object.assign(entry.plan,meta.plan);
+   entry.map=retainSceneSprite(entry,uploadArtwork(px));
+  }else{
+   if(tiled){
+    L=withSceneArt(sc,entry,true,()=>paintArea(0,0,w,h,q,true,0));
+   }else{
+    L=layer(w,h);
+    const steps=paintFloorSteps(sc,L);
+    let step;
+    do{
+     step=withSceneArt(sc,entry,true,()=>steps.next());
+     if(!step.done)yield;
+    }while(!step.done);
+    finishMap(L);
+   }
+   if(disk)snapshotArtwork(key,L,{q,walls:entry.walls,plan:entry.plan});
+   entry.map=retainSceneSprite(entry,sprite(L));
+  }
+  Object.assign(entry.map,{floor:true,...(tiled?{q}:{})});
+  if(!tiled)entry.shared._map=entry.map;
+  entry.baseMs=performance.now()-start;
+  yield;
+  for(const r of sc.rooms){
+   const images=entry.images[r.id]=Object.create(entry.shared);
+   for(const [name,factory] of Object.entries(r.sprites||{})){
+    const k=sceneSpriteKey(sc,r,name),px=cached?.sprites?.get(k);
+    const image=px?uploadArtwork(px):withSceneArt(sc,entry,false,()=>{
+     setRoom(r);reseed(40);const L=factory();
+     if(disk)snapshotArtwork(k,L,null);
+     return sprite(L);
+    });
+    images[name]=retainSceneSprite(entry,image);
+    yield;
+   }
+  }
+  entry.done=true;
+ }finally{
+  if(L){L.a.canvas.width=0;L.m.canvas.width=0}
+ }
+}
+function freeSceneEntry(entry){
+ if(entry.map)freeSprite(entry.map);
+ for(const pictures of Object.values(entry.images))for(const s of Object.values(pictures))freeSprite(s);
+ SCENE_ART.bytes-=entry.bytes;
+}
+function dropSceneArtwork(id){
+ const entry=SCENE_ART.entries.get(id);if(!entry)return;
+ SCENE_ART.entries.delete(id);freeSceneEntry(entry);SCENE_ART.evicted++;
+}
+function trimSceneArtwork(keep,reserve=0,count=0){
+ for(const id of SCENE_ART.entries.keys()){
+  if(SCENE_ART.bytes+reserve<=SCENE_ART.budget&&SCENE_ART.entries.size+count<=SCENE_ART.limit)break;
+  if(id!==scene?.id&&id!==keep.id)dropSceneArtwork(id);
+ }
+}
+function cancelScenePreparation(){
+ const task=SCENE_ART.pending;SCENE_ART.pending=null;
+ if(task?.steps){task.steps.return();freeSceneEntry(task.entry)}
+}
+function takeSceneArtwork(sc,cached){
+ let entry=SCENE_ART.entries.get(sc.id);
+ const task=SCENE_ART.pending;
+ if(task?.sc===sc&&task.steps){
+  SCENE_ART.pending=null;entry=task.entry;
+  try{for(const unused of task.steps){}}catch(e){freeSceneEntry(entry);throw e}
+ }else{
+  cancelScenePreparation();
+  if(entry&&sc.cfg.cacheArtwork!==false)SCENE_ART.hits++;
+  else{
+   if(entry)dropSceneArtwork(sc.id);
+   entry=makeSceneEntry(sc);
+   trimSceneArtwork(sc,sceneMapBytes(entry.w,entry.h,entry.q),1);
+   const steps=buildSceneArtwork(sc,entry,cached);
+   try{for(const unused of steps){}}catch(e){freeSceneEntry(entry);throw e}
+  }
+ }
+ SCENE_ART.entries.delete(sc.id);SCENE_ART.entries.set(sc.id,entry);
+ return entry;
+}
+/* Authoring hint for a known destination outside the default adjacent pair. */
+function prepareFloor(id){
+ const sc=sceneOf(id);
+ if(!sc||sc.cfg.cacheArtwork===false)return false;
+ if(SCENE_ART.entries.has(sc.id)||SCENE_ART.pending?.sc===sc)return true;
+ cancelScenePreparation();SCENE_ART.queued=sc;wakeScenePreparation();
+ return true;
+}
+function queueAdjacentArtwork(previous){
+ if(SCENE_ART.queued||SCENE_ART.pending||previous&&previous!==scene&&SCENE_ART.entries.has(previous.id))return;
+ const i=SCENES.indexOf(scene);
+ const next=[SCENES[i+1],SCENES[i-1]].find(sc=>sc&&sc.cfg.cacheArtwork!==false&&!SCENE_ART.entries.has(sc.id));
+ if(next)prepareFloor(next.id);
+}
+function wakeScenePreparation(){
+ if(!ready||document.hidden||SCENE_ART.idle||(!SCENE_ART.queued&&!SCENE_ART.pending))return;
+ const run=deadline=>{
+  SCENE_ART.idle=0;
+  if(document.hidden)return;
+  if(dragging||panning||performance.now()-SCENE_ART.inputAt<150||
+     scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()))){
+   SCENE_ART.idle=setTimeout(()=>{SCENE_ART.idle=0;wakeScenePreparation()},150);return;
+  }
+  if(deadline&&deadline.timeRemaining()<6){wakeScenePreparation();return}
+  let task=SCENE_ART.pending;
+  if(!task){
+   const sc=SCENE_ART.queued;SCENE_ART.queued=null;
+   if(!sc||sc===scene||SCENE_ART.entries.has(sc.id))return;
+   task=SCENE_ART.pending={sc};
+   warmArtworkRead(sc).then(cached=>{
+    if(SCENE_ART.pending!==task)return;
+    const {w,h,q}=sceneArtLayout(sc),reserve=sceneMapBytes(w,h,q);
+    trimSceneArtwork(sc,reserve,1);
+    if(SCENE_ART.bytes+reserve>SCENE_ART.budget){SCENE_ART.pending=null;return}
+    task.entry=makeSceneEntry(sc);task.steps=buildSceneArtwork(sc,task.entry,cached);wakeScenePreparation();
+   });
+   return;
+  }
+  if(!task.steps)return;
+  try{
+   if(task.steps.next().done){
+    SCENE_ART.entries.set(task.sc.id,task.entry);SCENE_ART.prepared++;SCENE_ART.pending=null;
+    trimSceneArtwork(scene);
+   }else if(SCENE_ART.bytes>SCENE_ART.budget)cancelScenePreparation();
+  }catch{cancelScenePreparation()} // an optional prep failure leaves the foreground load path available
+  wakeScenePreparation();
+ };
+ SCENE_ART.idle=typeof requestIdleCallback==='function'?requestIdleCallback(run):setTimeout(run,30);
 }
 
 /* ============================================================================
@@ -1675,8 +2007,6 @@ function shake(){const s=$('stage');s.classList.remove('shake');void s.offsetWid
 function finishMap(L,r){const x=L.m;x.setTransform(1,0,0,1,0,0);x.filter=`blur(${.8*Q}px)`;if(r)x.drawImage(x.canvas,...r,...r);else x.drawImage(x.canvas,0,0);x.filter='none';return L}   // r: blur only this pixel rectangle
 /* copy the left half of a map, flipped, onto the right half */
 function mirrorLeft(L){for(const x of[L.a,L.m]){x.save();x.setTransform(1,0,0,1,0,0);const c=document.createElement('canvas');c.width=W*Q/2;c.height=H*Q;c.getContext('2d').drawImage(x.canvas,0,0);x.translate(W*Q,0);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}}
-/* a moving object's artwork, painted around 0,0 */
-function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* shape for effect(...,{mask}): covers the whole map by default. Returns a sprite function. */
 const maskOf=(pathFn,w=W,h=H,soft=3)=>()=>{
  const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -1688,27 +2018,39 @@ const buildMap=r=>{reseed(r.seed??7);const L=layer(FW,FH);L.reuse=r.reuse??CFG.r
 /* where a room's paint() reaches: bounds:[x,y,w,h], or its shape and two squares around it. Tiles skip rooms that miss them */
 const roomBox=r=>{if(r.bounds)return r.bounds;const s=shapeOf(r),x0=Math.min(...s.map(a=>a[0])),y0=Math.min(...s.map(a=>a[1])),x1=Math.max(...s.map(a=>a[0]+a[2])),y1=Math.max(...s.map(a=>a[1]+a[3]));return[x0-120,y0-120,x1-x0+240,y1-y0+240]};
 /* a floor's map: the floor's own paint (rock, corridors), then each room in order, each with its own seed */
-function paintFloor(sc,L){
+function* paintFloorSteps(sc,L){
  L.reuse??=sc.cfg.reuse??CFG.reuse??!!L.plan;   // reusable artwork (engine/reuse.js): on by default on a tiled floor
  if(sc.solo){reseed(sc.rooms[0].seed??7);sc.rooms[0].paint(L);return}
- reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);sc.rooms.forEach((r,i)=>region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0));
+ reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);
+ if(sc.cfg.paint)yield;
+ for(const [i,r] of sc.rooms.entries()){
+  region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0);
+  yield;
+ }
 }
+function paintFloor(sc,L){for(const unused of paintFloorSteps(sc,L)){}}
 function buildFloor(sc){const L=layer(FW,FH);paintFloor(sc,L);return finishMap(L)}
 const quiet=owner=>{cancelAll(owner);dragging=null;parts=[];rings.length=0;say('');hideClue();$('nums').innerHTML=''};
 const sceneOf=id=>SCENES.find(s=>s.id===id&&!s.solo)||SCENES.find(s=>s.rooms.some(r=>r.id===id));
-function loadRoom(id){
+function loadRoom(id,cached){
  quiet();HOVER=null;const sc=sceneOf(id)||SCENES[0],first=sc.rooms.find(r=>r.id===id)||sc.rooms[0];
+ SCENE_ART.queued=null;
+ const prepared=takeSceneArtwork(sc,cached);
+ const previous=scene;
  releaseFloorCache();releaseTiles();
- for(const k in IMGS){for(const n of Object.keys(IMGS[k]))freeSprite(IMGS[k][n]);delete IMGS[k]}if(IMG._shadow){if(IMG._map)freeSprite(IMG._map);freeSprite(IMG._shadow)}
+ for(const k in IMGS)delete IMGS[k];
  scene=sc;[FW,FH]=sc.cfg.size||[W,H];if(!occOn())releaseOcc();if(!skyOn())releaseSkyMask();
- ALL.room=first.id;SIGHT.walls=[];SIGHT.rec=true;let map=null;try{if(tiledFloor(FW,FH))startTiles(sc);else map=buildFloor(sc)}finally{SIGHT.rec=false}SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}IMG={_map:map&&Object.assign(sprite(map),{floor:true}),_shadow:sprite(paintShadow())};const shared=IMG;
- for(const r of sc.rooms){IMGS[r.id]=Object.create(shared);setRoom(r);for(const[k,f]of Object.entries(r.sprites||{})){reseed(40);IMG[k]=sprite(f())}}
+ ALL.room=first.id;SIGHT.walls=prepared.walls;SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}
+ if(prepared.plan)startTiles(sc,prepared.map,prepared.plan,prepared.q,prepared.baseMs);
+ Object.assign(IMGS,prepared.images);
+ if(previous?.cfg.cacheArtwork===false&&previous!==sc)dropSceneArtwork(previous.id);
+ trimSceneArtwork(sc);
  for(const r of sc.rooms){ANIMS[r.id]={};inRoom(r,()=>r.enter?.())}
  setRoom(first);torch=LIGHT[sc.id]??sc.cfg.light??1;
  environmentalSample=null;
  sampledFloor=!skyOn()&&typeof sc.cfg.ambient!=='function'&&sc.rooms.some(r=>r.environmentLights)&&sc.rooms.every(r=>!r.lights||r.animating);
  animated=typeof sc.cfg.ambient==='function'||sc.rooms.some(r=>!r.animating&&(r.update||r.lights||r.draw||r.fx||r.doors));
- resize(true);save();
+ resize(true);save();queueAdjacentArtwork(previous);
 }
 /* the room the DM window and the tests treat as current */
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
@@ -1754,6 +2096,7 @@ function requestFrame(dirty=true){
 }
 function renderingVisibilityChanged(){
  if(frameId){frameWindow.cancelAnimationFrame(frameId);frameId=0;frameWindow=null}
+ wakeScenePreparation();
  requestFrame();
 }
 document.addEventListener('visibilitychange',renderingVisibilityChanged);
@@ -1981,7 +2324,8 @@ function dmAuthored(d,r){
     (noteData&&tag==='DETAILS'&&noteData._general?.some(n=>node.querySelector('summary')?.textContent===n.title))||
     (source.length&&/^In Beholden:/.test(text));
    const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
-   const status=leading&&tag==='DIV'&&node.querySelector('b,.ok,.no')&&!node.querySelector('[data-c]');
+   const status=leading&&tag==='DIV'&&!node.querySelector('[data-c]')&&
+    (node.querySelector('b,.ok,.no')||/^[^:]{1,32}: .{1,80}$/.test(text));
    result[imported?'notes':clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
    if(!imported)leading=false;
   }
@@ -2089,10 +2433,16 @@ function Dungeon(c){
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
-  setTimeout(async()=>{try{await loadArt(ASSETS);load();setupGL();const v=ALL.view;loadRoom(ALL.room);P1=prog(PRE.P1);if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame()}catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
+  setTimeout(async()=>{try{
+   await loadArt(ASSETS);load();setupGL();
+   const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first);
+   loadRoom(ALL.room,cached);P1=prog(PRE.P1);
+   if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame();wakeScenePreparation();
+  }catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});
 }
 
 const ASSETS={};
+
 
 /* The Woodland Cottage: the Phase 3 acceptance map, given day and night in Phase 5 (the original is releases/v1).
    A small timber-framed cottage at the edge of a wood: furnished room, garden, dirt path.

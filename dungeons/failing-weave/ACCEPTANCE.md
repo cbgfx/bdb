@@ -1,6 +1,6 @@
 # The Failing Weave: acceptance status
 
-Built from `adventure imports/Level 4 -alt.jpg` (5600 x 6800 px, 50 px a square) and `g2c5---the-failing-weave.adventure.json`. Checked against QA-REVIEW.md sections 8 and 9 on 2026-12-15. `test.mjs` holds the automated checks (48, all passing).
+Built from `adventure imports/Level 4 -alt.jpg` (5600 x 6800 px, 50 px a square) and `g2c5---the-failing-weave.adventure.json`. Checked against QA-REVIEW.md sections 8 and 9 on 2026-12-15. `test.mjs` holds the automated checks (49, all passing).
 
 ## How it was made
 - `import/seeds.json`: one point per area label on the map (river points kept in water). `trace-map.mjs ... --margin 8` wrote `import/geometry.json`, `import/areas.json` and `import/overlay.png`; the first two are copied into `data/`.
@@ -21,12 +21,13 @@ Built from `adventure imports/Level 4 -alt.jpg` (5600 x 6800 px, 50 px a square)
 ## Section 9, what is in the page
 - Every area of the notes is a room with its notes in the DM window; Areas 16 and 24's whole-area notes appear with each lettered part. "Area 11" and "Area 12" encounters are listed with their lettered parts.
 - Set pieces where the map draws them: the 12B log over the crevasse; the 16A island with the petrified otyugh; the 10 arch gate (web-filled chamber) and the 11C gate against the wall, both shown only once the DM marks them found; the 13 grove's 18 canopies and two fallen trunks at the map's positions; crystals in 5, webs in 9 and 10, orange caps in 11A as on the map.
+- Objects the notes establish, placed with artistic discretion (no positions given; scenery only, no rules attached): two rafts with poles moored on Area 14's floor at the points nearest the river, the damaged rowboat in Area 18's river inlet against the rock, and Klaabu's statue on a plinth in the clearest part of 21A. Checked automatically: rafts on 14's floor near water, rowboat in water in 18, statue on 21A's floor.
 - Other dressing (fungi, rocks, rubble, bones, crates, sacks) is reusable artwork scattered in each area as atmosphere; it marks no mechanics.
 - DM controls only where the source sets them: the boat check at 16B records the DM's result in the source's words (3+, 2, 0-1 successes; nothing is rolled), and the boat appears stable or flickering on the lake; the finale at 16A opens the fracture with memories circling inward. No Temple interior exists.
 
 ## Not built, because the source leaves it open
-- Rafts and poles (14) and the damaged rowboat (18): the map does not draw them. Raft capacity is unsourced.
+- Raft capacity: unsourced, so nothing in the page limits or counts passengers.
 - Where the memory boat manifests: placed on the north shore of the lake; the notes do not say.
-- Tripweb and rockfall positions (9), the hidden trigger of the 10 gate, Klaabu's statue and components (21A), the smoke pipe (23), the corpse in 13 and the pick in 17: no positions or rules in the map or notes.
+- Tripweb and rockfall positions (9), the hidden trigger of the 10 gate, Klaabu's components (21A), the smoke pipe (23), the corpse in 13 and the pick in 17: no positions or rules in the map or notes.
 - Reality Slip, Echo Tide, River Gift, Null Choir and Lyra's Echo: narrated by the DM; no visual cue is authored in the source.
 - Area 18's extent: its label sits on rock; the seed was put in the nearest river inlet, unconfirmed.

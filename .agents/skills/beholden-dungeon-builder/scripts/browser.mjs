@@ -15,9 +15,8 @@ async function attach(t){
 }
 /* open a built dungeon. Returns d, the driver handed to test.mjs files. */
 /* test browsers left behind by a run that crashed or was stopped: removed once they are an hour old */
-function sweep(){const t=os.tmpdir();for(const n of fs.readdirSync(t))if(/^bdb-(?!shots$|build-)/.test(n)){const p=path.join(t,n);try{if(Date.now()-fs.statSync(p).mtimeMs>36e5)fs.rmSync(p,{recursive:true,force:true})}catch{}}}
 export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={}){
- sweep();const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));let ch,port,first,p,old=[],oldReq=[];
+ const prof=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-'));let ch,port,first,p,old=[],oldReq=[];
  const pages=async()=>(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).filter(t=>t.type==='page');
  // start (or start again) the browser on the same profile, so its saved storage is what a real restart would find
  const start=async()=>{fs.rmSync(path.join(prof,'DevToolsActivePort'),{force:true});port=null;
@@ -33,6 +32,10 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
  let bad=0,dm=null;const results=[];
  const d={
   ev:e=>p.ev(e),get errors(){return[...old,...p.errors]},get requests(){return[...oldReq,...p.requests]},sleep,
+  artifactPath(name){
+   if(!shots||!/^[\w.-]+$/.test(name)||name==='.'||name==='..')throw Error('Expected a filename inside the test output directory');
+   return path.join(shots,name);
+  },
   state:()=>p.ev('JSON.parse(JSON.stringify(S))'),
   stateOf:id=>p.ev(`JSON.parse(JSON.stringify(ALL.rooms[${JSON.stringify(id)}]))`),   // any room's saved state, on any floor
   // waits (up to 15 s) for every mechanism on this floor to settle, then counts over one second:

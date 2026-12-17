@@ -15,6 +15,8 @@ const rr=(a,b)=>a+R()*(b-a), pick=a=>a[R()*a.length|0], TAU=Math.PI*2, INK='#0f0
 const mat=(h,s=0,e=0)=>`rgb(${h},${s},${e})`;
 const rgb=(c,k=1)=>`rgb(${c.map(v=>Math.max(0,Math.min(255,v*k))|0).join()})`;
 function layer(w,h,o){const mk=()=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const x=c.getContext('2d',o);x.scale(Q,Q);x.lineJoin=x.lineCap='round';return x};return{a:mk(),m:mk()}}
+/* A room sprite's paired artwork, painted around its centre. */
+function spriteLayer(w,h,fn,seedNo){if(seedNo!==undefined)reseed(seedNo);const L=layer(w,h);at(L,w/2,h/2,()=>fn(L));return L}
 /* Large floors are painted in tiles (engine/tiles.js). viewOf(L) = the box [x0,y0,x1,y1], in the current coordinates,
    that layer L can show, or null when it shows everything. inView(v,x,y,w,h,pad) tests a box against it.
    region(L,x,y,w,h,fn,pad) paints fn only when its box is in view; when it skips, the random numbers continue
@@ -91,7 +93,7 @@ function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.cli
 
 /* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
 const PROPS={};
-function place(L,name,x,y,o={}){if(L.reuse&&REUSE.kinds[name]?.prop&&!o.unique)return stamp(L,name,x,y,o);const f=PROPS[name];if(!f)throw Error('No prop called '+name);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
+function place(L,name,x,y,o={}){const K=REUSE.kinds[name];if(L.reuse&&K?.prop&&!(K.options?o.unique===true:o.unique))return stamp(L,name,x,y,o);const f=PROPS[name];if(!f)throw Error('No prop called '+name);if(K?.options)o=K.options(o);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
 
 /* ---- palettes: extend or pass your own arrays ---------------------------- */
 const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,107,98]],wall:[[178,158,130],[164,146,124],[188,166,134],[154,140,124]],rock:[[78,66,62],[68,60,62],[86,72,64]],bronze:[166,116,58],iron:[112,116,130],gold:[214,166,70],silver:[176,184,200],

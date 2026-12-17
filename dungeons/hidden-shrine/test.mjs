@@ -115,7 +115,7 @@ export default async d=>{
  d.check('the DM log comes back',JSON.stringify(reopened.log)===JSON.stringify(saved.log));
  await d.shot('11-after-reopening');
  // another dungeon in the same browser keeps its own save
- const cottage=build(fileURLToPath(new URL('../woodland-cottage/',import.meta.url))).out;   // built fresh with this engine
+ const cottage=build(fileURLToPath(new URL('../woodland-cottage/',import.meta.url)),d.artifactPath('woodland-cottage.html')).out;
  await d.open(cottage);
  d.check('another dungeon opens with its own state, not the shrine\'s',(await d.ev(`CFG.id==='woodland-cottage'&&S.roof===true&&gridOn&&view.z===1&&!('hall' in ALL.rooms)`))===true);
  await d.ev('S.roof=false;ALL.night=true;setGrid(false);save()');

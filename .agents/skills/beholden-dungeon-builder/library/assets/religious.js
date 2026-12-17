@@ -1,0 +1,132 @@
+/* ---- Temples and religious environments ----------------------------------------------------------
+   Generic, not tied to any deity: emblems come from the canonical GLYPHS (sun moon flame frost star eye
+   wave bolt skull), colours from short lists. Pieces with candles list their flames (CB.flames) so the
+   dungeon can light them in atmosphere(); the artwork itself is never animated. The canonical library
+   already has ritualCircle, sarcophagus, plaque, urn, candles, rug and gargoyle. */
+const CLOTH={crimson:[132,34,44],violet:[86,46,120],white:[214,208,194],green:[46,92,62],blue:[40,64,120]};
+const EMBLEMS=['sun','moon','star','eye','flame','wave'];
+
+registerScenicProp('altar',{cat:'temple',name:'Altar',desc:'A carved stone altar block draped with a cloth runner, with candle sockets, an offering dish and an emblem cut into its top.',
+ params:{cloth:{def:'crimson',values:[...Object.keys(CLOTH),'none'],desc:'runner colour, or bare stone'},emblem:{def:'sun',values:EMBLEMS,desc:'carved emblem (GLYPHS)'},stone:{def:'grey',values:['grey','marble','dark'],desc:'stone'}},
+ n:3,box:[170,110],foot:[140,74],gallery:[{cloth:'none',emblem:'moon',stone:'dark'},{cloth:'white',emblem:'star',stone:'marble'}],
+ flames:()=>[[-56,-22,.42],[56,-22,.42]],
+ place:'At the head of a nave or shrine, back against the wall at the top. Light the two candles with flame() at CB.flames. 2 x 1 squares.',
+ make:(L,o)=>{const t=ScenicBrush.tones[o.stone||'grey'],c=CLOTH[o.cloth||'crimson'],b=slab(-70,-36,140,72,1.2,5);dropShadow(L,b,18);
+  stone(L,b,-70,-36,140,72,pick(t),{top:200,ink:3,hatch:3});
+  const top=slab(-62,-29,124,58,1,4);stone(L,top,-62,-29,124,58,pick(t).map(v=>v*1.08),{top:226,hatch:1,shine:40});
+  for(const x of[-66,66])for(const y of[-32,32])fill(L,circle(x,y,2.4),'#ffffff20');
+  ScenicBrush.glyph(L,o.emblem||'sun',0,8,.62);
+  if(c)ScenicBrush.runner(L,-24,-40,48,82,c);
+  if(c)at(L,0,0,()=>{L.a.save();L.a.globalAlpha=.75;ScenicBrush.glyph(L,o.emblem||'sun',0,0,.42,[214,178,96],0);L.a.restore()});
+  for(const x of[-56,56]){bronze(L,circle(x,-22,7.5),3,225);ScenicBrush.candle(L,x,-22,4.6)}
+  const d=circle(0,-14,8.5);ScenicBrush.metalFill(L,d,TONE.gold,{b:[-8,-22,16,16]});fill(L,circle(0,-14,5.4),'#3a1c14',mat(200,60));
+  for(let i=0;i<3;i++)crack(L,rr(-60,60),rr(-24,24),rr(10,22))}});
+
+registerScenicProp('pew',{cat:'temple',name:'Pew',desc:'A long wooden pew with a panelled backrest and carved end boards.',
+ params:{seats:{def:3,values:[2,3,4],desc:'length in squares'},wood:{def:'oak',values:['oak','dark'],desc:'timber'}},
+ n:4,box:o=>[(o.seats||3)*60+40,80],foot:[180,44],gallery:[{seats:2,wood:'dark'}],
+ place:'In rows facing the altar, back toward the entrance (the backrest is at the top of the artwork: rotate by PI to face up). Seats one Medium creature per square.',
+ make:(L,o)=>{const w=(o.seats||3)*60-6,c=o.wood==='dark'?pick(TONE.darkwood):pick(TONE.wood),b=box(-w/2,-20,w,40,3);dropShadow(L,b,12);
+  for(let i=0;i<3;i++){const q=[-w/2+8,-4+i*7.6,w-16,7.2];wood(L,box(...q,1.5),...q,c,{top:176,ink:1.4,knots:.15})}
+  const back=[-w/2+4,-20,w-8,14];wood(L,slab(...back,.5,2),...back,c.map(v=>v*1.08),{top:226,ink:2.2});
+  for(let x=-w/2+30;x<w/2-20;x+=48)ink(L,box(x,-17,30,8,1.5),1,'#1c100a70',mat(214));
+  for(const s of[-1,1]){const q=[s*(w/2-6)-6,-22,12,44];wood(L,slab(...q,.4,4),...q,c.map(v=>v*.86),{top:234,ink:2.2,knots:0});fill(L,circle(s*(w/2-6),-14,2.6),'#1c100a',mat(200))}
+  ink(L,b,2.4)}});
+
+registerScenicProp('prayerBench',{cat:'temple',name:'Prayer kneeler',desc:'A low kneeler with a padded cushion and a slanted rest for a book of prayers.',
+ params:{cloth:{def:'crimson',values:Object.keys(CLOTH),desc:'cushion colour'}},n:4,box:[96,80],foot:[70,50],
+ place:'Before an altar, statue or shrine, or in a row before the front pew. One square; does not block.',
+ make:(L,o)=>{const c=CLOTH[o.cloth||'crimson'],w=pick(TONE.darkwood),b=box(-33,-22,66,44,3);dropShadow(L,b,10);
+  wood(L,b,-33,-22,66,44,w,{top:170,ink:2.2});const rest=[-30,-22,60,15];wood(L,slab(...rest,.4,2),...rest,w.map(v=>v*1.15),{top:222,ink:2});
+  const cu=slab(-28,0,56,18,1.4,6);cloth(L,cu,-28,0,56,18,c,140);fill(L,cu,null,mat(196));ink(L,cu,1.8);for(const x of[-14,0,14])fill(L,circle(x,9,1.4),'#e8c870',mat(210,180));
+  if(R()<.6){const bk=box(-12,-20,24,11,1.5);fill(L,bk,pick(['#5a2a2a','#2a3a5a','#3a4a2a']),mat(232,40));ink(L,bk,1.4);ink(L,line([0,-20],[0,-9]),1,'#d8c090')}}});
+
+registerScenicProp('offeringBowl',{cat:'temple',name:'Offering bowl',desc:'A broad bronze bowl on a low tripod, holding the gifts of the faithful.',
+ params:{gift:{def:'coins',values:['coins','fruit','petals','ash'],desc:'what lies in it'}},n:4,box:90,turn:TAU,foot:[56,56],gallery:[{gift:'fruit'},{gift:'petals'}],
+ place:'Before altars and statues, at shrine doors, beside a ritual circle. Under one square.',
+ make:(L,o)=>{const g=o.gift||'coins';for(let i=0;i<3;i++){const a=i/3*TAU+.5;ink(L,line([Math.cos(a)*18,Math.sin(a)*18],[Math.cos(a)*30,Math.sin(a)*30]),4.5,INK,mat(150));ink(L,line([Math.cos(a)*18,Math.sin(a)*18],[Math.cos(a)*29,Math.sin(a)*29]),2.4,rgb(TONE.bronze,.7),mat(190,180))}
+  const r=24,p=circle(0,0,r);dropShadow(L,p,10);ScenicBrush.metalFill(L,p,TONE.bronze,{b:[-r,-r,2*r,2*r],top:212});
+  const inner=circle(0,0,r*.78);fill(L,inner,rgb(TONE.bronze,.5),mat(196,160));ink(L,inner,1.2,'#2a1a0c');
+  clipTo(L,inner,()=>{if(g==='coins')for(let i=0;i<24;i++){const x=rr(-14,14),y=rr(-14,14),q=circle(x,y,rr(2.6,3.6));fill(L,q,pick(['#e8c060','#d8a848','#c0c4cc']),mat(230,230));ink(L,q,.6,'#3a2410')}
+   else if(g==='fruit')for(const[x,y,c,s]of[[-6,-5,[178,40,36],7],[6,-3,[214,150,40],6.5],[0,7,[96,46,96],6],[-9,6,[120,150,50],5]]){const q=circle(x,y,s);ScenicBrush.dome(L,q,x,y,s,c,{top:226,shine:110});ink(L,q,1)}
+   else if(g==='petals')for(let i=0;i<40;i++){const x=rr(-16,16),y=rr(-16,16),q=new Path2D();q.ellipse(x,y,3,1.8,R()*TAU,0,TAU);fill(L,q,pick(['#e8a0b8','#f0e0e8','#d87090','#f4d070']),mat(200,40))}
+   else{fill(L,inner,'#5a5450',mat(180));for(let i=0;i<30;i++)fill(L,circle(rr(-15,15),rr(-15,15),rr(.6,2)),pick(['#8a8480','#2a2624','#b0a8a0']));fill(L,circle(2,-2,3),'#a04020',mat(190,0,140))}});
+  ink(L,p,2)}});
+
+registerScenicProp('incenseBurner',{cat:'temple',name:'Incense burner',desc:'A pierced bronze censer on a three-legged stand; smoke curls from its lid.',
+ n:4,box:80,foot:[46,46],smoke:()=>[[0,-2]],
+ place:'Beside altars and statues, flanking a door. Draw drifting smoke with motes() at CB.smoke points. Under one square.',
+ make:(L,o)=>{for(let i=0;i<3;i++){const a=i/3*TAU+.3;ink(L,line([0,0],[Math.cos(a)*24,Math.sin(a)*24]),5,INK,mat(150));ink(L,line([0,0],[Math.cos(a)*23,Math.sin(a)*23]),2.8,rgb(TONE.bronze,.7),mat(200,190));fill(L,circle(Math.cos(a)*23,Math.sin(a)*23,3.2),rgb(TONE.bronze,.8),mat(205,200))}
+  const r=16,p=smooth(ngon(16,r,0).map(([x,y],i)=>[x*(i%2?.9:1),y*(i%2?.9:1)]));dropShadow(L,p,8);ScenicBrush.dome(L,p,0,0,r,TONE.bronze,{top:232,shine:220,hi:1.5,lo:.55});
+  for(let i=0;i<8;i++){const a=i/8*TAU;engrave(L,line([Math.cos(a)*5,Math.sin(a)*5],[Math.cos(a)*r*.9,Math.sin(a)*r*.9]),1);const m=a+TAU/16;fill(L,smooth(ngon(4,1.8,m).map(([x,y])=>[x+Math.cos(m)*r*.62,y+Math.sin(m)*r*.62])),'#140a06',mat(150))}
+  ink(L,p,2);const k=circle(0,0,5);ScenicBrush.dome(L,k,0,0,5,TONE.gold,{top:250,shine:240});ink(L,k,1.4);for(let i=0;i<3;i++){const a=i/3*TAU+.3;ink(L,line([Math.cos(a)*r,Math.sin(a)*r],[Math.cos(a)*5,Math.sin(a)*5]),.8,'#d8c080a0')}
+}});
+
+const STATUE={robed:'robed',warrior:'warrior',idol:'idol'};
+registerScenicProp('statue',{cat:'temple',name:'Statue',desc:'A stone figure on a square plinth, seen from above: a robed devotee holding an orb, an armoured warrior resting on a sword, or a squat, roughly hewn idol.',
+ source:'The idol generalises the statue of Klaabu in dungeons/failing-weave/library.js',
+ params:{figure:{def:'robed',values:Object.keys(STATUE),desc:'which figure'},stone:{def:'grey',values:['grey','marble','dark'],desc:'stone'}},
+ n:3,box:150,shade:[14,22],foot:[100,100],gallery:[{figure:'warrior',stone:'marble'},{figure:'idol',stone:'dark'}],
+ place:'Flanking a door or altar, in niches, at the centre of a court. The figure faces the bottom of the artwork: use rot to turn it. Blocks movement; 1 or 2 squares (scale).',
+ make:(L,o)=>{const t=ScenicBrush.tones[o.stone||'grey'];let c=pick(t);const f=o.figure||'robed',pl=slab(-46,-46,92,92,1.6,8);dropShadow(L,pl,20);
+  stone(L,pl,-46,-46,92,92,c.map(v=>v*.62),{top:176,ink:3,hatch:2});stone(L,slab(-40,-40,80,80,1,5),-40,-40,80,80,c.map(v=>v*.7),{top:192,hatch:1});const c0=c;c=c0.map(v=>Math.min(255,v*1.18));
+  ScenicBrush.tallShadow(L,0,0,20,60);const lit=k=>({top:k,ink:2.4,shine:40,hatch:1});
+  if(f==='idol'){const body=smooth([[-28,-8],[-22,-30],[0,-36],[24,-28],[30,-6],[26,18],[10,30],[-12,30],[-28,16]]);stone(L,body,-30,-36,60,66,c.map(v=>v*1.08),lit(232));
+   const head=smooth(ngon(9,16,R()*TAU,14).map(q=>[q[0],q[1]-6]));stone(L,head,-16,-20,32,28,c.map(v=>v*1.16),lit(248));
+   for(const s of[-1,1])fill(L,circle(s*6,-4,2.8),'#2a2430',mat(210));ink(L,smooth([[-7,4],[0,7],[7,4]]),1.6,'#2a2430',mat(214));
+   for(let i=0;i<5;i++)engrave(L,line([rr(-22,22),rr(12,26)],[rr(-22,22),rr(12,26)]),1.5);return}
+  const sh=smooth([[-30,-12],[-24,-24],[0,-28],[24,-24],[30,-12],[28,6],[0,12],[-28,6]]);
+  if(f==='robed'){const robe=smooth([[-26,-4],[0,-10],[26,-4],[22,30],[0,36],[-22,30]]);stone(L,robe,-26,-10,52,46,c.map(v=>v*.98),lit(214));for(const x of[-12,0,12])engrave(L,line([x,4],[x*1.3,32]),1.4);
+   stone(L,sh,-30,-28,60,40,c,lit(232));const hood=ScenicBrush.blobPath(0,-12,15,10,.06);stone(L,hood,-15,-27,30,30,c.map(v=>v*1.08),lit(246));engrave(L,line([-10,-18],[0,-25],[10,-18]),1.4);engrave(L,line([0,-25],[0,-4]),1.2);
+   for(const s of[-1,1])stone(L,smooth([[s*24,-8],[s*12,6],[s*4,12],[s*14,0]]),-26,-10,52,24,c.map(v=>v*1.04),lit(240));
+   const orb=circle(0,14,7);ScenicBrush.dome(L,orb,0,14,7,c.map(v=>v*1.2),{top:250,shine:120});ink(L,orb,1.6)}
+  else{const cloak=smooth([[-28,-6],[0,-12],[28,-6],[26,24],[0,30],[-26,24]]);stone(L,cloak,-28,-12,56,42,c.map(v=>v*.94),lit(212));
+   stone(L,sh,-30,-28,60,40,c.map(v=>v*1.04),lit(230));for(const s of[-1,1])stone(L,ScenicBrush.blobPath(s*24,-16,10,8,.08),s*24-10,-26,20,20,c.map(v=>v*1.1),lit(240));
+   const helm=circle(0,-12,13);stone(L,helm,-13,-25,26,26,c.map(v=>v*1.12),lit(248));ink(L,line([0,-25],[0,-2]),2,'#2a2430',mat(226));
+   const sword=poly([[-3,6],[3,6],[2,38],[0,44],[-2,38]]);stone(L,sword,-4,6,8,38,c.map(v=>v*1.2),lit(242));stone(L,box(-11,2,22,6,2),-11,2,22,6,c.map(v=>v*1.12),lit(246));
+   for(const s of[-1,1])stone(L,circle(s*6,6,5),s*6-5,1,10,10,c.map(v=>v*1.06),lit(244))}
+  for(let i=0;i<2;i++)crack(L,rr(-40,40),rr(-40,40),rr(10,18))}});
+
+registerScenicProp('wayShrine',{cat:'temple',name:'Wayside shrine',desc:'A small stone shrine under a gabled roof: a niche for an emblem, with a ledge for candles and gifts.',
+ params:{emblem:{def:'star',values:EMBLEMS,desc:'emblem in the niche'}},n:3,box:120,foot:[80,74],
+ flames:()=>[[-22,24,.36],[22,24,.36]],
+ place:'At crossroads, bridges and cave mouths, or set into a temple wall (the roof ridge at the top). One square.',
+ make:(L,o)=>{const t=pick(ScenicBrush.tones.grey),b=slab(-38,-34,76,62,1.2,4);dropShadow(L,b,14);stone(L,b,-38,-34,76,62,t.map(v=>v*.9),{top:190,ink:2.8});
+  for(const s of[-1,1]){const q=poly([[0,-38],[s*42,-30],[s*42,0],[0,-8]]);fill(L,q,rgb([96,70,58],s<0?1.1:.82),mat(s<0?240:226,40));clipTo(L,q,()=>{for(let y=-36;y<2;y+=5)ink(L,line([0,y],[s*44,y+8]),1,'#1a100c80',mat(200))});ink(L,q,2)}
+  ink(L,line([0,-38],[0,-8]),2.4,'#2a1a14',mat(250));
+  const ledge=box(-34,14,68,18,3);stone(L,ledge,-34,14,68,18,t,{top:214,hatch:0});
+  at(L,0,2,()=>{L.a.save();L.a.globalAlpha=.85;ScenicBrush.glyph(L,o.emblem||'star',0,0,.36,[220,190,110],0);L.a.restore()});
+  for(const x of[-22,22])ScenicBrush.candle(L,x,24,3.6);fill(L,circle(0,23,4),'#c03a2a',mat(214,90));ink(L,circle(0,23,4),1)}});
+
+registerScenicProp('ritualVessels',{cat:'temple',name:'Ceremonial vessels',desc:'A set of sacred vessels on a small embroidered cloth: a chalice, a lidded ewer and a paten.',
+ params:{metal:{def:'gold',values:['gold','silver','bronze'],desc:'metal'}},n:3,box:100,turn:TAU,foot:[70,56],
+ place:'On altars and side tables, in reliquaries, carried in procession. Under one square; place on top of an altar with scale .8.',
+ make:(L,o)=>{const m=TONE[o.metal||'gold'],cl=slab(-32,-24,64,48,1,3);fill(L,cl,'#e8e0cc',mat(150));ink(L,box(-28,-20,56,40,1),1.2,'#b08a40');ink(L,cl,1.4);
+  const pa=circle(14,8,12);dropShadow(L,pa,5);ScenicBrush.metalFill(L,pa,m,{b:[2,-4,24,24]});ink(L,circle(14,8,8),.8,'#00000040');
+  const ch=circle(-12,-4,9);dropShadow(L,ch,7);ScenicBrush.metalFill(L,ch,m,{b:[-21,-13,18,18]});fill(L,circle(-12,-4,6),'#5a1020',mat(210,240));ink(L,circle(-12,-4,6),1);
+  const ew=new Path2D();ew.ellipse(10,-10,7,9,.4,0,TAU);dropShadow(L,ew,7);ScenicBrush.metalFill(L,ew,m,{b:[3,-19,14,18]});ink(L,line([15,-17],[21,-22]),2.4,INK,mat(210));ink(L,line([15,-17],[21,-22]),1.2,rgb(m),mat(220,200));
+  fill(L,circle(10,-10,2.4),rgb(m,1.2),mat(240,240))}});
+
+registerScenicProp('relicDisplay',{cat:'temple',name:'Reliquary case',desc:'A gilded case with a glass top, lined in velvet, guarding a relic.',
+ params:{relic:{def:'skull',values:['skull','bone','tome'],desc:'what it holds'}},n:3,box:[120,90],foot:[90,60],gallery:[{relic:'tome'}],
+ place:'In side chapels and crypts, on a plinth or table. The glass shines under moving light. 1.5 x 1 squares.',
+ make:(L,o)=>{const b=box(-45,-30,90,60,4);dropShadow(L,b,12);wood(L,b,-45,-30,90,60,pick(TONE.darkwood),{top:200,ink:2.6});
+  bronze(L,box(-40,-25,80,50,3),3,230);const v=box(-36,-21,72,42,2);fill(L,v,'#4a1424',mat(176));clipTo(L,v,()=>{for(let i=0;i<60;i++)ink(L,line([rr(-36,36),rr(-21,21)],[rr(-36,36),rr(-21,21)]),.4,'#00000040')});
+  const r=o.relic||'skull';
+  if(r==='skull')at(L,0,0,()=>{const p=smooth([[-12,-9],[0,-16],[12,-9],[12,4],[7,11],[5,16],[-5,16],[-7,11],[-12,4]]);dropShadow(L,p,5);fill(L,p,'#e6dab8',mat(214,40));ink(L,p,1.8);for(const x of[-5,5])fill(L,circle(x,0,3.4),'#140c10',mat(110));fill(L,poly([[0,5],[-2,9],[2,9]]),'#140c10')});
+  else if(r==='bone')for(const s of[-1,1])at(L,0,s*6,()=>{const p=smooth([[-24,-2.5],[-28,-6],[-30,0],[-28,6],[-24,2.5],[24,2.5],[28,6],[30,0],[28,-6],[24,-2.5]]);fill(L,p,'#ddd0ae',mat(210,40));ink(L,p,1.5)},s*.15);
+  else{const bk=box(-20,-14,40,28,2);fill(L,bk,'#5a2a1a',mat(214,30));ink(L,bk,1.8);fill(L,box(-17,-11,34,22,1),'#e8dcb8',mat(206));ink(L,line([0,-11],[0,11]),1.4,'#5a2a1a');for(let y=-7;y<9;y+=3.4)for(const x of[-15,3])ink(L,line([x,y],[x+rr(8,12),y]),.8,'#4a3a2a90')}
+  fill(L,v,'#c8e8ff14',mat(0,255));L.a.save();L.a.clip(v);ink(L,line([-40,-12],[-8,-26]),6,'#ffffff22');ink(L,line([-26,24],[20,-26]),3,'#ffffff18');L.a.restore();   // glass: shine only
+  for(const x of[-40,40])for(const y of[-25,25])fill(L,circle(x,y,2.6),rgb(TONE.gold),mat(240,240))}});
+
+registerScenicProp('templeBanner',{cat:'temple',name:'Temple banner',desc:'A long cloth banner hung from a gilded rod, bearing an emblem, with a forked tail and tassels.',
+ params:{color:{def:'crimson',values:Object.keys(CLOTH),desc:'cloth'},emblem:{def:'sun',values:EMBLEMS,desc:'emblem (GLYPHS)'}},
+ n:2,box:[80,170],foot:[56,140],gallery:[{color:'violet',emblem:'moon'},{color:'blue',emblem:'wave'}],
+ place:'Against walls (the rod at the top touches the wall), between columns, behind an altar. Scenery; does not block.',
+ make:(L,o)=>{const c=CLOTH[o.color||'crimson'],p=poly([[-24,-60],[24,-60],[24,52],[0,40],[-24,52]]);dropShadow(L,p,10);
+  cloth(L,p,-24,-60,48,112,c,220);const g=L.a.createLinearGradient(-24,0,24,0);g.addColorStop(0,'#00000030');g.addColorStop(.3,'#ffffff12');g.addColorStop(.5,'#00000000');g.addColorStop(.75,'#ffffff10');g.addColorStop(1,'#00000038');fill(L,p,g);
+  const hm=L.m.createLinearGradient(-24,0,24,0);for(const[k,v]of[[0,150],[.3,176],[.55,160],[.75,174],[1,148]])hm.addColorStop(k,mat(v));fill(L,p,null,hm);
+  ink(L,poly([[-19,-55],[19,-55],[19,45],[0,35],[-19,45]]),2,'#d6b25e');ink(L,p,2.2);
+  at(L,0,-12,()=>{L.a.save();L.a.globalAlpha=.9;fill(L,GLYPHS[o.emblem||'sun'](),'#e0c070',mat(186,120));ink(L,GLYPHS[o.emblem||'sun'](),1.4,'#2a1a0c');L.a.restore()},0,.7);
+  for(const x of[-24,24])ink(L,line([x,52],[x,62]),2,'#d6b25e');
+  const rod=line([-32,-62],[32,-62]);metal(L,rod,5,230,TONE.gold,'#fff2c0b0');for(const x of[-34,34])fill(L,circle(x,-62,4),rgb(TONE.gold),mat(240,230))}});

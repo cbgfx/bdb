@@ -1,13 +1,15 @@
 // Builds a dungeon, plays it in a real browser, saves screenshots.
 //   node test.mjs <dungeon-folder>
 // Runs the standard checks below, then <folder>/test.mjs:  export default async d => {...}
-// `d` is documented in references/testing.md. Screenshots land in <temp>/bdb-shots/<dungeon>/, replaced on every run. LOOK AT THEM.
-import path from'node:path';import fs from'node:fs';import os from'node:os';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{launch}from'./browser.mjs';
-const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested');
-fs.rmSync(proof,{force:true});
-const b=build(dir),shots=path.join(os.tmpdir(),'bdb-shots',path.basename(b.out,'.html'));
+// `d` is documented in references/testing.md. Each run gets its own screenshot directory.
+import path from'node:path';import fs from'node:fs';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{launch}from'./browser.mjs';
+import{testArtifacts}from'./test-artifacts.mjs';
+const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested'),isolated=process.argv.includes('--isolated');
+const shots=testArtifacts('dungeon-'+path.basename(dir));
+if(!isolated)fs.rmSync(proof,{force:true});
+const b=build(dir,isolated?path.join(shots,'dungeon.html'):undefined);
 const digest=fs.existsSync(path.join(dir,'test.mjs'))?testDigest(dir,b.hash):null;
-fs.rmSync(shots,{recursive:true,force:true});const old=path.join(dir,'shots');if(fs.existsSync(old)&&fs.readdirSync(old).every(f=>f.endsWith('.png')))fs.rmSync(old,{recursive:true,force:true});   // older runs kept them beside the dungeonconsole.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB)`);
+console.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB), screenshots in ${shots}`);
 const d=await launch(b.out,{shots});let crash;
 const secrets=async()=>{const s=await d.ev('CFG.rooms.flatMap(r=>r.secrets||[])'),t=(await d.playerText()).toLowerCase();return s.filter(x=>t.includes(x.toLowerCase()))};
 try{
@@ -63,5 +65,5 @@ try{
 }catch(e){crash=e;console.log('CRASH '+(e.stack||e))}
 d.check('no console errors or warnings',!d.errors.length,d.errors.join('\n'));
 await d.close();
-if(!d.failed&&!crash&&digest)fs.writeFileSync(proof,digest+'\n');
+if(!isolated&&!d.failed&&!crash&&digest)fs.writeFileSync(proof,digest+'\n');
 console.log(d.failed||crash?`\n${d.failed} FAILED`:`\nALL PASS (${d.results.length})`);console.log('Now open the screenshots in '+shots+' and judge them against references/visual-quality.md');process.exit(d.failed||crash?1:0);
