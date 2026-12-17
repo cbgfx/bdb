@@ -146,3 +146,47 @@ PROPS.brokenRowboat=L=>{const hull=smooth([[-86,0],[-70,-24],[-10,-34],[60,-26],
  fill(L,smooth([[8,-34],[24,-38],[34,-30],[28,-22],[14,-24]]),'#120c08',mat(40));for(const[a,b]of[[[10,-30],[0,-46]],[[26,-32],[34,-48]],[[30,-26],[46,-40]]])ink(L,line(a,b),3,'#6e5440',mat(190));
  const oar=line([-40,46],[70,58]);L.a.lineCap='round';ink(L,oar,5,'#5a4632',mat(190));fill(L,box(56,50,30,14,6),'#6e5640',mat(192))};
 reusableProp("brokenRowboat",{n:3,box:[220,130]});
+
+/* Seaworthy / astral sailing vessel: planked hull, deck, aft cabin, twin masts with sails and bow lantern */
+PROPS.astralVessel = (L, o = {}) => {
+ const hulls = { oak: [110, 76, 50], darkwood: [76, 54, 42], cedar: [124, 78, 56] };
+ const sails = { silver: [232, 232, 244], cream: [236, 226, 204], dusk: [188, 186, 214] };
+ const c = hulls[o.hull || 'oak'] || hulls.oak;
+ const sail = sails[o.sail || 'silver'] || sails.silver;
+ const hull = smooth([[-170, -6], [-160, -40], [-80, -56], [60, -54], [130, -36], [176, 0], [130, 36], [60, 54], [-80, 56], [-160, 40], [-170, 6]]);
+ dropShadow(L, hull, 18);
+ wood(L, hull, -176, -56, 352, 112, c, { top: 186, ink: 3.2 });
+ const deck = smooth([[-150, -4], [-142, -34], [-70, -44], [56, -42], [118, -26], [150, 0], [118, 26], [56, 42], [-70, 44], [-142, 34], [-150, 4]]);
+ fill(L, deck, rgb([150, 112, 74]), mat(196, 30));
+ clipTo(L, deck, () => {
+  for (let y = -44; y < 46; y += 9) ink(L, line([-160, y], [160, y]), 1.2, '#3a2414a0', mat(190));
+  for (let i = 0; i < 40; i++) {
+   const y = -40 + (R() * 9 | 0) * 9, x = rr(-150, 140);
+   ink(L, line([x, y], [x, y + 9]), 1, '#3a241490', mat(190));
+  }
+ });
+ ink(L, deck, 2.2);
+ iron(L, hull, 3, 220);
+ const cabin = slab(-138, -26, 52, 52, 1, 5);
+ dropShadow(L, cabin, 8);
+ wood(L, cabin, -138, -26, 52, 52, [96, 66, 44], { top: 214, ink: 2.4 });
+ for (const x of [-96, 20]) fill(L, box(x, -6, 12, 12, 2), '#2a1a10', mat(170));
+ fill(L, circle(150, 0, 9), rgb([196, 240, 255]), mat(244, 255, 255));
+ ink(L, circle(150, 0, 9), 2);
+ for (const mx of [-20, 70]) {
+  const s = smooth([[mx - 18, -92], [mx + 6, -60], [mx + 12, 0], [mx + 6, 60], [mx - 18, 92], [mx - 6, 60], [mx - 2, 0], [mx - 6, -60]]);
+  dropShadow(L, s, 10);
+  fill(L, s, rgb(sail), mat(232, 90));
+  clipTo(L, s, () => {
+   for (let k = -80; k < 90; k += 16) ink(L, line([mx - 24, k], [mx + 20, k + 4]), 1, '#8a8aa070', mat(226));
+  });
+  ink(L, s, 2.2);
+  ink(L, line([mx - 12, -96], [mx - 12, 96]), 3, '#4a321c', mat(240));
+  fill(L, circle(mx - 4, 0, 7), '#5a3c22', mat(250));
+  ink(L, circle(mx - 4, 0, 7), 1.8);
+ }
+ for (const [a, b] of [[[-160, -30], [-24, -88]], [[-160, 30], [-24, 88]], [[170, 0], [66, -88]], [[170, 0], [66, 88]]]) {
+  ink(L, line(a, b), 1, '#2a1a10b0', mat(230));
+ }
+};
+reusableProp('astralVessel', { n: 2, box: [410, 224], turn: TAU, shade: [14, 22] });

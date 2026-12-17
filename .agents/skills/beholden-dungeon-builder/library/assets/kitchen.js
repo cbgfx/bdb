@@ -1,5 +1,5 @@
 /* ============================================================================
-   KITCHENS AND FOOD  (prototypes/asset-bank/gemini/modules/kitchen.js)
+   KITCHENS AND FOOD  (library/assets/kitchen.js)
    Complements canonical PROPS: hearth (+ coals sprite), dresser.
    Includes separated ovenGlowSprite for animated/lit oven fireboxes.
    ========================================================================== */

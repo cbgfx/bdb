@@ -2,12 +2,12 @@
 //   node test.mjs <dungeon-folder>
 // Runs the standard checks below, then <folder>/test.mjs:  export default async d => {...}
 // `d` is documented in references/testing.md. Each run gets its own screenshot directory.
-import path from'node:path';import fs from'node:fs';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{launch}from'./browser.mjs';
+import path from'node:path';import fs from'node:fs';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{bake}from'./bake.mjs';import{launch}from'./browser.mjs';
 import{testArtifacts}from'./test-artifacts.mjs';
-const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested'),isolated=process.argv.includes('--isolated');
-const shots=testArtifacts('dungeon-'+path.basename(dir));
+const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested'),baked=process.argv.includes('--baked'),isolated=baked||process.argv.includes('--isolated');
+const shots=testArtifacts('dungeon-'+path.basename(dir)+(baked?'-baked':''));
 if(!isolated)fs.rmSync(proof,{force:true});
-const b=build(dir,isolated?path.join(shots,'dungeon.html'):undefined);
+const b=baked?await bake(dir,path.join(shots,'dungeon.html')):build(dir,isolated?path.join(shots,'dungeon.html'):undefined);
 const digest=fs.existsSync(path.join(dir,'test.mjs'))?testDigest(dir,b.hash):null;
 console.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB), screenshots in ${shots}`);
 const d=await launch(b.out,{shots});let crash;
@@ -53,6 +53,7 @@ try{
  const floors=await d.ev('SCENES.map(s=>s.rooms[0].id)'),home=await d.ev('room.id');
  for(const id of floors){
   await d.ev(`goTo(${JSON.stringify(id)})`);
+  if(baked)await d.ev(`new Promise(r=>{const want=sceneOf(${JSON.stringify(id)}).id;(function f(){scene.id===want?r():setTimeout(f,25)})()})`);
   const{paints,shading,legacy,moving}=await d.idle();
   const at=floors.length>1?' ('+await d.ev('scene.id')+')':'';
   d.check('every room that moves declares animating()'+at,!legacy.length,'no animating(): '+legacy.join());
@@ -60,6 +61,10 @@ try{
   d.check('settled scene does not shade its whole floor again'+at,shading===0,shading+' full-floor material passes in 1 s');
  }
  await d.ev(`goTo(${JSON.stringify(home)})`);
+ if(baked){
+  const ps=await d.ev('PREPARED_STATE');
+  d.check('baked runtime never invoked static procedural painters',ps.enabled&&ps.hits>0&&ps.paintCalls===0&&ps.spritePaintCalls===0&&ps.tilePaintCalls===0,JSON.stringify(ps));
+ }
  const fps=await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>2000?r(Math.round(n/2)):requestAnimationFrame(f)})()})`),gpu=await d.ev(`(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})()`);
  console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.check('at least 40 fps',fps>=40,fps+' fps');
 }catch(e){crash=e;console.log('CRASH '+(e.stack||e))}

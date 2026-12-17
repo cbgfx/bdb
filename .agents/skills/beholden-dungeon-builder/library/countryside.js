@@ -25,21 +25,26 @@ function grassBlades(L,spots,o={}){
 }
 
 /* grass ground. path = where; x,y,w,h = its bounds. density = tufts per 1000 square units */
-function meadow(L,path,o={}){
+function meadow(L,path,o={}){for(const unused of meadowSteps(L,path,o)){}}
+function* meadowSteps(L,path,o={}){
  const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,tone=o.tone||TONE.grass,{a,m}=L,v=viewOf(L);
- clipTo(L,path,()=>{
+ both(L,c=>{c.save();c.clip(path)});
+ try{
   fill(L,box(X0,Y0,w,h),rgb(tone[0],.78),mat(118,8));
   for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
    const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?150:96},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?150:96},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
   if(L.reuse)return fillTexture(L,box(X0,Y0,w,h),groundTexture('grass'+JSON.stringify([tone,o.density??26,o.clover??.00004,o.k??1]),480,(T,S)=>meadowDetail(T,0,0,S,S,tone,o)));   // speckle, blades and clover: one seamless square, repeated
-  meadowDetail(L,X0,Y0,w,h,tone,o);
- });
+  yield;
+  yield* meadowDetailSteps(L,X0,Y0,w,h,tone,o);
+ }finally{both(L,c=>c.restore())}
 }
 /* the meadow's speckle, grass blades and clover */
-function meadowDetail(L,X0,Y0,w,h,tone,o){
+function meadowDetail(L,X0,Y0,w,h,tone,o){for(const unused of meadowDetailSteps(L,X0,Y0,w,h,tone,o)){}}
+function* meadowDetailSteps(L,X0,Y0,w,h,tone,o){
  const a=L.a,v=viewOf(L);
- for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}}
+ for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}if((i+1)%2500===0)yield}
  const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
+ yield;
  for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
 }
 /* forest floor of loam, fallen leaves and twigs. Edges fade into what is around it. Call at the top level, not inside at() */

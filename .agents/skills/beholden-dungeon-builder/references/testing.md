@@ -31,7 +31,7 @@ export default async d=>{
 | `check(name,ok,info)` | records a result |
 | `shot(name)`, `dmShot(name)` | screenshots |
 | `artifactPath(filename)` | absolute path for an auxiliary file in this run's output directory |
-| `openDM()`, then `dm('command:args')` | clicks the real DM button |
+| `openDM()`, then `dm('command:args')` | clicks the real DM button. On a floor with several rooms the button is `dm('room>command')`; on a single-room floor it has no prefix. Floor buttons are `dm('floor:1')` |
 | `playerText()`, `dmText()` | visible text |
 | `reload()` | refreshes and re-enters; the DM window closes |
 | `restartBrowser()` | closes the whole browser as a person would, starts it again on the same profile and reopens the dungeon: proves the save survives |

@@ -61,6 +61,141 @@
   },
   "assets": [
     {
+      "id": "alchemistBench",
+      "name": "Modular Alchemist Workbench",
+      "category": "Alchemy and laboratories",
+      "description": "Iron-bracketed timber workbench in distillation, compounding, or abandoned configurations.",
+      "module": "alchemy",
+      "generator": "PROPS.alchemistBench",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 228,
+          "kind": "bounded",
+          "min": 171,
+          "max": 342,
+          "integer": false,
+          "samples": []
+        },
+        "h": {
+          "default": 84,
+          "kind": "bounded",
+          "min": 63,
+          "max": 126,
+          "integer": false,
+          "samples": []
+        },
+        "mode": {
+          "default": "distillation",
+          "values": [
+            "distillation",
+            "compounding",
+            "abandoned"
+          ],
+          "kind": "enum"
+        },
+        "color": {
+          "default": [
+            112,
+            72,
+            42
+          ],
+          "values": [
+            [
+              112,
+              72,
+              42
+            ]
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        228,
+        84
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 833536,
+      "dependencies": [
+        "library-study"
+      ],
+      "placement": "Generalized from Alchemist's Workshop; place along walls or centre islands.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "alchemistBench"
+      ]
+    },
+    {
+      "id": "alembicStill",
+      "name": "Copper Alembic Still",
+      "category": "Alchemy and laboratories",
+      "description": "Copper distillation boiler with coiled condenser tube and glowing glass receiver flask.",
+      "module": "alchemy",
+      "generator": "PROPS.alembicStill",
+      "type": "prop",
+      "parameters": {
+        "liquid": {
+          "default": "#3ae07c",
+          "values": [
+            "#3ae07c",
+            "#6db9ef",
+            "#be70e5"
+          ],
+          "kind": "enum"
+        },
+        "glow": {
+          "default": 175,
+          "kind": "bounded",
+          "min": 0,
+          "max": 255,
+          "integer": false,
+          "samples": []
+        }
+      },
+      "dimensions": [
+        64,
+        42
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 194560,
+      "dependencies": [
+        "library-study"
+      ],
+      "placement": "Place on workbenches, counters, or stone plinths.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "alembicStill"
+      ]
+    },
+    {
       "id": "apothecaryShelf",
       "name": "Apothecary Bottle Shelf",
       "category": "Alchemy and laboratories",
@@ -117,44 +252,6 @@
       },
       "staticComponents": [
         "apothecaryShelf"
-      ]
-    },
-    {
-      "id": "brassScale",
-      "name": "Apothecary Brass Scale",
-      "category": "Alchemy and laboratories",
-      "description": "Precision twin-pan brass balance scale.",
-      "module": "alchemy",
-      "generator": "PROPS.brassScale",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        36,
-        18
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 96256,
-      "dependencies": [
-        "library-study"
-      ],
-      "placement": "Place on alchemist benches or merchant counters.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "brassScale"
       ]
     },
     {
@@ -219,6 +316,44 @@
       },
       "staticComponents": [
         "arcaneApparatus"
+      ]
+    },
+    {
+      "id": "brassScale",
+      "name": "Apothecary Brass Scale",
+      "category": "Alchemy and laboratories",
+      "description": "Precision twin-pan brass balance scale.",
+      "module": "alchemy",
+      "generator": "PROPS.brassScale",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        36,
+        18
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 96256,
+      "dependencies": [
+        "library-study"
+      ],
+      "placement": "Place on alchemist benches or merchant counters.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "brassScale"
       ]
     },
     {
@@ -341,62 +476,6 @@
       ]
     },
     {
-      "id": "alembicStill",
-      "name": "Copper Alembic Still",
-      "category": "Alchemy and laboratories",
-      "description": "Copper distillation boiler with coiled condenser tube and glowing glass receiver flask.",
-      "module": "alchemy",
-      "generator": "PROPS.alembicStill",
-      "type": "prop",
-      "parameters": {
-        "liquid": {
-          "default": "#3ae07c",
-          "values": [
-            "#3ae07c",
-            "#6db9ef",
-            "#be70e5"
-          ],
-          "kind": "enum"
-        },
-        "glow": {
-          "default": 175,
-          "kind": "bounded",
-          "min": 0,
-          "max": 255,
-          "integer": false,
-          "samples": []
-        }
-      },
-      "dimensions": [
-        64,
-        42
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 194560,
-      "dependencies": [
-        "library-study"
-      ],
-      "placement": "Place on workbenches, counters, or stone plinths.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "alembicStill"
-      ]
-    },
-    {
       "id": "driedHerbs",
       "name": "Dried Herb Bundles",
       "category": "Alchemy and laboratories",
@@ -435,135 +514,17 @@
       ]
     },
     {
-      "id": "reagentSpill",
-      "name": "Glowing Reagent Spill",
+      "id": "examTable",
+      "name": "Stone Examination Table",
       "category": "Alchemy and laboratories",
-      "description": "Organic floor puddle of spilled alchemical fluid with optional soft luminescence.",
+      "description": "Heavy carved stone lab table with perimeter drainage groove, iron rings, and instrument tray.",
       "module": "alchemy",
-      "generator": "PROPS.reagentSpill",
+      "generator": "PROPS.examTable",
       "type": "prop",
-      "parameters": {
-        "r": {
-          "default": 26,
-          "kind": "scale",
-          "samples": []
-        },
-        "color": {
-          "default": [
-            54,
-            138,
-            82
-          ],
-          "values": [
-            [
-              54,
-              138,
-              82
-            ],
-            [
-              52,
-              138,
-              80
-            ],
-            [
-              122,
-              60,
-              168
-            ]
-          ],
-          "kind": "enum"
-        },
-        "glow": {
-          "default": 28,
-          "kind": "bounded",
-          "min": 0,
-          "max": 255,
-          "integer": false,
-          "samples": []
-        }
-      },
+      "parameters": {},
       "dimensions": [
-        62,
-        62
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 242688,
-      "dependencies": [
-        "library-study"
-      ],
-      "placement": "Paint under props or near cauldrons and benches.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "reagentSpill"
-      ]
-    },
-    {
-      "id": "alchemistBench",
-      "name": "Modular Alchemist Workbench",
-      "category": "Alchemy and laboratories",
-      "description": "Iron-bracketed timber workbench in distillation, compounding, or abandoned configurations.",
-      "module": "alchemy",
-      "generator": "PROPS.alchemistBench",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 228,
-          "kind": "bounded",
-          "min": 171,
-          "max": 342,
-          "integer": false,
-          "samples": []
-        },
-        "h": {
-          "default": 84,
-          "kind": "bounded",
-          "min": 63,
-          "max": 126,
-          "integer": false,
-          "samples": []
-        },
-        "mode": {
-          "default": "distillation",
-          "values": [
-            "distillation",
-            "compounding",
-            "abandoned"
-          ],
-          "kind": "enum"
-        },
-        "color": {
-          "default": [
-            112,
-            72,
-            42
-          ],
-          "values": [
-            [
-              112,
-              72,
-              42
-            ]
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        228,
-        84
+        136,
+        64
       ],
       "variants": {
         "count": 3,
@@ -577,17 +538,63 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 833536,
+      "estimatedBytes": 441344,
       "dependencies": [
         "library-study"
       ],
-      "placement": "Generalized from Alchemist's Workshop; place along walls or centre islands.",
+      "placement": "Centrepiece for apothecary surgeries or arcane laboratories.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "alchemistBench"
+        "examTable"
+      ]
+    },
+    {
+      "id": "mortarPestle",
+      "name": "Stone Mortar & Pestle",
+      "category": "Alchemy and laboratories",
+      "description": "Carved stone mortar filled with crushed botanicals and angled pestle.",
+      "module": "alchemy",
+      "generator": "PROPS.mortarPestle",
+      "type": "prop",
+      "parameters": {
+        "herb": {
+          "default": "#425e36",
+          "values": [
+            "#425e36"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        28,
+        28
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 83968,
+      "dependencies": [
+        "library-study"
+      ],
+      "placement": "Tabletop detail for alchemy benches and herbalist huts.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "mortarPestle"
       ]
     },
     {
@@ -689,20 +696,59 @@
       ]
     },
     {
-      "id": "examTable",
-      "name": "Stone Examination Table",
+      "id": "reagentSpill",
+      "name": "Glowing Reagent Spill",
       "category": "Alchemy and laboratories",
-      "description": "Heavy carved stone lab table with perimeter drainage groove, iron rings, and instrument tray.",
+      "description": "Organic floor puddle of spilled alchemical fluid with optional soft luminescence.",
       "module": "alchemy",
-      "generator": "PROPS.examTable",
+      "generator": "PROPS.reagentSpill",
       "type": "prop",
-      "parameters": {},
+      "parameters": {
+        "r": {
+          "default": 26,
+          "kind": "scale",
+          "samples": []
+        },
+        "color": {
+          "default": [
+            54,
+            138,
+            82
+          ],
+          "values": [
+            [
+              54,
+              138,
+              82
+            ],
+            [
+              52,
+              138,
+              80
+            ],
+            [
+              122,
+              60,
+              168
+            ]
+          ],
+          "kind": "enum"
+        },
+        "glow": {
+          "default": 28,
+          "kind": "bounded",
+          "min": 0,
+          "max": 255,
+          "integer": false,
+          "samples": []
+        }
+      },
       "dimensions": [
-        136,
-        64
+        62,
+        62
       ],
       "variants": {
-        "count": 3,
+        "count": 6,
         "options": [
           {}
         ]
@@ -713,63 +759,92 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 441344,
+      "estimatedBytes": 242688,
       "dependencies": [
         "library-study"
       ],
-      "placement": "Centrepiece for apothecary surgeries or arcane laboratories.",
+      "placement": "Paint under props or near cauldrons and benches.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "examTable"
+        "reagentSpill"
       ]
     },
     {
-      "id": "mortarPestle",
-      "name": "Stone Mortar & Pestle",
-      "category": "Alchemy and laboratories",
-      "description": "Carved stone mortar filled with crushed botanicals and angled pestle.",
-      "module": "alchemy",
-      "generator": "PROPS.mortarPestle",
-      "type": "prop",
+      "id": "bridgeSpan",
+      "name": "Trussed footbridge",
+      "category": "Architecture and construction",
+      "description": "A three-square planked crossing with sills, raised rails and pin heads.",
+      "module": "construction",
+      "generator": "bridgeSpan",
+      "type": "assembly",
       "parameters": {
-        "herb": {
-          "default": "#425e36",
+        "variant": {
+          "default": "hewn oak",
           "values": [
-            "#425e36"
+            "hewn oak",
+            "weathered ash",
+            "dark larch"
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        28,
-        28
+        192,
+        82
       ],
       "variants": {
-        "count": 4,
+        "count": 3,
         "options": [
-          {}
+          {
+            "variant": "hewn oak"
+          },
+          {
+            "variant": "weathered ash"
+          },
+          {
+            "variant": "dark larch"
+          }
         ]
       },
-      "components": [],
+      "components": [
+        {
+          "id": "deck",
+          "generator": "bridgeSpan.deck",
+          "dimensions": [
+            192,
+            82
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 503808
+        }
+      ],
+      "placement": "Runs east–west. Set the nearest ground edge 84–89 units from centre.",
       "material": {
         "colour": true,
         "relief": true,
-        "separateShadow": true
+        "separateShadow": false
       },
-      "estimatedBytes": 83968,
+      "estimatedBytes": 503808,
       "dependencies": [
-        "library-study"
+        "construction-brushes"
       ],
-      "placement": "Tabletop detail for alchemy benches and herbalist huts.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "mortarPestle"
+        "deck"
       ]
     },
     {
@@ -811,6 +886,77 @@
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
+      "id": "conicalRoof",
+      "name": "Conical Turret Roof",
+      "category": "Architecture and construction",
+      "description": "Circular conical tower roof with directional tiled wedges, concentric shingle courses, and a brass finial.",
+      "module": "construction",
+      "generator": "PROPS.conicalRoof",
+      "type": "prop",
+      "parameters": {
+        "r": {
+          "default": 72,
+          "kind": "bounded",
+          "min": 40,
+          "max": 110,
+          "integer": false,
+          "samples": [
+            54,
+            72,
+            92
+          ]
+        },
+        "tone": {
+          "default": "plum",
+          "values": [
+            "plum",
+            "slate",
+            "terracotta",
+            "sage"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        190,
+        190
+      ],
+      "footprint": [
+        144,
+        144
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "tone": "slate"
+          },
+          {
+            "tone": "terracotta"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1299600,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "placement": "Cap round watchtowers, wizard turrets, or corner harbourmaster towers.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "conicalRoof"
+      ]
+    },
+    {
       "id": "cottageWalls",
       "name": "Cottage walls",
       "category": "Architecture and construction",
@@ -849,49 +995,49 @@
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
-      "id": "pillar",
-      "name": "Dressed pillar",
+      "id": "drawWell",
+      "name": "Masonry draw well",
       "category": "Architecture and construction",
-      "description": "Octagonal plinth with a fluted drum, available intact and broken.",
+      "description": "A dark shaft ringed with dressed coping and a separate swivel beam.",
       "module": "construction",
-      "generator": "pillar",
+      "generator": "drawWell",
       "type": "assembly",
       "parameters": {
         "variant": {
-          "default": "dressed",
+          "default": "limestone",
           "values": [
-            "dressed",
-            "mossy",
-            "ruined"
+            "limestone",
+            "blue-grey",
+            "sandstone"
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        76,
-        76
+        106,
+        106
       ],
       "variants": {
         "count": 3,
         "options": [
           {
-            "variant": "dressed"
+            "variant": "limestone"
           },
           {
-            "variant": "mossy"
+            "variant": "blue-grey"
           },
           {
-            "variant": "ruined"
+            "variant": "sandstone"
           }
         ]
       },
       "components": [
         {
-          "id": "body",
-          "generator": "pillar.body",
+          "id": "ring",
+          "generator": "drawWell.ring",
           "dimensions": [
-            76,
-            76
+            106,
+            106
           ],
           "motion": "static",
           "offset": [
@@ -902,16 +1048,34 @@
             0,
             0
           ],
-          "estimatedBytes": 184832
+          "estimatedBytes": 359552
+        },
+        {
+          "id": "beam",
+          "generator": "drawWell.beam",
+          "dimensions": [
+            22,
+            56
+          ],
+          "motion": "rotate",
+          "offset": [
+            0,
+            -21
+          ],
+          "pivot": [
+            0,
+            -20
+          ],
+          "estimatedBytes": 39424
         }
       ],
-      "placement": "One 5-ft square. The broken profile reads best alongside an intact sister pillar.",
+      "placement": "The beam rotates around its north bolt. The water is an unanimated recessed surface.",
       "material": {
         "colour": true,
         "relief": true,
         "separateShadow": false
       },
-      "estimatedBytes": 184832,
+      "estimatedBytes": 398976,
       "dependencies": [
         "construction-brushes"
       ],
@@ -920,7 +1084,7 @@
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "body"
+        "ring"
       ]
     },
     {
@@ -1065,6 +1229,184 @@
       "parameterReference": "../references/engine-api.md#library"
     },
     {
+      "id": "hippedRoof",
+      "name": "Hipped Slate & Tile Roof",
+      "category": "Architecture and construction",
+      "description": "Top-down four-slope hipped roof with coursed slate or clay tiles, ridge tiles, deep eaves, and optional stone chimney.",
+      "module": "construction",
+      "generator": "PROPS.hippedRoof",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 220,
+          "kind": "bounded",
+          "min": 120,
+          "max": 320,
+          "integer": false,
+          "samples": [
+            160,
+            220,
+            280
+          ]
+        },
+        "h": {
+          "default": 150,
+          "kind": "bounded",
+          "min": 90,
+          "max": 240,
+          "integer": false,
+          "samples": [
+            120,
+            150,
+            200
+          ]
+        },
+        "tone": {
+          "default": "slate",
+          "values": [
+            "slate",
+            "terracotta",
+            "sage",
+            "plum"
+          ],
+          "kind": "enum"
+        },
+        "chimney": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        290,
+        220
+      ],
+      "footprint": [
+        220,
+        150
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "tone": "terracotta"
+          },
+          {
+            "tone": "sage",
+            "chimney": false
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 2296800,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "placement": "Use for urban street-level rooftops and overhead exterior structures.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "hippedRoof"
+      ]
+    },
+    {
+      "id": "marketStall",
+      "name": "Striped Market Stall",
+      "category": "Architecture and construction",
+      "description": "Merchant stall with a striped scalloped canvas canopy, corner posts, timber counter, and displayed wares.",
+      "module": "construction",
+      "generator": "PROPS.marketStall",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 168,
+          "kind": "bounded",
+          "min": 110,
+          "max": 220,
+          "integer": false,
+          "samples": [
+            136,
+            168,
+            196
+          ]
+        },
+        "h": {
+          "default": 84,
+          "kind": "bounded",
+          "min": 60,
+          "max": 112,
+          "integer": false,
+          "samples": [
+            72,
+            84,
+            98
+          ]
+        },
+        "canopy": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "cobalt",
+            "emerald",
+            "ochre"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        220,
+        148
+      ],
+      "footprint": [
+        168,
+        96
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "canopy": "cobalt"
+          },
+          {
+            "canopy": "emerald"
+          },
+          {
+            "canopy": "ochre"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1562880,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "placement": "Line along market squares, commercial streets, or dock plazas. Counter faces south at rot 0.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "marketStall"
+      ]
+    },
+    {
       "id": "masonryArch",
       "name": "Masonry arch",
       "category": "Architecture and construction",
@@ -1140,49 +1482,49 @@
       ]
     },
     {
-      "id": "drawWell",
-      "name": "Masonry draw well",
+      "id": "pillar",
+      "name": "Dressed pillar",
       "category": "Architecture and construction",
-      "description": "A dark shaft ringed with dressed coping and a separate swivel beam.",
+      "description": "Octagonal plinth with a fluted drum, available intact and broken.",
       "module": "construction",
-      "generator": "drawWell",
+      "generator": "pillar",
       "type": "assembly",
       "parameters": {
         "variant": {
-          "default": "limestone",
+          "default": "dressed",
           "values": [
-            "limestone",
-            "blue-grey",
-            "sandstone"
+            "dressed",
+            "mossy",
+            "ruined"
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        106,
-        106
+        76,
+        76
       ],
       "variants": {
         "count": 3,
         "options": [
           {
-            "variant": "limestone"
+            "variant": "dressed"
           },
           {
-            "variant": "blue-grey"
+            "variant": "mossy"
           },
           {
-            "variant": "sandstone"
+            "variant": "ruined"
           }
         ]
       },
       "components": [
         {
-          "id": "ring",
-          "generator": "drawWell.ring",
+          "id": "body",
+          "generator": "pillar.body",
           "dimensions": [
-            106,
-            106
+            76,
+            76
           ],
           "motion": "static",
           "offset": [
@@ -1193,34 +1535,16 @@
             0,
             0
           ],
-          "estimatedBytes": 359552
-        },
-        {
-          "id": "beam",
-          "generator": "drawWell.beam",
-          "dimensions": [
-            22,
-            56
-          ],
-          "motion": "rotate",
-          "offset": [
-            0,
-            -21
-          ],
-          "pivot": [
-            0,
-            -20
-          ],
-          "estimatedBytes": 39424
+          "estimatedBytes": 184832
         }
       ],
-      "placement": "The beam rotates around its north bolt. The water is an unanimated recessed surface.",
+      "placement": "One 5-ft square. The broken profile reads best alongside an intact sister pillar.",
       "material": {
         "colour": true,
         "relief": true,
         "separateShadow": false
       },
-      "estimatedBytes": 398976,
+      "estimatedBytes": 184832,
       "dependencies": [
         "construction-brushes"
       ],
@@ -1229,8 +1553,46 @@
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "ring"
+        "body"
       ]
+    },
+    {
+      "id": "pit",
+      "name": "Pit",
+      "category": "Architecture and construction",
+      "description": "Existing Beholden pit artwork.",
+      "module": "architecture.js",
+      "type": "legacy-painter",
+      "generator": "pit",
+      "parameters": {},
+      "dimensions": [
+        152,
+        104
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 505856,
+      "dependencies": [],
+      "placement": "See the canonical painting and library API.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "pit"
+      ],
+      "parameterReference": "../references/engine-api.md#library",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
       "id": "rungLadder",
@@ -1306,44 +1668,6 @@
       "staticComponents": [
         "body"
       ]
-    },
-    {
-      "id": "pit",
-      "name": "Pit",
-      "category": "Architecture and construction",
-      "description": "Existing Beholden pit artwork.",
-      "module": "architecture.js",
-      "type": "legacy-painter",
-      "generator": "pit",
-      "parameters": {},
-      "dimensions": [
-        152,
-        104
-      ],
-      "variants": {
-        "count": 1,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": null
-      },
-      "estimatedBytes": 505856,
-      "dependencies": [],
-      "placement": "See the canonical painting and library API.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "pit"
-      ],
-      "parameterReference": "../references/engine-api.md#library",
-      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
       "id": "spiralStair",
@@ -1507,81 +1831,6 @@
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
-      "id": "bridgeSpan",
-      "name": "Trussed footbridge",
-      "category": "Architecture and construction",
-      "description": "A three-square planked crossing with sills, raised rails and pin heads.",
-      "module": "construction",
-      "generator": "bridgeSpan",
-      "type": "assembly",
-      "parameters": {
-        "variant": {
-          "default": "hewn oak",
-          "values": [
-            "hewn oak",
-            "weathered ash",
-            "dark larch"
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        192,
-        82
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {
-            "variant": "hewn oak"
-          },
-          {
-            "variant": "weathered ash"
-          },
-          {
-            "variant": "dark larch"
-          }
-        ]
-      },
-      "components": [
-        {
-          "id": "deck",
-          "generator": "bridgeSpan.deck",
-          "dimensions": [
-            192,
-            82
-          ],
-          "motion": "static",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 503808
-        }
-      ],
-      "placement": "Runs east–west. Set the nearest ground edge 84–89 units from centre.",
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": false
-      },
-      "estimatedBytes": 503808,
-      "dependencies": [
-        "construction-brushes"
-      ],
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "deck"
-      ]
-    },
-    {
       "id": "wallPath",
       "name": "Wall path",
       "category": "Architecture and construction",
@@ -1626,6 +1875,44 @@
         "wallPath"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
+    },
+    {
+      "id": "walls",
+      "name": "Walls",
+      "category": "Architecture and construction",
+      "description": "Existing Beholden walls artwork.",
+      "module": "architecture.js",
+      "type": "legacy-painter",
+      "generator": "walls",
+      "parameters": {},
+      "dimensions": [
+        180,
+        126
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 725760,
+      "dependencies": [],
+      "placement": "See the canonical painting and library API.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "walls"
+      ],
+      "parameterReference": "../references/engine-api.md#library",
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
@@ -1674,44 +1961,6 @@
         "wallSlab"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
-      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
-    },
-    {
-      "id": "walls",
-      "name": "Walls",
-      "category": "Architecture and construction",
-      "description": "Existing Beholden walls artwork.",
-      "module": "architecture.js",
-      "type": "legacy-painter",
-      "generator": "walls",
-      "parameters": {},
-      "dimensions": [
-        180,
-        126
-      ],
-      "variants": {
-        "count": 1,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": null
-      },
-      "estimatedBytes": 725760,
-      "dependencies": [],
-      "placement": "See the canonical painting and library API.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "walls"
-      ],
-      "parameterReference": "../references/engine-api.md#library",
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
@@ -1789,6 +2038,51 @@
       "parameterReference": "../references/engine-api.md#library"
     },
     {
+      "id": "windowGlass",
+      "name": "Window glass",
+      "category": "Architecture and construction",
+      "description": "Separate diamond-paned glass layer for a cottage window.",
+      "module": "countryside.js",
+      "type": "legacy-painter",
+      "generator": "windowGlass",
+      "parameters": {
+        "width": {
+          "default": 56,
+          "values": [
+            56,
+            48
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        56,
+        20
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 35840,
+      "dependencies": [],
+      "placement": "Use the factory in room.sprites and place with put().",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [],
+      "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
+    },
+    {
       "id": "woodpile",
       "name": "Woodpile",
       "category": "Architecture and construction",
@@ -1824,6 +2118,123 @@
         "woodpile"
       ],
       "parameterReference": "../references/engine-api.md#library"
+    },
+    {
+      "id": "anvil",
+      "name": "Horned Iron Anvil",
+      "category": "Blacksmiths and workshops",
+      "description": "Cast-iron horned anvil mounted on an iron-banded oak stump.",
+      "module": "blacksmith",
+      "generator": "PROPS.anvil",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        72,
+        50
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 246784,
+      "dependencies": [],
+      "placement": "Position within 2 squares of the forge and quenchTrough.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "anvil"
+      ]
+    },
+    {
+      "id": "armourStand",
+      "name": "Plate Armour Stand",
+      "category": "Blacksmiths and workshops",
+      "description": "Wooden display stand holding steel pauldrons, cuirass, and greathelm.",
+      "module": "blacksmith",
+      "generator": "PROPS.armourStand",
+      "type": "prop",
+      "parameters": {
+        "tone": {
+          "default": "TONE.iron",
+          "values": [
+            "TONE.iron"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        48,
+        44
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 173056,
+      "dependencies": [],
+      "placement": "Flank forge entrances, armouries, or noble halls.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "armourStand"
+      ]
+    },
+    {
+      "id": "bellows",
+      "name": "Leather Forge Bellows",
+      "category": "Blacksmiths and workshops",
+      "description": "Riveted leather-and-oak forge bellows with iron blast nozzle.",
+      "module": "blacksmith",
+      "generator": "PROPS.bellows",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        70,
+        42
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 215040,
+      "dependencies": [],
+      "placement": "Aim iron nozzle (+x) into the side of PROPS.forge.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bellows"
+      ]
     },
     {
       "id": "forge",
@@ -1881,204 +2292,6 @@
       ]
     },
     {
-      "id": "smithWorkbench",
-      "name": "Blacksmith Workbench",
-      "category": "Blacksmiths and workshops",
-      "description": "Heavy iron-banded timber bench with mounted bench vice, tools, and ingots.",
-      "module": "blacksmith",
-      "generator": "PROPS.smithWorkbench",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 184,
-          "kind": "bounded",
-          "min": 138,
-          "max": 276,
-          "integer": false,
-          "samples": []
-        }
-      },
-      "dimensions": [
-        184,
-        72
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 603136,
-      "dependencies": [],
-      "placement": "Place along workshop wall or tool bay.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "smithWorkbench"
-      ]
-    },
-    {
-      "id": "smithTools",
-      "name": "Hammers & Tongs",
-      "category": "Blacksmiths and workshops",
-      "description": "Crossed blacksmithing tongs and heavy iron cross-peen hammer.",
-      "module": "blacksmith",
-      "generator": "PROPS.smithTools",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        40,
-        34
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 120832,
-      "dependencies": [],
-      "placement": "Scatter on workbenches, anvils, or forge ledges.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "smithTools"
-      ]
-    },
-    {
-      "id": "anvil",
-      "name": "Horned Iron Anvil",
-      "category": "Blacksmiths and workshops",
-      "description": "Cast-iron horned anvil mounted on an iron-banded oak stump.",
-      "module": "blacksmith",
-      "generator": "PROPS.anvil",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        72,
-        50
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 246784,
-      "dependencies": [],
-      "placement": "Position within 2 squares of the forge and quenchTrough.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "anvil"
-      ]
-    },
-    {
-      "id": "bellows",
-      "name": "Leather Forge Bellows",
-      "category": "Blacksmiths and workshops",
-      "description": "Riveted leather-and-oak forge bellows with iron blast nozzle.",
-      "module": "blacksmith",
-      "generator": "PROPS.bellows",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        70,
-        42
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 215040,
-      "dependencies": [],
-      "placement": "Aim iron nozzle (+x) into the side of PROPS.forge.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bellows"
-      ]
-    },
-    {
-      "id": "armourStand",
-      "name": "Plate Armour Stand",
-      "category": "Blacksmiths and workshops",
-      "description": "Wooden display stand holding steel pauldrons, cuirass, and greathelm.",
-      "module": "blacksmith",
-      "generator": "PROPS.armourStand",
-      "type": "prop",
-      "parameters": {
-        "tone": {
-          "default": "TONE.iron",
-          "values": [
-            "TONE.iron"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        48,
-        44
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 173056,
-      "dependencies": [],
-      "placement": "Flank forge entrances, armouries, or noble halls.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "armourStand"
-      ]
-    },
-    {
       "id": "grindingWheel",
       "name": "Sandstone Grinding Wheel",
       "category": "Blacksmiths and workshops",
@@ -2112,42 +2325,6 @@
       },
       "staticComponents": [
         "grindingWheel"
-      ]
-    },
-    {
-      "id": "scrapMetal",
-      "name": "Scrap Metal Pile",
-      "category": "Blacksmiths and workshops",
-      "description": "Tangled heap of iron offcuts, bent bands, and broken gears.",
-      "module": "blacksmith",
-      "generator": "PROPS.scrapMetal",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        46,
-        40
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 164864,
-      "dependencies": [],
-      "placement": "Tuck into smithy corners or ruined workshops.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "scrapMetal"
       ]
     },
     {
@@ -2213,29 +2390,20 @@
       ]
     },
     {
-      "id": "weaponRack",
-      "name": "Standing Weapon Rack",
+      "id": "quenchTrough",
+      "name": "Wooden Quench Trough",
       "category": "Blacksmiths and workshops",
-      "description": "Timber floor rack holding longswords, spears, and battleaxes.",
+      "description": "Iron-banded timber trough filled with dark reflective quenching water.",
       "module": "blacksmith",
-      "generator": "PROPS.weaponRack",
+      "generator": "PROPS.quenchTrough",
       "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 124,
-          "kind": "bounded",
-          "min": 93,
-          "max": 186,
-          "integer": false,
-          "samples": []
-        }
-      },
+      "parameters": {},
       "dimensions": [
-        124,
+        76,
         42
       ],
       "variants": {
-        "count": 4,
+        "count": 3,
         "options": [
           {}
         ]
@@ -2246,15 +2414,132 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 299008,
+      "estimatedBytes": 222208,
       "dependencies": [],
-      "placement": "Line armouries, smithies, or guardhouses.",
+      "placement": "Place directly adjacent to forge and anvil.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "weaponRack"
+        "quenchTrough"
+      ]
+    },
+    {
+      "id": "scrapMetal",
+      "name": "Scrap Metal Pile",
+      "category": "Blacksmiths and workshops",
+      "description": "Tangled heap of iron offcuts, bent bands, and broken gears.",
+      "module": "blacksmith",
+      "generator": "PROPS.scrapMetal",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        46,
+        40
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 164864,
+      "dependencies": [],
+      "placement": "Tuck into smithy corners or ruined workshops.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "scrapMetal"
+      ]
+    },
+    {
+      "id": "smithTools",
+      "name": "Hammers & Tongs",
+      "category": "Blacksmiths and workshops",
+      "description": "Crossed blacksmithing tongs and heavy iron cross-peen hammer.",
+      "module": "blacksmith",
+      "generator": "PROPS.smithTools",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        40,
+        34
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 120832,
+      "dependencies": [],
+      "placement": "Scatter on workbenches, anvils, or forge ledges.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "smithTools"
+      ]
+    },
+    {
+      "id": "smithWorkbench",
+      "name": "Blacksmith Workbench",
+      "category": "Blacksmiths and workshops",
+      "description": "Heavy iron-banded timber bench with mounted bench vice, tools, and ingots.",
+      "module": "blacksmith",
+      "generator": "PROPS.smithWorkbench",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 184,
+          "kind": "bounded",
+          "min": 138,
+          "max": 276,
+          "integer": false,
+          "samples": []
+        }
+      },
+      "dimensions": [
+        184,
+        72
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 603136,
+      "dependencies": [],
+      "placement": "Place along workshop wall or tool bay.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "smithWorkbench"
       ]
     },
     {
@@ -2303,68 +2588,26 @@
       ]
     },
     {
-      "id": "quenchTrough",
-      "name": "Wooden Quench Trough",
+      "id": "weaponRack",
+      "name": "Standing Weapon Rack",
       "category": "Blacksmiths and workshops",
-      "description": "Iron-banded timber trough filled with dark reflective quenching water.",
+      "description": "Timber floor rack holding longswords, spears, and battleaxes.",
       "module": "blacksmith",
-      "generator": "PROPS.quenchTrough",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        76,
-        42
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 222208,
-      "dependencies": [],
-      "placement": "Place directly adjacent to forge and anvil.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "quenchTrough"
-      ]
-    },
-    {
-      "id": "cavePillar",
-      "name": "Cave column",
-      "category": "Caverns",
-      "description": "A stalagmite grown into the ceiling: a fluted column rising from a draped flowstone base.",
-      "module": "caverns",
-      "generator": "PROPS.cavePillar",
+      "generator": "PROPS.weaponRack",
       "type": "prop",
       "parameters": {
-        "tone": {
-          "default": "limestone",
-          "values": [
-            "limestone",
-            "dark",
-            "ochre"
-          ],
-          "description": "mineral colour",
-          "kind": "enum"
+        "w": {
+          "default": 124,
+          "kind": "bounded",
+          "min": 93,
+          "max": 186,
+          "integer": false,
+          "samples": []
         }
       },
       "dimensions": [
-        180,
-        180
-      ],
-      "footprint": [
-        110,
-        110
+        124,
+        42
       ],
       "variants": {
         "count": 4,
@@ -2378,18 +2621,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 1166400,
-      "dependencies": [
-        "scenic-brushes",
-        "magic"
-      ],
-      "placement": "Free-standing in large caverns, or at a passage edge. Blocks movement and sight: give it occludeRun or a hit circle if it matters. Two squares.",
+      "estimatedBytes": 299008,
+      "dependencies": [],
+      "placement": "Line armouries, smithies, or guardhouses.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "cavePillar"
+        "weaponRack"
       ]
     },
     {
@@ -2444,6 +2684,60 @@
       },
       "staticComponents": [
         "caveIn"
+      ]
+    },
+    {
+      "id": "cavePillar",
+      "name": "Cave column",
+      "category": "Caverns",
+      "description": "A stalagmite grown into the ceiling: a fluted column rising from a draped flowstone base.",
+      "module": "caverns",
+      "generator": "PROPS.cavePillar",
+      "type": "prop",
+      "parameters": {
+        "tone": {
+          "default": "limestone",
+          "values": [
+            "limestone",
+            "dark",
+            "ochre"
+          ],
+          "description": "mineral colour",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        180,
+        180
+      ],
+      "footprint": [
+        110,
+        110
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1166400,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Free-standing in large caverns, or at a passage edge. Blocks movement and sight: give it occludeRun or a hit circle if it matters. Two squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cavePillar"
       ]
     },
     {
@@ -2577,60 +2871,6 @@
       ]
     },
     {
-      "id": "rimstonePool",
-      "name": "Rimstone pools",
-      "category": "Caverns",
-      "description": "Stepped gour pools: lobed mineral dams holding still, clear water.",
-      "module": "caverns",
-      "generator": "PROPS.rimstonePool",
-      "type": "prop",
-      "parameters": {
-        "tone": {
-          "default": "limestone",
-          "values": [
-            "limestone",
-            "dark",
-            "ochre"
-          ],
-          "description": "mineral colour",
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        220,
-        180
-      ],
-      "footprint": [
-        190,
-        150
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 1425600,
-      "dependencies": [
-        "scenic-brushes",
-        "magic"
-      ],
-      "placement": "Low points of a cave floor, under drips. Shallow water: no swimming. Overlay a masked water effect in draw() if it should ripple. 3 x 2 squares.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "rimstonePool"
-      ]
-    },
-    {
       "id": "geode",
       "name": "Split geode",
       "category": "Caverns",
@@ -2684,6 +2924,60 @@
       },
       "staticComponents": [
         "geode"
+      ]
+    },
+    {
+      "id": "rimstonePool",
+      "name": "Rimstone pools",
+      "category": "Caverns",
+      "description": "Stepped gour pools: lobed mineral dams holding still, clear water.",
+      "module": "caverns",
+      "generator": "PROPS.rimstonePool",
+      "type": "prop",
+      "parameters": {
+        "tone": {
+          "default": "limestone",
+          "values": [
+            "limestone",
+            "dark",
+            "ochre"
+          ],
+          "description": "mineral colour",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        220,
+        180
+      ],
+      "footprint": [
+        190,
+        150
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1425600,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Low points of a cave floor, under drips. Shallow water: no swimming. Overlay a masked water effect in draw() if it should ripple. 3 x 2 squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "rimstonePool"
       ]
     },
     {
@@ -2983,6 +3277,113 @@
       ]
     },
     {
+      "id": "canopicJars",
+      "name": "Funerary jars",
+      "category": "Crypts and burial sites",
+      "description": "Four lidded funerary jars of glazed clay, each lid carved as a different head, on a low stone shelf.",
+      "module": "funerary",
+      "generator": "PROPS.canopicJars",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        130,
+        80
+      ],
+      "footprint": [
+        100,
+        44
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 374400,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "In burial chambers beside the sarcophagus or on a shelf against the wall (the shelf's back is at the top). Under two squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "canopicJars"
+      ]
+    },
+    {
+      "id": "coffin",
+      "name": "Wooden coffin",
+      "category": "Crypts and burial sites",
+      "description": "A six-sided wooden coffin with iron handles: lid nailed shut, or pried aside to show the remains.",
+      "module": "funerary",
+      "generator": "PROPS.coffin",
+      "type": "prop",
+      "parameters": {
+        "lid": {
+          "default": "closed",
+          "values": [
+            "closed",
+            "open"
+          ],
+          "description": "closed, or the lid shoved aside",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "dark"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        200,
+        170
+      ],
+      "footprint": [
+        60,
+        124
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "lid": "open",
+            "wood": "dark"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1224000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Crypt shelves and floors, a chapel bier, a fresh grave. Head at the top. One square wide, two long; the open lid adds a square to one side.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "coffin"
+      ]
+    },
+    {
       "id": "funeraryWreath",
       "name": "Funeral wreath",
       "category": "Crypts and burial sites",
@@ -3033,48 +3434,6 @@
       },
       "staticComponents": [
         "funeraryWreath"
-      ]
-    },
-    {
-      "id": "canopicJars",
-      "name": "Funerary jars",
-      "category": "Crypts and burial sites",
-      "description": "Four lidded funerary jars of glazed clay, each lid carved as a different head, on a low stone shelf.",
-      "module": "funerary",
-      "generator": "PROPS.canopicJars",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        130,
-        80
-      ],
-      "footprint": [
-        100,
-        44
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 374400,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "In burial chambers beside the sarcophagus or on a shelf against the wall (the shelf's back is at the top). Under two squares.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "canopicJars"
       ]
     },
     {
@@ -3464,71 +3823,6 @@
       ]
     },
     {
-      "id": "coffin",
-      "name": "Wooden coffin",
-      "category": "Crypts and burial sites",
-      "description": "A six-sided wooden coffin with iron handles: lid nailed shut, or pried aside to show the remains.",
-      "module": "funerary",
-      "generator": "PROPS.coffin",
-      "type": "prop",
-      "parameters": {
-        "lid": {
-          "default": "closed",
-          "values": [
-            "closed",
-            "open"
-          ],
-          "description": "closed, or the lid shoved aside",
-          "kind": "enum"
-        },
-        "wood": {
-          "default": "oak",
-          "values": [
-            "oak",
-            "dark"
-          ],
-          "description": "timber",
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        200,
-        170
-      ],
-      "footprint": [
-        60,
-        124
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {},
-          {
-            "lid": "open",
-            "wood": "dark"
-          }
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 1224000,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "Crypt shelves and floors, a chapel bier, a fresh grave. Head at the top. One square wide, two long; the open lid adds a square to one side.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "coffin"
-      ]
-    },
-    {
       "id": "barredGate",
       "name": "Barred swing gate",
       "category": "Doors and entrances",
@@ -3620,6 +3914,44 @@
       "staticComponents": [
         "jamb"
       ]
+    },
+    {
+      "id": "doorLeaf",
+      "name": "Door leaf",
+      "category": "Doors and entrances",
+      "description": "Existing Beholden door leaf artwork.",
+      "module": "mechanisms.js",
+      "type": "legacy-painter",
+      "generator": "doorLeaf",
+      "parameters": {},
+      "dimensions": [
+        70,
+        55
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 123200,
+      "dependencies": [],
+      "placement": "See the canonical painting and library API.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "doorLeaf"
+      ],
+      "parameterReference": "../references/engine-api.md#library",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
       "id": "floorHatch",
@@ -3806,44 +4138,6 @@
       "staticComponents": [
         "guides"
       ]
-    },
-    {
-      "id": "doorLeaf",
-      "name": "Door leaf",
-      "category": "Doors and entrances",
-      "description": "Existing Beholden door leaf artwork.",
-      "module": "mechanisms.js",
-      "type": "legacy-painter",
-      "generator": "doorLeaf",
-      "parameters": {},
-      "dimensions": [
-        70,
-        55
-      ],
-      "variants": {
-        "count": 1,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": null
-      },
-      "estimatedBytes": 123200,
-      "dependencies": [],
-      "placement": "See the canonical painting and library API.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "doorLeaf"
-      ],
-      "parameterReference": "../references/engine-api.md#library",
-      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
       "id": "swingDoor",
@@ -4417,20 +4711,20 @@
       ]
     },
     {
-      "id": "spiceJars",
-      "name": "Ceramic Spice Jars",
+      "id": "breadLoaves",
+      "name": "Hearth Bread Loaves",
       "category": "Kitchens and food",
-      "description": "Cluster of corked stoneware spice crocks and oil cruets.",
+      "description": "Crusty scored boule and baton loaves resting on a linen bread cloth.",
       "module": "kitchen",
-      "generator": "PROPS.spiceJars",
+      "generator": "PROPS.breadLoaves",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        32,
-        28
+        38,
+        30
       ],
       "variants": {
-        "count": 5,
+        "count": 4,
         "options": [
           {}
         ]
@@ -4441,15 +4735,87 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 83968,
+      "estimatedBytes": 114688,
       "dependencies": [],
-      "placement": "Place on kitchen dressers or prep counters.",
+      "placement": "Place near stoneOven, kitchen counters, or pantry shelves.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "spiceJars"
+        "breadLoaves"
+      ]
+    },
+    {
+      "id": "cheeseWheel",
+      "name": "Waxed Cheese Wheel",
+      "category": "Kitchens and food",
+      "description": "Red-waxed golden cheese wheel with a freshly cut wedge.",
+      "module": "kitchen",
+      "generator": "PROPS.cheeseWheel",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        34,
+        28
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 96256,
+      "dependencies": [],
+      "placement": "Place on prep tables, larder shelves, or tavern counters.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cheeseWheel"
+      ]
+    },
+    {
+      "id": "cookingHearth",
+      "name": "Wide Kitchen Cooking Hearth",
+      "category": "Kitchens and food",
+      "description": "Large stone cooking fireplace with iron grate bars, roasting spit, and copper kettle.",
+      "module": "kitchen",
+      "generator": "PROPS.cookingHearth",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        164,
+        114
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 808960,
+      "dependencies": [],
+      "placement": "Mount against kitchen wall; add coals() and warm environmentLight.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cookingHearth"
       ]
     },
     {
@@ -4486,97 +4852,6 @@
       },
       "staticComponents": [
         "cuttingBoard"
-      ]
-    },
-    {
-      "id": "stoneOven",
-      "name": "Domed Baker's Stone Oven",
-      "category": "Kitchens and food",
-      "description": "Vaulted brick-and-stone baker's oven with hearth apron, chimney flue, and wooden peel.",
-      "module": "kitchen",
-      "generator": "PROPS.stoneOven",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        104,
-        96
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [
-        {
-          "id": "ovenGlowSprite",
-          "generator": "ovenGlowSprite",
-          "motion": "pulse",
-          "offset": [
-            0,
-            22
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "dimensions": [
-            44,
-            28
-          ],
-          "estimatedBytes": 39424
-        }
-      ],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 551424,
-      "dependencies": [],
-      "placement": "Mount back against kitchen wall; pair with ovenGlowSprite at (x, y+22).",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "stoneOven"
-      ]
-    },
-    {
-      "id": "breadLoaves",
-      "name": "Hearth Bread Loaves",
-      "category": "Kitchens and food",
-      "description": "Crusty scored boule and baton loaves resting on a linen bread cloth.",
-      "module": "kitchen",
-      "generator": "PROPS.breadLoaves",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        38,
-        30
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 114688,
-      "dependencies": [],
-      "placement": "Place near stoneOven, kitchen counters, or pantry shelves.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "breadLoaves"
       ]
     },
     {
@@ -4705,17 +4980,125 @@
       ]
     },
     {
-      "id": "cheeseWheel",
-      "name": "Waxed Cheese Wheel",
+      "id": "spiceJars",
+      "name": "Ceramic Spice Jars",
       "category": "Kitchens and food",
-      "description": "Red-waxed golden cheese wheel with a freshly cut wedge.",
+      "description": "Cluster of corked stoneware spice crocks and oil cruets.",
       "module": "kitchen",
-      "generator": "PROPS.cheeseWheel",
+      "generator": "PROPS.spiceJars",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        34,
+        32,
         28
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 83968,
+      "dependencies": [],
+      "placement": "Place on kitchen dressers or prep counters.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "spiceJars"
+      ]
+    },
+    {
+      "id": "stoneOven",
+      "name": "Domed Baker's Stone Oven",
+      "category": "Kitchens and food",
+      "description": "Vaulted brick-and-stone baker's oven with hearth apron, chimney flue, and wooden peel.",
+      "module": "kitchen",
+      "generator": "PROPS.stoneOven",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        104,
+        96
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [
+        {
+          "id": "ovenGlowSprite",
+          "generator": "ovenGlowSprite",
+          "motion": "pulse",
+          "offset": [
+            0,
+            22
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "dimensions": [
+            44,
+            28
+          ],
+          "estimatedBytes": 39424
+        }
+      ],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 551424,
+      "dependencies": [],
+      "placement": "Mount back against kitchen wall; pair with ovenGlowSprite at (x, y+22).",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "stoneOven"
+      ]
+    },
+    {
+      "id": "bookcase",
+      "name": "Double-Sided Library Bookcase",
+      "category": "Libraries and studies",
+      "description": "Deep freestanding mahogany bookcase filled with colourful tomes on both faces.",
+      "module": "library-study",
+      "generator": "PROPS.bookcase",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 164,
+          "kind": "bounded",
+          "min": 123,
+          "max": 246,
+          "integer": false,
+          "samples": []
+        },
+        "color": {
+          "default": "TONE.darkwood",
+          "values": [
+            "TONE.darkwood"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        164,
+        46
       ],
       "variants": {
         "count": 4,
@@ -4729,68 +5112,32 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 96256,
+      "estimatedBytes": 419840,
       "dependencies": [],
-      "placement": "Place on prep tables, larder shelves, or tavern counters.",
+      "placement": "Arrange in parallel aisles with 2-square (120-unit) walkways.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "cheeseWheel"
+        "bookcase"
       ]
     },
     {
-      "id": "cookingHearth",
-      "name": "Wide Kitchen Cooking Hearth",
-      "category": "Kitchens and food",
-      "description": "Large stone cooking fireplace with iron grate bars, roasting spit, and copper kettle.",
-      "module": "kitchen",
-      "generator": "PROPS.cookingHearth",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        164,
-        114
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 808960,
-      "dependencies": [],
-      "placement": "Mount against kitchen wall; add coals() and warm environmentLight.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "cookingHearth"
-      ]
-    },
-    {
-      "id": "orrery",
-      "name": "Brass Planetary Orrery",
+      "id": "bookStack",
+      "name": "Stack of Leather Tomes",
       "category": "Libraries and studies",
-      "description": "Astronomical brass instrument with gilded sun core and concentric planetary arms.",
+      "description": "Untidy vertical pile of gilt-spined leather books.",
       "module": "library-study",
-      "generator": "PROPS.orrery",
+      "generator": "PROPS.bookStack",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        60,
-        60
+        32,
+        32
       ],
       "variants": {
-        "count": 3,
+        "count": 6,
         "options": [
           {}
         ]
@@ -4801,15 +5148,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 234496,
+      "estimatedBytes": 108544,
       "dependencies": [],
-      "placement": "Focal display piece in observatories or arcane libraries.",
+      "placement": "Place on desks, floors beside bookcases, or reading tables.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "orrery"
+        "bookStack"
       ]
     },
     {
@@ -4846,6 +5193,94 @@
       },
       "staticComponents": [
         "globe"
+      ]
+    },
+    {
+      "id": "inkQuill",
+      "name": "Inkwell, Quill & Wax Seal",
+      "category": "Libraries and studies",
+      "description": "Glass inkpot with goose-feather quill and red sealing wax stick.",
+      "module": "library-study",
+      "generator": "PROPS.inkQuill",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        30,
+        26
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 73728,
+      "dependencies": [],
+      "placement": "Tabletop detail for desks and scriptorium tables.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "inkQuill"
+      ]
+    },
+    {
+      "id": "lectern",
+      "name": "Carved Reading Lectern",
+      "category": "Libraries and studies",
+      "description": "Pedestal wooden lectern with bronze book-stop and open tome.",
+      "module": "library-study",
+      "generator": "PROPS.lectern",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": [
+            112,
+            70,
+            42
+          ],
+          "values": [
+            [
+              112,
+              70,
+              42
+            ]
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        48,
+        40
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 164864,
+      "dependencies": [],
+      "placement": "Position near library focal points or study alcoves.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "lectern"
       ]
     },
     {
@@ -4917,147 +5352,6 @@
       ]
     },
     {
-      "id": "lectern",
-      "name": "Carved Reading Lectern",
-      "category": "Libraries and studies",
-      "description": "Pedestal wooden lectern with bronze book-stop and open tome.",
-      "module": "library-study",
-      "generator": "PROPS.lectern",
-      "type": "prop",
-      "parameters": {
-        "color": {
-          "default": [
-            112,
-            70,
-            42
-          ],
-          "values": [
-            [
-              112,
-              70,
-              42
-            ]
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        48,
-        40
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 164864,
-      "dependencies": [],
-      "placement": "Position near library focal points or study alcoves.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "lectern"
-      ]
-    },
-    {
-      "id": "bookcase",
-      "name": "Double-Sided Library Bookcase",
-      "category": "Libraries and studies",
-      "description": "Deep freestanding mahogany bookcase filled with colourful tomes on both faces.",
-      "module": "library-study",
-      "generator": "PROPS.bookcase",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 164,
-          "kind": "bounded",
-          "min": 123,
-          "max": 246,
-          "integer": false,
-          "samples": []
-        },
-        "color": {
-          "default": "TONE.darkwood",
-          "values": [
-            "TONE.darkwood"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        164,
-        46
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 419840,
-      "dependencies": [],
-      "placement": "Arrange in parallel aisles with 2-square (120-unit) walkways.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bookcase"
-      ]
-    },
-    {
-      "id": "inkQuill",
-      "name": "Inkwell, Quill & Wax Seal",
-      "category": "Libraries and studies",
-      "description": "Glass inkpot with goose-feather quill and red sealing wax stick.",
-      "module": "library-study",
-      "generator": "PROPS.inkQuill",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        30,
-        26
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 73728,
-      "dependencies": [],
-      "placement": "Tabletop detail for desks and scriptorium tables.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "inkQuill"
-      ]
-    },
-    {
       "id": "openBook",
       "name": "Open Illuminated Grimoire",
       "category": "Libraries and studies",
@@ -5107,6 +5401,42 @@
       },
       "staticComponents": [
         "openBook"
+      ]
+    },
+    {
+      "id": "orrery",
+      "name": "Brass Planetary Orrery",
+      "category": "Libraries and studies",
+      "description": "Astronomical brass instrument with gilded sun core and concentric planetary arms.",
+      "module": "library-study",
+      "generator": "PROPS.orrery",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        60,
+        60
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 234496,
+      "dependencies": [],
+      "placement": "Focal display piece in observatories or arcane libraries.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "orrery"
       ]
     },
     {
@@ -5235,42 +5565,6 @@
       },
       "staticComponents": [
         "writingDesk"
-      ]
-    },
-    {
-      "id": "bookStack",
-      "name": "Stack of Leather Tomes",
-      "category": "Libraries and studies",
-      "description": "Untidy vertical pile of gilt-spined leather books.",
-      "module": "library-study",
-      "generator": "PROPS.bookStack",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        32,
-        32
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 108544,
-      "dependencies": [],
-      "placement": "Place on desks, floors beside bookcases, or reading tables.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bookStack"
       ]
     },
     {
@@ -5508,6 +5802,59 @@
       "baseRole": "shadow"
     },
     {
+      "id": "coals",
+      "name": "Hearth coals",
+      "category": "Lighting fixtures",
+      "description": "Glowing coal bed for a hearth, animated through engine glow.",
+      "module": "countryside.js",
+      "type": "legacy-painter",
+      "generator": "coals",
+      "parameters": {
+        "width": {
+          "default": 80,
+          "values": [
+            80,
+            60
+          ],
+          "kind": "enum"
+        },
+        "height": {
+          "default": 50,
+          "values": [
+            50,
+            42
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        80,
+        50
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 128000,
+      "dependencies": [],
+      "placement": "Use the factory in room.sprites and place with put().",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [],
+      "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
+    },
+    {
       "id": "fireBowl",
       "name": "Fire bowl",
       "category": "Lighting fixtures",
@@ -5739,6 +6086,65 @@
       ]
     },
     {
+      "id": "pricketStand",
+      "name": "Votive pricket stand",
+      "category": "Lighting fixtures",
+      "description": "A long iron rack of spikes holding votive candles, two tiers, some burnt down, some unlit: the candle stand before a shrine.",
+      "module": "fixtures",
+      "generator": "PROPS.pricketStand",
+      "type": "prop",
+      "parameters": {
+        "lit": {
+          "default": 6,
+          "description": "candles burning",
+          "kind": "bounded",
+          "min": 0,
+          "max": 10,
+          "integer": true,
+          "samples": [
+            3,
+            10
+          ]
+        }
+      },
+      "dimensions": [
+        150,
+        80
+      ],
+      "footprint": [
+        124,
+        44
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "lit": 3
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 432000,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Before a statue, shrine or altar, against a chapel wall. Flames at assetFixturePoints; one light for the stand. The lit count is a parameter, so the DM can show a shrine well kept or neglected.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "pricketStand"
+      ]
+    },
+    {
       "id": "standingTorch",
       "name": "Standing torch",
       "category": "Lighting fixtures",
@@ -5817,65 +6223,6 @@
         "torch"
       ],
       "parameterReference": "../references/engine-api.md#library"
-    },
-    {
-      "id": "pricketStand",
-      "name": "Votive pricket stand",
-      "category": "Lighting fixtures",
-      "description": "A long iron rack of spikes holding votive candles, two tiers, some burnt down, some unlit: the candle stand before a shrine.",
-      "module": "fixtures",
-      "generator": "PROPS.pricketStand",
-      "type": "prop",
-      "parameters": {
-        "lit": {
-          "default": 6,
-          "description": "candles burning",
-          "kind": "bounded",
-          "min": 0,
-          "max": 10,
-          "integer": true,
-          "samples": [
-            3,
-            10
-          ]
-        }
-      },
-      "dimensions": [
-        150,
-        80
-      ],
-      "footprint": [
-        124,
-        44
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {},
-          {
-            "lit": 3
-          }
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 432000,
-      "dependencies": [
-        "scenic-brushes",
-        "magic"
-      ],
-      "placement": "Before a statue, shrine or altar, against a chapel wall. Flames at assetFixturePoints; one light for the stand. The lit count is a parameter, so the DM can show a shrine well kept or neglected.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "pricketStand"
-      ]
     },
     {
       "id": "wallTorch",
@@ -6006,6 +6353,66 @@
       },
       "staticComponents": [
         "arcaneConduit"
+      ]
+    },
+    {
+      "id": "arcaneFracture",
+      "name": "Arcane Energy Fracture",
+      "category": "Magical objects",
+      "description": "Branching glowing floor fissure leaking raw arcane energy through cracked stonework.",
+      "module": "magic",
+      "generator": "PROPS.arcaneFracture",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "violet",
+          "values": [
+            "violet",
+            "azure",
+            "emerald",
+            "ember"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        190,
+        110
+      ],
+      "footprint": [
+        140,
+        70
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "color": "azure"
+          },
+          {
+            "color": "ember"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 668800,
+      "dependencies": [
+        "scenic-brushes",
+        "funerary"
+      ],
+      "placement": "Radiating from an unstable engine, portal ring, or planar rift. Flat on the floor; does not block movement.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "arcaneFracture"
       ]
     },
     {
@@ -6747,6 +7154,76 @@
       ]
     },
     {
+      "id": "portalDoorway",
+      "name": "Free-Standing Portal Doorway",
+      "category": "Magical objects",
+      "description": "Carved free-standing stone lintel, twin jambs, and stepped threshold with a glowing keystone and optional dark portal void.",
+      "module": "magic",
+      "generator": "PROPS.portalDoorway",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "violet",
+          "values": [
+            "violet",
+            "azure",
+            "emerald",
+            "ember"
+          ],
+          "kind": "enum"
+        },
+        "void": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        240,
+        140
+      ],
+      "footprint": [
+        200,
+        90
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "azure",
+            "void": true
+          },
+          {
+            "color": "ember",
+            "void": false
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 806400,
+      "dependencies": [
+        "scenic-brushes",
+        "funerary"
+      ],
+      "placement": "At a ritual arrival point, planar dock, or sanctum focus. Blocks movement through the jambs; 3.5 x 1.5 squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "portalDoorway"
+      ]
+    },
+    {
       "id": "portalRing",
       "name": "Portal ring",
       "category": "Magical objects",
@@ -7025,6 +7502,75 @@
       ]
     },
     {
+      "id": "astralVessel",
+      "name": "Sailing / Astral Vessel",
+      "category": "Maritime environments",
+      "description": "Top-down seaworthy or planar sailing vessel with planked hull, timber deck, aft cabin, twin masts with spread sails, and glowing bow lantern.",
+      "module": "maritime",
+      "generator": "PROPS.astralVessel",
+      "type": "prop",
+      "parameters": {
+        "hull": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "darkwood",
+            "cedar"
+          ],
+          "kind": "enum"
+        },
+        "sail": {
+          "default": "silver",
+          "values": [
+            "silver",
+            "cream",
+            "dusk"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        410,
+        224
+      ],
+      "footprint": [
+        350,
+        112
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "hull": "darkwood",
+            "sail": "cream"
+          },
+          {
+            "hull": "cedar",
+            "sail": "dusk"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 2204160,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "placement": "Moor alongside piers, docks, or astral quays. Bow points east at rot 0.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "astralVessel"
+      ]
+    },
+    {
       "id": "brokenRowboat",
       "name": "Damaged rowboat",
       "category": "Maritime environments",
@@ -7060,6 +7606,81 @@
       },
       "staticComponents": [
         "brokenRowboat"
+      ]
+    },
+    {
+      "id": "fishingNet",
+      "name": "Weighted fishing net",
+      "category": "Maritime environments",
+      "description": "Hand-tied mesh with cork floats and small stone sinkers.",
+      "module": "maritime",
+      "generator": "fishingNet",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "fresh hemp",
+          "values": [
+            "fresh hemp",
+            "tarred mesh",
+            "repaired mesh"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        133,
+        88
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "variant": "fresh hemp"
+          },
+          {
+            "variant": "tarred mesh"
+          },
+          {
+            "variant": "repaired mesh"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "net",
+          "generator": "fishingNet.net",
+          "dimensions": [
+            133,
+            88
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 374528
+        }
+      ],
+      "placement": "Drape across planks or spread beside a mooring. Transparent mesh leaves the ground visible.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 374528,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "net"
       ]
     },
     {
@@ -7135,44 +7756,6 @@
       },
       "staticComponents": [
         "coil"
-      ]
-    },
-    {
-      "id": "raft",
-      "name": "Lashed pole raft",
-      "category": "Maritime environments",
-      "description": "Lashed planks with a loose steering pole.",
-      "module": "maritime",
-      "generator": "PROPS.raft",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        230,
-        150
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 1242000,
-      "dependencies": [
-        "construction-brushes"
-      ],
-      "placement": "Place parallel to the shore or pier.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "raft"
       ]
     },
     {
@@ -7323,6 +7906,44 @@
       },
       "staticComponents": [
         "span"
+      ]
+    },
+    {
+      "id": "raft",
+      "name": "Lashed pole raft",
+      "category": "Maritime environments",
+      "description": "Lashed planks with a loose steering pole.",
+      "module": "maritime",
+      "generator": "PROPS.raft",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        230,
+        150
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1242000,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "placement": "Place parallel to the shore or pier.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "raft"
       ]
     },
     {
@@ -7494,81 +8115,6 @@
       ]
     },
     {
-      "id": "fishingNet",
-      "name": "Weighted fishing net",
-      "category": "Maritime environments",
-      "description": "Hand-tied mesh with cork floats and small stone sinkers.",
-      "module": "maritime",
-      "generator": "fishingNet",
-      "type": "assembly",
-      "parameters": {
-        "variant": {
-          "default": "fresh hemp",
-          "values": [
-            "fresh hemp",
-            "tarred mesh",
-            "repaired mesh"
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        133,
-        88
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {
-            "variant": "fresh hemp"
-          },
-          {
-            "variant": "tarred mesh"
-          },
-          {
-            "variant": "repaired mesh"
-          }
-        ]
-      },
-      "components": [
-        {
-          "id": "net",
-          "generator": "fishingNet.net",
-          "dimensions": [
-            133,
-            88
-          ],
-          "motion": "static",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 374528
-        }
-      ],
-      "placement": "Drape across planks or spread beside a mooring. Transparent mesh leaves the ground visible.",
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": false
-      },
-      "estimatedBytes": 374528,
-      "dependencies": [
-        "construction-brushes"
-      ],
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "net"
-      ]
-    },
-    {
       "id": "gear",
       "name": "Gear",
       "category": "Mechanisms",
@@ -7635,192 +8181,6 @@
         "gear"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
-    },
-    {
-      "id": "windlass",
-      "name": "Geared windlass",
-      "category": "Mechanisms",
-      "description": "Bed timbers, a wound drum and an independently pivoted offset crank.",
-      "module": "hardware",
-      "generator": "windlass",
-      "type": "assembly",
-      "parameters": {
-        "variant": {
-          "default": "oiled iron",
-          "values": [
-            "oiled iron",
-            "bronze fittings",
-            "verdigris"
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        137,
-        76
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {
-            "variant": "oiled iron"
-          },
-          {
-            "variant": "bronze fittings"
-          },
-          {
-            "variant": "verdigris"
-          }
-        ]
-      },
-      "components": [
-        {
-          "id": "bed",
-          "generator": "windlass.bed",
-          "dimensions": [
-            112,
-            76
-          ],
-          "motion": "static",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 272384
-        },
-        {
-          "id": "drum",
-          "generator": "windlass.drum",
-          "dimensions": [
-            66,
-            36
-          ],
-          "motion": "replace",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 76032
-        },
-        {
-          "id": "crank",
-          "generator": "windlass.crank",
-          "dimensions": [
-            67,
-            58
-          ],
-          "motion": "rotate",
-          "offset": [
-            35,
-            -5
-          ],
-          "pivot": [
-            -20,
-            5
-          ],
-          "estimatedBytes": 124352
-        }
-      ],
-      "placement": "The crank pivot falls at [15,0] relative to assembly centre. Keep the drum aligned with its shaft when swapping its artwork.",
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": false
-      },
-      "estimatedBytes": 472768,
-      "dependencies": [
-        "construction-brushes"
-      ],
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bed"
-      ]
-    },
-    {
-      "id": "linkedChain",
-      "name": "Heavy chain",
-      "category": "Mechanisms",
-      "description": "Alternating edge-on and face-on forged links.",
-      "module": "hardware",
-      "generator": "linkedChain",
-      "type": "assembly",
-      "parameters": {
-        "variant": {
-          "default": "blackened",
-          "values": [
-            "blackened",
-            "rusted",
-            "salt-worn"
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        108,
-        32
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {
-            "variant": "blackened"
-          },
-          {
-            "variant": "rusted"
-          },
-          {
-            "variant": "salt-worn"
-          }
-        ]
-      },
-      "components": [
-        {
-          "id": "run",
-          "generator": "linkedChain.run",
-          "dimensions": [
-            108,
-            32
-          ],
-          "motion": "static",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 110592
-        }
-      ],
-      "placement": "Runs east–west. Overlap successive segments by one link for a longer run.",
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": false
-      },
-      "estimatedBytes": 110592,
-      "dependencies": [
-        "construction-brushes"
-      ],
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "run"
-      ]
     },
     {
       "id": "leverArm",
@@ -7946,6 +8306,81 @@
         "leverBase"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
+    },
+    {
+      "id": "linkedChain",
+      "name": "Heavy chain",
+      "category": "Mechanisms",
+      "description": "Alternating edge-on and face-on forged links.",
+      "module": "hardware",
+      "generator": "linkedChain",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "blackened",
+          "values": [
+            "blackened",
+            "rusted",
+            "salt-worn"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        108,
+        32
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "variant": "blackened"
+          },
+          {
+            "variant": "rusted"
+          },
+          {
+            "variant": "salt-worn"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "run",
+          "generator": "linkedChain.run",
+          "dimensions": [
+            108,
+            32
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 110592
+        }
+      ],
+      "placement": "Runs east–west. Overlap successive segments by one link for a longer run.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 110592,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "run"
+      ]
     },
     {
       "id": "pipe",
@@ -8357,6 +8792,217 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
+      "id": "windlass",
+      "name": "Geared windlass",
+      "category": "Mechanisms",
+      "description": "Bed timbers, a wound drum and an independently pivoted offset crank.",
+      "module": "hardware",
+      "generator": "windlass",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "oiled iron",
+          "values": [
+            "oiled iron",
+            "bronze fittings",
+            "verdigris"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        137,
+        76
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "variant": "oiled iron"
+          },
+          {
+            "variant": "bronze fittings"
+          },
+          {
+            "variant": "verdigris"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "bed",
+          "generator": "windlass.bed",
+          "dimensions": [
+            112,
+            76
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 272384
+        },
+        {
+          "id": "drum",
+          "generator": "windlass.drum",
+          "dimensions": [
+            66,
+            36
+          ],
+          "motion": "replace",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 76032
+        },
+        {
+          "id": "crank",
+          "generator": "windlass.crank",
+          "dimensions": [
+            67,
+            58
+          ],
+          "motion": "rotate",
+          "offset": [
+            35,
+            -5
+          ],
+          "pivot": [
+            -20,
+            5
+          ],
+          "estimatedBytes": 124352
+        }
+      ],
+      "placement": "The crank pivot falls at [15,0] relative to assembly centre. Keep the drum aligned with its shaft when swapping its artwork.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 472768,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bed"
+      ]
+    },
+    {
+      "id": "bedroll",
+      "name": "Soldier's Bedroll",
+      "category": "Military and camp",
+      "description": "Waxed canvas groundsheet, creased wool blanket with woven stripe, and leather-cinched bolster pillow.",
+      "module": "camp",
+      "generator": "PROPS.bedroll",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "palette",
+          "values": [
+            "palette"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        42,
+        74
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 215040,
+      "dependencies": [],
+      "placement": "Place inside lifted tents or around campfires.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bedroll"
+      ]
+    },
+    {
+      "id": "campfirePit",
+      "name": "Stone Campfire Pit",
+      "category": "Military and camp",
+      "description": "Organic ring of soot-blackened fieldstones over feathered scorched earth, grey ash bed, and half-charred split firewood logs.",
+      "module": "camp",
+      "generator": "PROPS.campfirePit",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        76,
+        76
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [
+        {
+          "id": "campfireEmbersSprite",
+          "generator": "campfireEmbersSprite",
+          "motion": "pulse",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "dimensions": [
+            52,
+            52
+          ],
+          "estimatedBytes": 86528
+        }
+      ],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 380416,
+      "dependencies": [],
+      "placement": "Centre of camp clearing; layer campfireEmbersSprite + warm environmentLight.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "campfirePit"
+      ]
+    },
+    {
       "id": "campRack",
       "name": "Field Weapon & Shield Rack",
       "category": "Military and camp",
@@ -8390,60 +9036,6 @@
       },
       "staticComponents": [
         "campRack"
-      ]
-    },
-    {
-      "id": "trainingDummy",
-      "name": "Medieval Training Dummy (Pell)",
-      "category": "Military and camp",
-      "description": "True top-down standing medieval training pell on weighted X-base with timber crossbar, slashed straw-wrapped torso, leather harness, and optional target buckler & pot-helm.",
-      "module": "camp",
-      "generator": "PROPS.trainingDummy",
-      "type": "prop",
-      "parameters": {
-        "mode": {
-          "default": "straw",
-          "values": [
-            "straw",
-            "shield",
-            "battered"
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        68,
-        62
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {
-            "mode": "straw"
-          },
-          {
-            "mode": "shield"
-          },
-          {
-            "mode": "battered"
-          }
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 273408,
-      "dependencies": [],
-      "placement": "Rotate freely along practice lanes; occupies ~1 grid square.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "trainingDummy"
       ]
     },
     {
@@ -8527,6 +9119,78 @@
       ]
     },
     {
+      "id": "sandbagWall",
+      "name": "Staggered Sandbag Breastwork",
+      "category": "Military and camp",
+      "description": "Three-course slumped, gravity-settled burlap sandbag breastwork with tied ears, earth footing, and wooden retaining stakes.",
+      "module": "camp",
+      "generator": "PROPS.sandbagWall",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        136,
+        56
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 337920,
+      "dependencies": [],
+      "placement": "Chain at ~120-unit intervals along road approaches.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "sandbagWall"
+      ]
+    },
+    {
+      "id": "spikedBarricade",
+      "name": "Spiked Timber Barricade",
+      "category": "Military and camp",
+      "description": "Medieval cheval-de-frise breastwork with heavy cross-log, A-frame rear braces, rope lashings, and sharpened pikes.",
+      "module": "camp",
+      "generator": "PROPS.spikedBarricade",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        140,
+        66
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 419840,
+      "dependencies": [],
+      "placement": "Spikes point south (+y); rotate to block paths or camp perimeters.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "spikedBarricade"
+      ]
+    },
+    {
       "id": "supplyCrate",
       "name": "Military Supply Crate",
       "category": "Military and camp",
@@ -8577,268 +9241,57 @@
       ]
     },
     {
-      "id": "bedroll",
-      "name": "Soldier's Bedroll",
+      "id": "trainingDummy",
+      "name": "Medieval Training Dummy (Pell)",
       "category": "Military and camp",
-      "description": "Waxed canvas groundsheet, creased wool blanket with woven stripe, and leather-cinched bolster pillow.",
+      "description": "True top-down standing medieval training pell on weighted X-base with timber crossbar, slashed straw-wrapped torso, leather harness, and optional target buckler & pot-helm.",
       "module": "camp",
-      "generator": "PROPS.bedroll",
+      "generator": "PROPS.trainingDummy",
       "type": "prop",
       "parameters": {
-        "color": {
-          "default": "palette",
+        "mode": {
+          "default": "straw",
           "values": [
-            "palette"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        42,
-        74
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 215040,
-      "dependencies": [],
-      "placement": "Place inside lifted tents or around campfires.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bedroll"
-      ]
-    },
-    {
-      "id": "spikedBarricade",
-      "name": "Spiked Timber Barricade",
-      "category": "Military and camp",
-      "description": "Medieval cheval-de-frise breastwork with heavy cross-log, A-frame rear braces, rope lashings, and sharpened pikes.",
-      "module": "camp",
-      "generator": "PROPS.spikedBarricade",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        140,
-        66
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 419840,
-      "dependencies": [],
-      "placement": "Spikes point south (+y); rotate to block paths or camp perimeters.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "spikedBarricade"
-      ]
-    },
-    {
-      "id": "sandbagWall",
-      "name": "Staggered Sandbag Breastwork",
-      "category": "Military and camp",
-      "description": "Three-course slumped, gravity-settled burlap sandbag breastwork with tied ears, earth footing, and wooden retaining stakes.",
-      "module": "camp",
-      "generator": "PROPS.sandbagWall",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        136,
-        56
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 337920,
-      "dependencies": [],
-      "placement": "Chain at ~120-unit intervals along road approaches.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "sandbagWall"
-      ]
-    },
-    {
-      "id": "campfirePit",
-      "name": "Stone Campfire Pit",
-      "category": "Military and camp",
-      "description": "Organic ring of soot-blackened fieldstones over feathered scorched earth, grey ash bed, and half-charred split firewood logs.",
-      "module": "camp",
-      "generator": "PROPS.campfirePit",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        76,
-        76
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [
-        {
-          "id": "campfireEmbersSprite",
-          "generator": "campfireEmbersSprite",
-          "motion": "pulse",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "dimensions": [
-            52,
-            52
-          ],
-          "estimatedBytes": 86528
-        }
-      ],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 380416,
-      "dependencies": [],
-      "placement": "Centre of camp clearing; layer campfireEmbersSprite + warm environmentLight.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "campfirePit"
-      ]
-    },
-    {
-      "id": "ironCage",
-      "name": "Iron holding cage",
-      "category": "Prisons and restraints",
-      "description": "Three fixed sides, reinforced stone shoes and a separate grill with a hinge pivot.",
-      "module": "prisons",
-      "generator": "ironCage",
-      "type": "assembly",
-      "parameters": {
-        "variant": {
-          "default": "blackened",
-          "values": [
-            "blackened",
-            "rust flecked",
-            "damp iron"
+            "straw",
+            "shield",
+            "battered"
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        146,
-        130
+        68,
+        62
       ],
       "variants": {
-        "count": 3,
+        "count": 4,
         "options": [
           {
-            "variant": "blackened"
+            "mode": "straw"
           },
           {
-            "variant": "rust flecked"
+            "mode": "shield"
           },
           {
-            "variant": "damp iron"
+            "mode": "battered"
           }
         ]
       },
-      "components": [
-        {
-          "id": "frame",
-          "generator": "ironCage.frame",
-          "dimensions": [
-            146,
-            130
-          ],
-          "motion": "static",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 607360
-        },
-        {
-          "id": "grill",
-          "generator": "ironCage.grill",
-          "dimensions": [
-            86,
-            30
-          ],
-          "motion": "rotate",
-          "offset": [
-            0,
-            48
-          ],
-          "pivot": [
-            -38,
-            0
-          ],
-          "estimatedBytes": 82560
-        }
-      ],
-      "placement": "Leave access on the south side. The overhead is open for token placement.",
+      "components": [],
       "material": {
         "colour": true,
         "relief": true,
-        "separateShadow": false
+        "separateShadow": true
       },
-      "estimatedBytes": 689920,
-      "dependencies": [
-        "construction-brushes"
-      ],
+      "estimatedBytes": 273408,
+      "dependencies": [],
+      "placement": "Rotate freely along practice lanes; occupies ~1 grid square.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "frame"
+        "trainingDummy"
       ]
     },
     {
@@ -8932,6 +9385,99 @@
       },
       "staticComponents": [
         "anchor"
+      ]
+    },
+    {
+      "id": "ironCage",
+      "name": "Iron holding cage",
+      "category": "Prisons and restraints",
+      "description": "Three fixed sides, reinforced stone shoes and a separate grill with a hinge pivot.",
+      "module": "prisons",
+      "generator": "ironCage",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "blackened",
+          "values": [
+            "blackened",
+            "rust flecked",
+            "damp iron"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        146,
+        130
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "variant": "blackened"
+          },
+          {
+            "variant": "rust flecked"
+          },
+          {
+            "variant": "damp iron"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "frame",
+          "generator": "ironCage.frame",
+          "dimensions": [
+            146,
+            130
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 607360
+        },
+        {
+          "id": "grill",
+          "generator": "ironCage.grill",
+          "dimensions": [
+            86,
+            30
+          ],
+          "motion": "rotate",
+          "offset": [
+            0,
+            48
+          ],
+          "pivot": [
+            -38,
+            0
+          ],
+          "estimatedBytes": 82560
+        }
+      ],
+      "placement": "Leave access on the south side. The overhead is open for token placement.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 689920,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "frame"
       ]
     },
     {
@@ -9086,26 +9632,21 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
-      "id": "sideTable",
-      "name": "Bedside / End Table",
+      "id": "bench",
+      "name": "Long Wooden Bench",
       "category": "Residential furniture",
-      "description": "Small round or square end table with linen doily.",
+      "description": "Plank bench with iron cross-brackets.",
       "module": "residential",
-      "generator": "PROPS.sideTable",
+      "generator": "PROPS.bench",
       "type": "prop",
       "parameters": {
-        "r": {
-          "default": 19,
-          "kind": "scale",
+        "w": {
+          "default": 108,
+          "kind": "bounded",
+          "min": 81,
+          "max": 162,
+          "integer": false,
           "samples": []
-        },
-        "shape": {
-          "default": "round",
-          "values": [
-            "round",
-            "square"
-          ],
-          "kind": "enum"
         },
         "color": {
           "default": "TONE.wood",
@@ -9117,8 +9658,8 @@
         }
       },
       "dimensions": [
-        38,
-        38
+        108,
+        26
       ],
       "variants": {
         "count": 4,
@@ -9132,15 +9673,75 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 120832,
+      "estimatedBytes": 228352,
       "dependencies": [],
-      "placement": "Flank beds or armchairs; top fits candles or small props.",
+      "placement": "Pair alongside long tables, hearths, or entry corridors.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "sideTable"
+        "bench"
+      ]
+    },
+    {
+      "id": "bunkBed",
+      "name": "Timber Bunk Bed",
+      "category": "Residential furniture",
+      "description": "Barracks or inn bunk bed with corner posts, guard rail, and side ladder.",
+      "module": "residential",
+      "generator": "PROPS.bunkBed",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "TONE.wood",
+          "values": [
+            "TONE.wood"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        },
+        "color": {
+          "default": [
+            78,
+            92,
+            66
+          ],
+          "values": [
+            [
+              78,
+              92,
+              66
+            ]
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        78,
+        118
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 436224,
+      "dependencies": [],
+      "placement": "Align against barracks or dormitory walls with clearance on ladder side (+x).",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bunkBed"
       ]
     },
     {
@@ -9260,6 +9861,56 @@
         "chair"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
+    },
+    {
+      "id": "cushion",
+      "name": "Embroidered Floor Cushion",
+      "category": "Residential furniture",
+      "description": "Tufted fabric floor cushion with gold piping.",
+      "module": "residential",
+      "generator": "PROPS.cushion",
+      "type": "prop",
+      "parameters": {
+        "r": {
+          "default": 17,
+          "kind": "scale",
+          "samples": []
+        },
+        "color": {
+          "default": "palette",
+          "values": [
+            "palette"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        34,
+        34
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 108544,
+      "dependencies": [],
+      "placement": "Cluster on rugs or low seating lounges.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cushion"
+      ]
     },
     {
       "id": "doubleBed",
@@ -9382,101 +10033,64 @@
       "parameterReference": "../references/engine-api.md#library"
     },
     {
-      "id": "cushion",
-      "name": "Embroidered Floor Cushion",
+      "id": "fourPosterBed",
+      "name": "Noble Four-Poster Bed",
       "category": "Residential furniture",
-      "description": "Tufted fabric floor cushion with gold piping.",
+      "description": "Ornate four-poster canopy bed with carved finials, bronze rails, and gathered drapes.",
       "module": "residential",
-      "generator": "PROPS.cushion",
+      "generator": "PROPS.fourPosterBed",
       "type": "prop",
       "parameters": {
-        "r": {
-          "default": 17,
-          "kind": "scale",
+        "w": {
+          "default": 116,
+          "kind": "bounded",
+          "min": 87,
+          "max": 174,
+          "integer": false,
           "samples": []
         },
-        "color": {
-          "default": "palette",
-          "values": [
-            "palette"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        34,
-        34
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 108544,
-      "dependencies": [],
-      "placement": "Cluster on rugs or low seating lounges.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "cushion"
-      ]
-    },
-    {
-      "id": "roomDivider",
-      "name": "Folding Room Divider",
-      "category": "Residential furniture",
-      "description": "Three-panel zig-zag wooden and fabric privacy screen with brass hinges.",
-      "module": "residential",
-      "generator": "PROPS.roomDivider",
-      "type": "prop",
-      "parameters": {
+        "h": {
+          "default": 128,
+          "kind": "bounded",
+          "min": 96,
+          "max": 192,
+          "integer": false,
+          "samples": []
+        },
         "wood": {
-          "default": "TONE.darkwood",
-          "values": [
-            "TONE.darkwood"
+          "default": [
+            92,
+            54,
+            34
           ],
-          "kind": "enum",
-          "useGeneratorDefault": true
+          "values": [
+            [
+              92,
+              54,
+              34
+            ]
+          ],
+          "kind": "enum"
         },
         "color": {
           "default": [
-            148,
-            126,
-            86
+            112,
+            32,
+            56
           ],
           "values": [
             [
-              148,
-              126,
-              86
-            ],
-            [
-              98,
-              75,
-              133
-            ],
-            [
-              115,
-              59,
-              63
+              112,
+              32,
+              56
             ]
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        132,
-        26
+        116,
+        128
       ],
       "variants": {
         "count": 3,
@@ -9490,43 +10104,107 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 259072,
+      "estimatedBytes": 675840,
       "dependencies": [],
-      "placement": "Partition dressing corners in noble bedrooms or studies.",
+      "placement": "Centrepiece of noble bedrooms; head against wall.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "roomDivider"
+        "fourPosterBed"
       ]
     },
     {
-      "id": "wallMirror",
-      "name": "Gilded Wall Mirror",
+      "id": "furPelt",
+      "name": "Cured Fur Pelt Rug",
       "category": "Residential furniture",
-      "description": "Gold-framed wall mirror with high-shine reflective glass band.",
+      "description": "Cured animal hide rug with head, four legs, and raked fur strokes radiating from the spine.",
       "module": "residential",
-      "generator": "PROPS.wallMirror",
+      "generator": "PROPS.furPelt",
       "type": "prop",
       "parameters": {
         "w": {
-          "default": 54,
+          "default": 150,
           "kind": "bounded",
-          "min": 40,
-          "max": 81,
+          "min": 90,
+          "max": 220,
           "integer": false,
-          "samples": []
+          "samples": [
+            120,
+            150,
+            185
+          ]
+        },
+        "h": {
+          "default": 84,
+          "kind": "bounded",
+          "min": 52,
+          "max": 130,
+          "integer": false,
+          "samples": [
+            68,
+            84,
+            102
+          ]
+        },
+        "color": {
+          "default": [
+            132,
+            98,
+            66
+          ],
+          "values": [
+            [
+              132,
+              98,
+              66
+            ],
+            [
+              94,
+              68,
+              48
+            ],
+            [
+              164,
+              132,
+              98
+            ],
+            [
+              72,
+              56,
+              48
+            ]
+          ],
+          "kind": "enum"
         }
       },
       "dimensions": [
-        54,
-        16
+        220,
+        136
+      ],
+      "footprint": [
+        150,
+        84
       ],
       "variants": {
-        "count": 3,
+        "count": 4,
         "options": [
-          {}
+          {},
+          {
+            "color": [
+              94,
+              68,
+              48
+            ]
+          },
+          {
+            "color": [
+              164,
+              132,
+              98
+            ]
+          }
         ]
       },
       "components": [],
@@ -9535,15 +10213,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 103424,
+      "estimatedBytes": 1436160,
       "dependencies": [],
-      "placement": "Mount flush on interior wall above cabinet or dresser.",
+      "placement": "Place on stone or timber floors in halls, lodges, or studies. Flat; does not block movement.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "wallMirror"
+        "furPelt"
       ]
     },
     {
@@ -9629,117 +10307,51 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
-      "id": "bench",
-      "name": "Long Wooden Bench",
+      "id": "roomDivider",
+      "name": "Folding Room Divider",
       "category": "Residential furniture",
-      "description": "Plank bench with iron cross-brackets.",
+      "description": "Three-panel zig-zag wooden and fabric privacy screen with brass hinges.",
       "module": "residential",
-      "generator": "PROPS.bench",
+      "generator": "PROPS.roomDivider",
       "type": "prop",
       "parameters": {
-        "w": {
-          "default": 108,
-          "kind": "bounded",
-          "min": 81,
-          "max": 162,
-          "integer": false,
-          "samples": []
-        },
-        "color": {
-          "default": "TONE.wood",
+        "wood": {
+          "default": "TONE.darkwood",
           "values": [
-            "TONE.wood"
+            "TONE.darkwood"
           ],
           "kind": "enum",
           "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        108,
-        26
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 228352,
-      "dependencies": [],
-      "placement": "Pair alongside long tables, hearths, or entry corridors.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bench"
-      ]
-    },
-    {
-      "id": "fourPosterBed",
-      "name": "Noble Four-Poster Bed",
-      "category": "Residential furniture",
-      "description": "Ornate four-poster canopy bed with carved finials, bronze rails, and gathered drapes.",
-      "module": "residential",
-      "generator": "PROPS.fourPosterBed",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 116,
-          "kind": "bounded",
-          "min": 87,
-          "max": 174,
-          "integer": false,
-          "samples": []
-        },
-        "h": {
-          "default": 128,
-          "kind": "bounded",
-          "min": 96,
-          "max": 192,
-          "integer": false,
-          "samples": []
-        },
-        "wood": {
-          "default": [
-            92,
-            54,
-            34
-          ],
-          "values": [
-            [
-              92,
-              54,
-              34
-            ]
-          ],
-          "kind": "enum"
         },
         "color": {
           "default": [
-            112,
-            32,
-            56
+            148,
+            126,
+            86
           ],
           "values": [
             [
-              112,
-              32,
-              56
+              148,
+              126,
+              86
+            ],
+            [
+              98,
+              75,
+              133
+            ],
+            [
+              115,
+              59,
+              63
             ]
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        116,
-        128
+        132,
+        26
       ],
       "variants": {
         "count": 3,
@@ -9753,15 +10365,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 675840,
+      "estimatedBytes": 259072,
       "dependencies": [],
-      "placement": "Centrepiece of noble bedrooms; head against wall.",
+      "placement": "Partition dressing corners in noble bedrooms or studies.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "fourPosterBed"
+        "roomDivider"
       ]
     },
     {
@@ -9910,6 +10522,64 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
+      "id": "sideTable",
+      "name": "Bedside / End Table",
+      "category": "Residential furniture",
+      "description": "Small round or square end table with linen doily.",
+      "module": "residential",
+      "generator": "PROPS.sideTable",
+      "type": "prop",
+      "parameters": {
+        "r": {
+          "default": 19,
+          "kind": "scale",
+          "samples": []
+        },
+        "shape": {
+          "default": "round",
+          "values": [
+            "round",
+            "square"
+          ],
+          "kind": "enum"
+        },
+        "color": {
+          "default": "TONE.wood",
+          "values": [
+            "TONE.wood"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        38,
+        38
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 120832,
+      "dependencies": [],
+      "placement": "Flank beds or armchairs; top fits candles or small props.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "sideTable"
+      ]
+    },
+    {
       "id": "stool",
       "name": "Stool",
       "category": "Residential furniture",
@@ -9958,119 +10628,6 @@
         "stool"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
-    },
-    {
-      "id": "wardrobe",
-      "name": "Tall Oak Wardrobe",
-      "category": "Residential furniture",
-      "description": "Heavy bevelled wardrobe with twin brass handles.",
-      "module": "residential",
-      "generator": "PROPS.wardrobe",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 112,
-          "kind": "bounded",
-          "min": 84,
-          "max": 168,
-          "integer": false,
-          "samples": []
-        },
-        "color": {
-          "default": "TONE.darkwood",
-          "values": [
-            "TONE.darkwood"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        112,
-        44
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 306176,
-      "dependencies": [],
-      "placement": "Flush against wall (back at -y, doors face +y).",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "wardrobe"
-      ]
-    },
-    {
-      "id": "bunkBed",
-      "name": "Timber Bunk Bed",
-      "category": "Residential furniture",
-      "description": "Barracks or inn bunk bed with corner posts, guard rail, and side ladder.",
-      "module": "residential",
-      "generator": "PROPS.bunkBed",
-      "type": "prop",
-      "parameters": {
-        "wood": {
-          "default": "TONE.wood",
-          "values": [
-            "TONE.wood"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        },
-        "color": {
-          "default": [
-            78,
-            92,
-            66
-          ],
-          "values": [
-            [
-              78,
-              92,
-              66
-            ]
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        78,
-        118
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 436224,
-      "dependencies": [],
-      "placement": "Align against barracks or dormitory walls with clearance on ladder side (+x).",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bunkBed"
-      ]
     },
     {
       "id": "tapestry",
@@ -10141,6 +10698,104 @@
       ]
     },
     {
+      "id": "wallMirror",
+      "name": "Gilded Wall Mirror",
+      "category": "Residential furniture",
+      "description": "Gold-framed wall mirror with high-shine reflective glass band.",
+      "module": "residential",
+      "generator": "PROPS.wallMirror",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 54,
+          "kind": "bounded",
+          "min": 40,
+          "max": 81,
+          "integer": false,
+          "samples": []
+        }
+      },
+      "dimensions": [
+        54,
+        16
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 103424,
+      "dependencies": [],
+      "placement": "Mount flush on interior wall above cabinet or dresser.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "wallMirror"
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Tall Oak Wardrobe",
+      "category": "Residential furniture",
+      "description": "Heavy bevelled wardrobe with twin brass handles.",
+      "module": "residential",
+      "generator": "PROPS.wardrobe",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 112,
+          "kind": "bounded",
+          "min": 84,
+          "max": 168,
+          "integer": false,
+          "samples": []
+        },
+        "color": {
+          "default": "TONE.darkwood",
+          "values": [
+            "TONE.darkwood"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        112,
+        44
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 306176,
+      "dependencies": [],
+      "placement": "Flush against wall (back at -y, doors face +y).",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "wardrobe"
+      ]
+    },
+    {
       "id": "abandonedGear",
       "name": "Abandoned Adventurer Gear",
       "category": "Storage and environmental details",
@@ -10174,6 +10829,165 @@
       },
       "staticComponents": [
         "abandonedGear"
+      ]
+    },
+    {
+      "id": "bloodstain",
+      "name": "Floor Bloodstain",
+      "category": "Storage and environmental details",
+      "description": "Glossy dark crimson splatter and droplets on stone or wood.",
+      "module": "storage-details",
+      "generator": "PROPS.bloodstain",
+      "type": "prop",
+      "parameters": {
+        "r": {
+          "default": 24,
+          "kind": "scale",
+          "samples": []
+        }
+      },
+      "dimensions": [
+        58,
+        58
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 225280,
+      "dependencies": [],
+      "placement": "Paint after floors and before furniture for encounter clues.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bloodstain"
+      ]
+    },
+    {
+      "id": "bottleCluster",
+      "name": "Dusty Floor Bottles",
+      "category": "Storage and environmental details",
+      "description": "Scattered upright and tipped dusty glass bottles.",
+      "module": "storage-details",
+      "generator": "PROPS.bottleCluster",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        36,
+        32
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 108544,
+      "dependencies": [],
+      "placement": "Scatter near barrels, tavern corners, or abandoned camps.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bottleCluster"
+      ]
+    },
+    {
+      "id": "brokenFurniture",
+      "name": "Splintered Broken Furniture",
+      "category": "Storage and environmental details",
+      "description": "Shattered timber chair/crate planks and bent iron strap.",
+      "module": "storage-details",
+      "generator": "PROPS.brokenFurniture",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "TONE.wood",
+          "values": [
+            "TONE.wood"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        58,
+        52
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 234496,
+      "dependencies": [],
+      "placement": "Scatter in abandoned, ransacked, or battle-scarred rooms.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "brokenFurniture"
+      ]
+    },
+    {
+      "id": "ceramicJars",
+      "name": "Glazed Ceramic Jars",
+      "category": "Storage and environmental details",
+      "description": "Cluster of three terracotta and stoneware storage amphorae.",
+      "module": "storage-details",
+      "generator": "PROPS.ceramicJars",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        48,
+        42
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 164864,
+      "dependencies": [],
+      "placement": "Corner storage clutter for cellars, kitchens, and tombs.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "ceramicJars"
       ]
     },
     {
@@ -10272,6 +11086,42 @@
       "parameterReference": "../references/engine-api.md#library"
     },
     {
+      "id": "coinScatter",
+      "name": "Loose Coin Scatter",
+      "category": "Storage and environmental details",
+      "description": "Sprinkling of glinting gold and silver coins on the floor.",
+      "module": "storage-details",
+      "generator": "PROPS.coinScatter",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        42,
+        42
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 107520,
+      "dependencies": [],
+      "placement": "Lead trails from chests, treasure piles, or ambush sites.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "coinScatter"
+      ]
+    },
+    {
       "id": "crate",
       "name": "Crate",
       "category": "Storage and environmental details",
@@ -10331,59 +11181,17 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
-      "id": "mossPatch",
-      "name": "Creeping Cellar Moss",
+      "id": "floorCrack",
+      "name": "Weathered Floor Fissure",
       "category": "Storage and environmental details",
-      "description": "Organic cluster of damp green cellar moss and lichen.",
+      "description": "Branching stone floor crack surrounded by loose stone chips.",
       "module": "storage-details",
-      "generator": "PROPS.mossPatch",
-      "type": "prop",
-      "parameters": {
-        "r": {
-          "default": 26,
-          "kind": "scale",
-          "samples": []
-        }
-      },
-      "dimensions": [
-        54,
-        54
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 191488,
-      "dependencies": [],
-      "placement": "Tuck along damp walls, corners, and flagstones.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "mossPatch"
-      ]
-    },
-    {
-      "id": "bottleCluster",
-      "name": "Dusty Floor Bottles",
-      "category": "Storage and environmental details",
-      "description": "Scattered upright and tipped dusty glass bottles.",
-      "module": "storage-details",
-      "generator": "PROPS.bottleCluster",
+      "generator": "PROPS.floorCrack",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        36,
-        32
+        66,
+        40
       ],
       "variants": {
         "count": 6,
@@ -10397,129 +11205,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 108544,
+      "estimatedBytes": 242688,
       "dependencies": [],
-      "placement": "Scatter near barrels, tavern corners, or abandoned camps.",
+      "placement": "Break up uniform stone floors in ruins and cellars.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "bottleCluster"
-      ]
-    },
-    {
-      "id": "bloodstain",
-      "name": "Floor Bloodstain",
-      "category": "Storage and environmental details",
-      "description": "Glossy dark crimson splatter and droplets on stone or wood.",
-      "module": "storage-details",
-      "generator": "PROPS.bloodstain",
-      "type": "prop",
-      "parameters": {
-        "r": {
-          "default": 24,
-          "kind": "scale",
-          "samples": []
-        }
-      },
-      "dimensions": [
-        58,
-        58
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 225280,
-      "dependencies": [],
-      "placement": "Paint after floors and before furniture for encounter clues.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "bloodstain"
-      ]
-    },
-    {
-      "id": "ceramicJars",
-      "name": "Glazed Ceramic Jars",
-      "category": "Storage and environmental details",
-      "description": "Cluster of three terracotta and stoneware storage amphorae.",
-      "module": "storage-details",
-      "generator": "PROPS.ceramicJars",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        48,
-        42
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 164864,
-      "dependencies": [],
-      "placement": "Corner storage clutter for cellars, kitchens, and tombs.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "ceramicJars"
-      ]
-    },
-    {
-      "id": "coinScatter",
-      "name": "Loose Coin Scatter",
-      "category": "Storage and environmental details",
-      "description": "Sprinkling of glinting gold and silver coins on the floor.",
-      "module": "storage-details",
-      "generator": "PROPS.coinScatter",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        42,
-        42
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 107520,
-      "dependencies": [],
-      "placement": "Lead trails from chests, treasure piles, or ambush sites.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "coinScatter"
+        "floorCrack"
       ]
     },
     {
@@ -10564,6 +11258,48 @@
       },
       "staticComponents": [
         "footprints"
+      ]
+    },
+    {
+      "id": "mossPatch",
+      "name": "Creeping Cellar Moss",
+      "category": "Storage and environmental details",
+      "description": "Organic cluster of damp green cellar moss and lichen.",
+      "module": "storage-details",
+      "generator": "PROPS.mossPatch",
+      "type": "prop",
+      "parameters": {
+        "r": {
+          "default": 26,
+          "kind": "scale",
+          "samples": []
+        }
+      },
+      "dimensions": [
+        54,
+        54
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 191488,
+      "dependencies": [],
+      "placement": "Tuck along damp walls, corners, and flagstones.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "mossPatch"
       ]
     },
     {
@@ -10726,51 +11462,6 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
-      "id": "brokenFurniture",
-      "name": "Splintered Broken Furniture",
-      "category": "Storage and environmental details",
-      "description": "Shattered timber chair/crate planks and bent iron strap.",
-      "module": "storage-details",
-      "generator": "PROPS.brokenFurniture",
-      "type": "prop",
-      "parameters": {
-        "color": {
-          "default": "TONE.wood",
-          "values": [
-            "TONE.wood"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        58,
-        52
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 234496,
-      "dependencies": [],
-      "placement": "Scatter in abandoned, ransacked, or battle-scarred rooms.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "brokenFurniture"
-      ]
-    },
-    {
       "id": "treasurePile",
       "name": "Treasure Hoard Pile",
       "category": "Storage and environmental details",
@@ -10880,42 +11571,6 @@
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
     },
     {
-      "id": "floorCrack",
-      "name": "Weathered Floor Fissure",
-      "category": "Storage and environmental details",
-      "description": "Branching stone floor crack surrounded by loose stone chips.",
-      "module": "storage-details",
-      "generator": "PROPS.floorCrack",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        66,
-        40
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 242688,
-      "dependencies": [],
-      "placement": "Break up uniform stone floors in ruins and cellars.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "floorCrack"
-      ]
-    },
-    {
       "id": "wovenBasket",
       "name": "Woven Wicker Basket",
       "category": "Storage and environmental details",
@@ -10968,53 +11623,55 @@
       ]
     },
     {
-      "id": "tankardCluster",
-      "name": "Ale Tankards & Mugs",
+      "id": "barStool",
+      "name": "Leather-Topped Bar Stool",
       "category": "Taverns and inns",
-      "description": "Cluster of pewter tankards filled with frothy amber ale.",
+      "description": "Turned-wood bar stool with brass footring and studded leather seat.",
       "module": "tavern",
-      "generator": "PROPS.tankardCluster",
+      "generator": "PROPS.barStool",
       "type": "prop",
-      "parameters": {},
+      "parameters": {
+        "color": {
+          "default": [
+            128,
+            78,
+            44
+          ],
+          "values": [
+            [
+              128,
+              78,
+              44
+            ]
+          ],
+          "kind": "enum"
+        },
+        "leather": {
+          "default": true,
+          "values": [
+            true
+          ],
+          "kind": "enum"
+        },
+        "seat": {
+          "default": [
+            112,
+            42,
+            36
+          ],
+          "values": [
+            [
+              112,
+              42,
+              36
+            ]
+          ],
+          "kind": "enum"
+        }
+      },
       "dimensions": [
-        34,
-        34
-      ],
-      "variants": {
-        "count": 6,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 96256,
-      "dependencies": [],
-      "placement": "Tabletop scatter on tavern counters and dining tables.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "tankardCluster"
-      ]
-    },
-    {
-      "id": "servingTray",
-      "name": "Copper Tavern Serving Tray",
-      "category": "Taverns and inns",
-      "description": "Round bronze-rimmed serving tray carrying two mugs and a stew bowl.",
-      "module": "tavern",
-      "generator": "PROPS.servingTray",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        36,
-        36
+        28,
+        28
       ],
       "variants": {
         "count": 4,
@@ -11028,15 +11685,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 108544,
+      "estimatedBytes": 73728,
       "dependencies": [],
-      "placement": "Place on bar counters or dining tables.",
+      "placement": "Line along the patron side of tavernCounter.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "servingTray"
+        "barStool"
       ]
     },
     {
@@ -11122,36 +11779,20 @@
       ]
     },
     {
-      "id": "tavernSign",
-      "name": "Hanging Tavern Sign",
+      "id": "foodPlatter",
+      "name": "Roast Food Platter",
       "category": "Taverns and inns",
-      "description": "Painted wooden inn signboard suspended from a wrought-iron bracket.",
+      "description": "Wooden serving board with roast joint, crusty bread, and greens.",
       "module": "tavern",
-      "generator": "PROPS.tavernSign",
+      "generator": "PROPS.foodPlatter",
       "type": "prop",
-      "parameters": {
-        "color": {
-          "default": [
-            124,
-            78,
-            44
-          ],
-          "values": [
-            [
-              124,
-              78,
-              44
-            ]
-          ],
-          "kind": "enum"
-        }
-      },
+      "parameters": {},
       "dimensions": [
-        56,
-        46
+        48,
+        30
       ],
       "variants": {
-        "count": 3,
+        "count": 5,
         "options": [
           {}
         ]
@@ -11162,60 +11803,15 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 197632,
+      "estimatedBytes": 164864,
       "dependencies": [],
-      "placement": "Project outward from exterior tavern wall near entrance.",
+      "placement": "Centre of dining or feast tables.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "tavernSign"
-      ]
-    },
-    {
-      "id": "noticeBoard",
-      "name": "Inn Notice Board",
-      "category": "Taverns and inns",
-      "description": "Wall-mounted cork and timber board pinned with parchment quest bills.",
-      "module": "tavern",
-      "generator": "PROPS.noticeBoard",
-      "type": "prop",
-      "parameters": {
-        "w": {
-          "default": 88,
-          "kind": "bounded",
-          "min": 66,
-          "max": 132,
-          "integer": false,
-          "samples": []
-        }
-      },
-      "dimensions": [
-        88,
-        20
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 158720,
-      "dependencies": [],
-      "placement": "Mount near tavern entrance or guild hall wall.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "noticeBoard"
+        "foodPlatter"
       ]
     },
     {
@@ -11265,55 +11861,26 @@
       "family": "Cooperage"
     },
     {
-      "id": "barStool",
-      "name": "Leather-Topped Bar Stool",
+      "id": "noticeBoard",
+      "name": "Inn Notice Board",
       "category": "Taverns and inns",
-      "description": "Turned-wood bar stool with brass footring and studded leather seat.",
+      "description": "Wall-mounted cork and timber board pinned with parchment quest bills.",
       "module": "tavern",
-      "generator": "PROPS.barStool",
+      "generator": "PROPS.noticeBoard",
       "type": "prop",
       "parameters": {
-        "color": {
-          "default": [
-            128,
-            78,
-            44
-          ],
-          "values": [
-            [
-              128,
-              78,
-              44
-            ]
-          ],
-          "kind": "enum"
-        },
-        "leather": {
-          "default": true,
-          "values": [
-            true
-          ],
-          "kind": "enum"
-        },
-        "seat": {
-          "default": [
-            112,
-            42,
-            36
-          ],
-          "values": [
-            [
-              112,
-              42,
-              36
-            ]
-          ],
-          "kind": "enum"
+        "w": {
+          "default": 88,
+          "kind": "bounded",
+          "min": 66,
+          "max": 132,
+          "integer": false,
+          "samples": []
         }
       },
       "dimensions": [
-        28,
-        28
+        88,
+        20
       ],
       "variants": {
         "count": 4,
@@ -11327,16 +11894,180 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 73728,
+      "estimatedBytes": 158720,
       "dependencies": [],
-      "placement": "Line along the patron side of tavernCounter.",
+      "placement": "Mount near tavern entrance or guild hall wall.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "barStool"
+        "noticeBoard"
       ]
+    },
+    {
+      "id": "servingTray",
+      "name": "Copper Tavern Serving Tray",
+      "category": "Taverns and inns",
+      "description": "Round bronze-rimmed serving tray carrying two mugs and a stew bowl.",
+      "module": "tavern",
+      "generator": "PROPS.servingTray",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        36,
+        36
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 108544,
+      "dependencies": [],
+      "placement": "Place on bar counters or dining tables.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "servingTray"
+      ]
+    },
+    {
+      "id": "smallAleKeg",
+      "name": "Small Coopered Ale Keg",
+      "category": "Taverns and inns",
+      "description": "Compact bulging coopered ale keg with curved oak staves, 4 taut iron hoops, and wooden bung.",
+      "module": "cooperage",
+      "generator": "PROPS.smallAleKeg",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "wood tone",
+          "values": [
+            "wood tone"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        54,
+        38
+      ],
+      "variants": {
+        "count": 5,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 144384,
+      "dependencies": [],
+      "placement": "Place on bar counters, carts, or compact tavern corners.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "smallAleKeg"
+      ],
+      "family": "Cooperage"
+    },
+    {
+      "id": "tankardCluster",
+      "name": "Ale Tankards & Mugs",
+      "category": "Taverns and inns",
+      "description": "Cluster of pewter tankards filled with frothy amber ale.",
+      "module": "tavern",
+      "generator": "PROPS.tankardCluster",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        34,
+        34
+      ],
+      "variants": {
+        "count": 6,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 96256,
+      "dependencies": [],
+      "placement": "Tabletop scatter on tavern counters and dining tables.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "tankardCluster"
+      ]
+    },
+    {
+      "id": "tappedTavernKeg",
+      "name": "Tapped Tavern Keg",
+      "category": "Taverns and inns",
+      "description": "Cradled coopered tavern keg fitted with a forged brass tap spigot, T-handle, ale drip stain, and wooden catch pail.",
+      "module": "cooperage",
+      "generator": "PROPS.tappedTavernKeg",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "wood tone",
+          "values": [
+            "wood tone"
+          ],
+          "kind": "enum",
+          "useGeneratorDefault": true
+        }
+      },
+      "dimensions": [
+        96,
+        56
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 312320,
+      "dependencies": [],
+      "placement": "Spigot points east (+x); place behind tavernCounter.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "tappedTavernKeg"
+      ],
+      "family": "Cooperage"
     },
     {
       "id": "tavernCounter",
@@ -11407,20 +12138,36 @@
       ]
     },
     {
-      "id": "foodPlatter",
-      "name": "Roast Food Platter",
+      "id": "tavernSign",
+      "name": "Hanging Tavern Sign",
       "category": "Taverns and inns",
-      "description": "Wooden serving board with roast joint, crusty bread, and greens.",
+      "description": "Painted wooden inn signboard suspended from a wrought-iron bracket.",
       "module": "tavern",
-      "generator": "PROPS.foodPlatter",
+      "generator": "PROPS.tavernSign",
       "type": "prop",
-      "parameters": {},
+      "parameters": {
+        "color": {
+          "default": [
+            124,
+            78,
+            44
+          ],
+          "values": [
+            [
+              124,
+              78,
+              44
+            ]
+          ],
+          "kind": "enum"
+        }
+      },
       "dimensions": [
-        48,
-        30
+        56,
+        46
       ],
       "variants": {
-        "count": 5,
+        "count": 3,
         "options": [
           {}
         ]
@@ -11431,108 +12178,16 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 164864,
+      "estimatedBytes": 197632,
       "dependencies": [],
-      "placement": "Centre of dining or feast tables.",
+      "placement": "Project outward from exterior tavern wall near entrance.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "foodPlatter"
+        "tavernSign"
       ]
-    },
-    {
-      "id": "smallAleKeg",
-      "name": "Small Coopered Ale Keg",
-      "category": "Taverns and inns",
-      "description": "Compact bulging coopered ale keg with curved oak staves, 4 taut iron hoops, and wooden bung.",
-      "module": "cooperage",
-      "generator": "PROPS.smallAleKeg",
-      "type": "prop",
-      "parameters": {
-        "color": {
-          "default": "wood tone",
-          "values": [
-            "wood tone"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        54,
-        38
-      ],
-      "variants": {
-        "count": 5,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 144384,
-      "dependencies": [],
-      "placement": "Place on bar counters, carts, or compact tavern corners.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "smallAleKeg"
-      ],
-      "family": "Cooperage"
-    },
-    {
-      "id": "tappedTavernKeg",
-      "name": "Tapped Tavern Keg",
-      "category": "Taverns and inns",
-      "description": "Cradled coopered tavern keg fitted with a forged brass tap spigot, T-handle, ale drip stain, and wooden catch pail.",
-      "module": "cooperage",
-      "generator": "PROPS.tappedTavernKeg",
-      "type": "prop",
-      "parameters": {
-        "color": {
-          "default": "wood tone",
-          "values": [
-            "wood tone"
-          ],
-          "kind": "enum",
-          "useGeneratorDefault": true
-        }
-      },
-      "dimensions": [
-        96,
-        56
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 312320,
-      "dependencies": [],
-      "placement": "Spigot points east (+x); place behind tavernCounter.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "tappedTavernKeg"
-      ],
-      "family": "Cooperage"
     },
     {
       "id": "uprightBarrel",
@@ -11756,59 +12411,6 @@
       },
       "staticComponents": [
         "altar"
-      ]
-    },
-    {
-      "id": "ritualVessels",
-      "name": "Ceremonial vessels",
-      "category": "Temples and religious environments",
-      "description": "A set of sacred vessels on a small embroidered cloth: a chalice, a lidded ewer and a paten.",
-      "module": "religious",
-      "generator": "PROPS.ritualVessels",
-      "type": "prop",
-      "parameters": {
-        "metal": {
-          "default": "gold",
-          "values": [
-            "gold",
-            "silver",
-            "bronze"
-          ],
-          "description": "metal",
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        100,
-        100
-      ],
-      "footprint": [
-        70,
-        56
-      ],
-      "variants": {
-        "count": 3,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 360000,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "On altars and side tables, in reliquaries, carried in procession. Under one square; place on top of an altar with scale .8.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "ritualVessels"
       ]
     },
     {
@@ -12141,6 +12743,59 @@
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     },
     {
+      "id": "ritualVessels",
+      "name": "Ceremonial vessels",
+      "category": "Temples and religious environments",
+      "description": "A set of sacred vessels on a small embroidered cloth: a chalice, a lidded ewer and a paten.",
+      "module": "religious",
+      "generator": "PROPS.ritualVessels",
+      "type": "prop",
+      "parameters": {
+        "metal": {
+          "default": "gold",
+          "values": [
+            "gold",
+            "silver",
+            "bronze"
+          ],
+          "description": "metal",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        100,
+        100
+      ],
+      "footprint": [
+        70,
+        56
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 360000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "On altars and side tables, in reliquaries, carried in procession. Under one square; place on top of an altar with scale .8.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "ritualVessels"
+      ]
+    },
+    {
       "id": "statue",
       "name": "Statue",
       "category": "Temples and religious environments",
@@ -12451,59 +13106,6 @@
         "bush"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
-    },
-    {
-      "id": "vines",
-      "name": "Creeping vines",
-      "category": "Vegetation and fungi",
-      "description": "A run of creeping vine: twisting stems and broad leaves trailing across stone or earth.",
-      "module": "vegetation",
-      "generator": "PROPS.vines",
-      "type": "prop",
-      "parameters": {
-        "tone": {
-          "default": "green",
-          "values": [
-            "green",
-            "dark",
-            "autumn"
-          ],
-          "description": "leaf colour",
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        220,
-        100
-      ],
-      "footprint": [
-        180,
-        50
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 792000,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "Along the foot of ruined walls, over rubble, across a doorway. Chain several runs end to end with small turns. 3 squares long.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "vines"
-      ]
     },
     {
       "id": "fern",
@@ -13121,6 +13723,59 @@
       ]
     },
     {
+      "id": "vines",
+      "name": "Creeping vines",
+      "category": "Vegetation and fungi",
+      "description": "A run of creeping vine: twisting stems and broad leaves trailing across stone or earth.",
+      "module": "vegetation",
+      "generator": "PROPS.vines",
+      "type": "prop",
+      "parameters": {
+        "tone": {
+          "default": "green",
+          "values": [
+            "green",
+            "dark",
+            "autumn"
+          ],
+          "description": "leaf colour",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        220,
+        100
+      ],
+      "footprint": [
+        180,
+        50
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 792000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Along the foot of ruined walls, over rubble, across a doorway. Chain several runs end to end with small turns. 3 squares long.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "vines"
+      ]
+    },
+    {
       "id": "animalNest",
       "name": "Animal nest",
       "category": "Wilderness and natural objects",
@@ -13188,58 +13843,6 @@
       ]
     },
     {
-      "id": "carcass",
-      "name": "Animal remains",
-      "category": "Wilderness and natural objects",
-      "description": "The picked skeleton of a large animal: skull, spine and arched ribs, with scattered leg bones.",
-      "module": "wilderness",
-      "generator": "PROPS.carcass",
-      "type": "prop",
-      "parameters": {
-        "kind": {
-          "default": "deer",
-          "values": [
-            "deer",
-            "beast"
-          ],
-          "description": "deer: antlered; beast: horned and heavier",
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        220,
-        150
-      ],
-      "footprint": [
-        180,
-        110
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 1188000,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "Wilderness trails, lairs, wastes, outside caves: signs of a predator. Does not block. Three squares long.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "carcass"
-      ]
-    },
-    {
       "id": "birch",
       "name": "Birch tree",
       "category": "Wilderness and natural objects",
@@ -13301,6 +13904,58 @@
       },
       "staticComponents": [
         "birch"
+      ]
+    },
+    {
+      "id": "carcass",
+      "name": "Animal remains",
+      "category": "Wilderness and natural objects",
+      "description": "The picked skeleton of a large animal: skull, spine and arched ribs, with scattered leg bones.",
+      "module": "wilderness",
+      "generator": "PROPS.carcass",
+      "type": "prop",
+      "parameters": {
+        "kind": {
+          "default": "deer",
+          "values": [
+            "deer",
+            "beast"
+          ],
+          "description": "deer: antlered; beast: horned and heavier",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        220,
+        150
+      ],
+      "footprint": [
+        180,
+        110
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1188000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Wilderness trails, lairs, wastes, outside caves: signs of a predator. Does not block. Three squares long.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "carcass"
       ]
     },
     {
@@ -13750,6 +14405,48 @@
       ]
     },
     {
+      "id": "roots",
+      "name": "Surface roots",
+      "category": "Wilderness and natural objects",
+      "description": "Gnarled roots breaking out of a wall or bank and fanning across the floor before diving back into the earth.",
+      "module": "wilderness",
+      "generator": "PROPS.roots",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        300,
+        250
+      ],
+      "footprint": [
+        240,
+        190
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 2700000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "The flat (left) edge against a cave wall, a tomb wall or the base of a great tree. Difficult terrain. About 4 x 3 squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "roots"
+      ]
+    },
+    {
       "id": "stump",
       "name": "Stump",
       "category": "Wilderness and natural objects",
@@ -13794,48 +14491,6 @@
         "stump"
       ],
       "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)"
-    },
-    {
-      "id": "roots",
-      "name": "Surface roots",
-      "category": "Wilderness and natural objects",
-      "description": "Gnarled roots breaking out of a wall or bank and fanning across the floor before diving back into the earth.",
-      "module": "wilderness",
-      "generator": "PROPS.roots",
-      "type": "prop",
-      "parameters": {},
-      "dimensions": [
-        300,
-        250
-      ],
-      "footprint": [
-        240,
-        190
-      ],
-      "variants": {
-        "count": 4,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 2700000,
-      "dependencies": [
-        "scenic-brushes"
-      ],
-      "placement": "The flat (left) edge against a cave wall, a tomb wall or the base of a great tree. Difficult terrain. About 4 x 3 squares.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "roots"
-      ]
     },
     {
       "id": "tree",
@@ -13949,104 +14604,6 @@
       "staticComponents": [
         "willow"
       ]
-    },
-    {
-      "id": "windowGlass",
-      "name": "Window glass",
-      "category": "Architecture and construction",
-      "description": "Separate diamond-paned glass layer for a cottage window.",
-      "module": "countryside.js",
-      "type": "legacy-painter",
-      "generator": "windowGlass",
-      "parameters": {
-        "width": {
-          "default": 56,
-          "values": [
-            56,
-            48
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        56,
-        20
-      ],
-      "variants": {
-        "count": 1,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": null
-      },
-      "estimatedBytes": 35840,
-      "dependencies": [],
-      "placement": "Use the factory in room.sprites and place with put().",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [],
-      "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
-      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
-    },
-    {
-      "id": "coals",
-      "name": "Hearth coals",
-      "category": "Lighting fixtures",
-      "description": "Glowing coal bed for a hearth, animated through engine glow.",
-      "module": "countryside.js",
-      "type": "legacy-painter",
-      "generator": "coals",
-      "parameters": {
-        "width": {
-          "default": 80,
-          "values": [
-            80,
-            60
-          ],
-          "kind": "enum"
-        },
-        "height": {
-          "default": 50,
-          "values": [
-            50,
-            42
-          ],
-          "kind": "enum"
-        }
-      },
-      "dimensions": [
-        80,
-        50
-      ],
-      "variants": {
-        "count": 1,
-        "options": [
-          {}
-        ]
-      },
-      "components": [],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": null
-      },
-      "estimatedBytes": 128000,
-      "dependencies": [],
-      "placement": "Use the factory in room.sprites and place with put().",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [],
-      "parameterReference": "../references/engine-api.md#library (the values here are gallery presets; the legacy painter still accepts its documented inputs)",
-      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
     }
   ]
 }

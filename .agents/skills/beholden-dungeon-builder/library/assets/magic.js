@@ -188,3 +188,36 @@ registerScenicProp('arcaneMirror',{cat:'magic',name:'Arcane mirror',desc:'A tall
   for(const s of[-1,1]){const ft=smooth([[s*16,40],[s*28,52],[s*12,54]]);ScenicBrush.metalFill(L,ft,fr,{b:[-28,40,56,14]})}
   const gl=new Path2D();gl.ellipse(0,-6,22,40,0,0,TAU);fill(L,gl,'#12141c',mat(120,255));
   const g=L.a.createLinearGradient(-22,-46,22,34);g.addColorStop(0,'#c0d0e060');g.addColorStop(.3,'#00000000');g.addColorStop(.7,'#00000000');g.addColorStop(1,'#c0d0e020');L.a.fillStyle=g;L.a.fill(gl);ink(L,gl,1.6)}});
+
+registerScenicProp('portalDoorway',{cat:'magic',name:'Free-standing portal doorway',desc:'A carved free-standing stone lintel, twin jambs and stepped threshold with a glowing keystone and optional dark portal void.',
+ params:{color:{def:'violet',values:Object.keys(ARC),desc:'keystone glow colour'},void:{def:true,values:[true,false],desc:'show the dark portal void in the threshold'}},
+ n:2,box:[240,140],shade:[10,16],foot:[200,90],gallery:[{color:'azure',void:true},{color:'ember',void:false}],
+ glows:o=>[[0,-34,.6,arcLight(ARC[o.color||'violet'])]],
+ place:'At a ritual arrival point, planar dock or sanctum focus. Blocks movement through the jambs; 3.5 x 1.5 squares.',
+ make:(L,o)=>{const col=ARC[o.color||'violet'];
+  const th=slab(-92,-12,184,40,1.2,4);dropShadow(L,th,12);stone(L,th,-92,-12,184,40,[92,84,104],{top:150,ink:2.6});
+  for(let i=0;i<5;i++)ink(L,line([-80+i*40,-8],[-80+i*40,26]),1.4,'#0a060c88',mat(120));
+  if(o.void!==false){const v=box(-58,-14,116,34,3);fill(L,v,'#0d0618',mat(40,0,40));ink(L,v,2)}
+  for(const x of[-76,76]){const q=[x-18,-40,36,62];dropShadow(L,slab(...q),12);stone(L,slab(...q,1.2,5),...q,[120,108,134],{top:226,ink:2.8,hatch:3,shine:30});
+   for(let k=0;k<3;k++)ink(L,line([x-12,-26+k*18],[x+12,-26+k*18]),1.6,'#ffffff20',mat(240))}
+  const li=slab(-100,-48,200,28,1.2,5);dropShadow(L,li,14);stone(L,li,-100,-48,200,28,[134,120,148],{top:242,ink:3,hatch:4,shine:40});
+  for(let i=0;i<9;i++){const x=-84+i*21;if(Math.abs(x)<16)continue;engrave(L,poly([[x,-40],[x+6,-34],[x,-28],[x-6,-34]]),1.4)}
+  const k=poly([[-14,-50],[14,-50],[9,-18],[-9,-18]]);stone(L,k,-14,-50,28,32,[152,138,164],{top:248,ink:2.4});
+  fill(L,circle(0,-34,6.5),rgb(col),mat(242,230,255));ink(L,circle(0,-34,6.5),1.6);fill(L,circle(-2,-36,2),'#ffffffd0')}});
+
+registerScenicProp('arcaneFracture',{cat:'magic',name:'Arcane energy fracture',desc:'A branching glowing floor fissure leaking raw arcane energy through cracked stonework.',
+ params:{color:{def:'violet',values:Object.keys(ARC),desc:'energy glow colour'}},
+ n:4,box:[190,110],turn:TAU,shade:null,foot:[140,70],gallery:[{color:'azure'},{color:'ember'}],
+ glows:o=>[[0,0,.5,arcLight(ARC[o.color||'violet'])]],
+ place:'Radiating from an unstable engine, portal ring or planar rift. Flat on the floor; does not block movement.',
+ make:(L,o)=>{const col=ARC[o.color||'violet'];
+  const branch=(x,y,len,ang,w,depth)=>{
+   let px=x,py=y,a=ang;const pts=[[x,y]];
+   for(let d=0;d<len;d+=rr(14,24)){a+=rr(-.38,.38);px+=Math.cos(a)*18;py+=Math.sin(a)*18;pts.push([px,py])}
+   const p=line(...pts);
+   ink(L,p,w+4,'#0d0716',mat(50));
+   ink(L,p,w,rgb(col,1.05),mat(150,120,255));
+   ink(L,p,w*.4,'#f3e6ff',mat(160,140,255));
+   if(depth>0&&pts.length>2){const k=pts[(pts.length/2)|0];branch(k[0],k[1],len*.45,a+rr(.55,1.0)*(R()<.5?-1:1),w*.65,depth-1)}
+  };
+  branch(-66,rr(-6,6),130,rr(-.12,.12),3.2,2)}});

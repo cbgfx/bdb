@@ -71,6 +71,32 @@ await fixture('sunken-shrine',async d=>{
  assert.equal(await d.ev('__inactive'),0);
  assert.ok(await d.ev('SCENE_ART.entries.size===2&&SCENE_ART.bytes<=SCENE_ART.budget&&SCENE_ART.hits>=8'));
  await until(d,'ARTWORK_DISK.writes>=2&&!ARTWORK_DISK.pending.size');
+ const exact=await d.ev(`(async()=>{
+  const L=layer(16,16),{width:w,height:h}=L.a.canvas,key=artworkKey('snapshot-probe');
+  for(const [ctx,style] of [[L.a,'rgba(30,150,210,.37)'],[L.m,'rgba(133,77,245,.63)']]){
+   ctx.fillStyle=style;ctx.fillRect(1,1,14,14);
+  }
+  const reference=[L.a,L.m].map(x=>x.getImageData(0,0,w,h).data);
+  snapshotArtwork(key,L,{probe:true});
+  L.a.canvas.width=L.m.canvas.width=0;
+  await ARTWORK_DISK.pending.get(key);
+  const saved=await readArtwork(key);
+  return saved?.meta?.probe&&['a','m'].every((k,i)=>saved[k].data.every((n,j)=>n===reference[i][j]));
+ })()`);
+ assert.ok(exact,'off-thread scene encoding preserves exact colour, material and metadata after canvas disposal');
+ const waited=await d.ev(`(async()=>{
+  const key='capacity-probe',reserved=ARTWORK_DISK.pendingBudget;
+  let release,ready=false;
+  ARTWORK_DISK.pending.set(key,new Promise(resolve=>{release=resolve}));
+  ARTWORK_DISK.bytesPending+=reserved;
+  const wait=waitForArtworkCapacity(8).then(()=>{ready=true});
+  await Promise.resolve();
+  const blocked=!ready;
+  ARTWORK_DISK.pending.delete(key);ARTWORK_DISK.bytesPending-=reserved;release();
+  await wait;
+  return blocked&&ready;
+ })()`);
+ assert.ok(waited,'background artwork waits for cache writes without expanding the pending budget');
  console.log('Prepared switch samples',JSON.stringify(timings),'resident bytes',await d.ev('SCENE_ART.bytes'));
  await d.restartBrowser();
  assert.equal((await d.stateOf('cistern')).valve,3);

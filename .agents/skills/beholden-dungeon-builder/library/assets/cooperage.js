@@ -1,6 +1,6 @@
 /* ============================================================================
    COOPERED TAVERN KEGS AND BARRELS — REFINED
-   (prototypes/asset-bank/gemini-refinement/modules/barrels-refined.js)
+   (library/assets/cooperage.js)
    True bulging coopered barrel silhouette (narrow chime ends, fuller bilge),
    curved individual oak staves with cylindrical lighting & height relief,
    taut structural iron hoops, bung/tap details, and 6 distinct reusable types:

@@ -7,11 +7,13 @@ function findBrowser(){
  const b=c.find(f=>f&&fs.existsSync(f));if(!b)throw Error('No Chrome, Edge or Chromium found. Set CHROME_PATH.');return b;
 }
 async function attach(t){
- const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});let id=0;const w=new Map(),errors=[],requests=[];
- ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){w.get(d.id)?.(d);w.delete(d.id)}else if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Runtime.consoleAPICalled'&&/error|warn/.test(d.params.type))errors.push(d.params.args.map(a=>a.value).join(' '));else if(d.method==='Network.requestWillBeSent')requests.push(d.params.request.url)};
+ const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});let id=0;const w=new Map(),events=new Map(),errors=[],requests=[];
+ ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){w.get(d.id)?.(d);w.delete(d.id)}else if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Runtime.consoleAPICalled'&&/error|warn/.test(d.params.type))errors.push(d.params.args.map(a=>a.value).join(' '));else if(d.method==='Network.requestWillBeSent')requests.push(d.params.request.url);
+  const listener=events.get(d.method);if(listener){events.delete(d.method);listener(d.params)}
+ };
  const send=(method,params={})=>new Promise(r=>{w.set(++id,r);ws.send(JSON.stringify({id,method,params}))});for(const m of['Runtime','Page','Network'])await send(m+'.enable');
  const ev=async e=>{const r=await send('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true,userGesture:true});if(r.error)throw Error(r.error.message);if(r.result.exceptionDetails)throw Error(e.slice(0,200)+' -> '+(r.result.exceptionDetails.exception?.description||r.result.exceptionDetails.text));return r.result.result.value};
- return{send,ev,errors,requests};
+ return{send,ev,errors,requests,once:method=>new Promise(resolve=>events.set(method,resolve))};
 }
 /* open a built dungeon. Returns d, the driver handed to test.mjs files. */
 /* test browsers left behind by a run that crashed or was stopped: removed once they are an hour old */
@@ -32,6 +34,24 @@ export async function launch(file,{shots,width=1920,height=1080,ready='ready'}={
  let bad=0,dm=null;const results=[];
  const d={
   ev:e=>p.ev(e),get errors(){return[...old,...p.errors]},get requests(){return[...oldReq,...p.requests]},sleep,
+  async trace(){
+   const started=await p.send('Tracing.start',{transferMode:'ReturnAsStream',categories:'blink.user_timing,devtools.timeline,cc,gpu'});
+   if(started.error)throw Error(started.error.message);
+   return async file=>{
+    const completed=p.once('Tracing.tracingComplete');
+    await p.send('Tracing.end');
+    const {stream}=await completed;
+    const fd=fs.openSync(file,'wx');
+    try{
+     for(;;){
+      const {result,error}=await p.send('IO.read',{handle:stream,size:1048576});
+      if(error)throw Error(error.message);
+      fs.writeSync(fd,Buffer.from(result.data,result.base64Encoded?'base64':'utf8'));
+      if(result.eof)break;
+     }
+    }finally{fs.closeSync(fd);await p.send('IO.close',{handle:stream})}
+   };
+  },
   artifactPath(name){
    if(!shots||!/^[\w.-]+$/.test(name)||name==='.'||name==='..')throw Error('Expected a filename inside the test output directory');
    return path.join(shots,name);

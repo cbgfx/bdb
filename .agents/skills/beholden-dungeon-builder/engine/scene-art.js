@@ -1,7 +1,7 @@
-﻿/* Prepared floor artwork is independent of the scene lifecycle and player camera. */
+/* Prepared floor artwork is independent of the scene lifecycle and player camera. */
 const SCENE_ART={
  entries:new Map(),bytes:0,budget:144*1048576,limit:2,shadow:null,
- pending:null,idle:0,queued:null,prepared:0,hits:0,evicted:0,inputAt:-Infinity
+ pending:null,idle:0,frame:0,queued:null,prepared:0,hits:0,evicted:0,inputAt:-Infinity
 };
 for(const event of ['pointerdown','wheel','keydown']){
  addEventListener(event,()=>{SCENE_ART.inputAt=performance.now()},{capture:true,passive:true});
@@ -13,13 +13,17 @@ function sceneArtLayout(sc){
  const [w,h]=sc.cfg.size||[W,H],tiled=tiledFloor(w,h);
  return {w,h,tiled,q:tiled?tileBaseLevel(w,h):Q};
 }
-async function warmArtworkRead(sc){
+async function warmArtworkRead(sc,{startup=false}={}){
  if(sc.cfg.cacheArtwork===false)return null;
  let timer;
+ const mapKey=sceneMapKey(sc),preparedMap=hasPreparedArtwork(mapKey);
  const read=async()=>{
-  artworkStorageReady=!!(await artworkDisk());
-  if(!artworkStorageReady)return null;
-  const map=await readArtwork(sceneMapKey(sc));
+  if(!preparedMap){
+   artworkStorageReady=!!(await artworkDisk());
+   if(!artworkStorageReady)return null;
+   if(!startup)await ARTWORK_DISK.pending.get(mapKey);
+  }
+  const map=await readArtwork(mapKey,{yieldBetween:!startup});
   if(!map)return null;
   const sprites=await Promise.all(sc.rooms.flatMap(r=>Object.keys(r.sprites||{}).map(async name=>{
    const key=sceneSpriteKey(sc,r,name);
@@ -27,6 +31,7 @@ async function warmArtworkRead(sc){
   })));
   return {map,sprites:new Map(sprites)};
  };
+ if(!startup||preparedMap)return read();
  try{return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(resolve,450,null)})])}
  finally{clearTimeout(timer)}
 }
@@ -36,8 +41,10 @@ function withSceneArt(sc,entry,record,run){
  try{
   scene=sc;FW=entry.w;FH=entry.h;setRoom(sc.rooms[0]);SIGHT.walls=entry.walls;SIGHT.rec=record;
   if(entry.plan){TILES.sc=sc;TILES.plan=entry.plan}
+  if(record&&entry.paintSeed!==undefined)seed=entry.paintSeed;
   return run();
  }finally{
+  if(record)entry.paintSeed=seed;
   ({scene,FW,FH,room,S,anim,IMG,hoverId,seed,Q}=prev);
   SIGHT.walls=prev.walls;SIGHT.rec=prev.rec;TILES.sc=prev.sc;TILES.plan=prev.plan;
  }
@@ -54,6 +61,21 @@ function retainSceneSprite(entry,s){
  entry.bytes+=bytes;SCENE_ART.bytes+=bytes;
  return s;
 }
+function reserveSceneMap(sc,entry){
+ trimSceneArtwork(sc,sceneMapBytes(entry.w,entry.h,entry.q),1);
+}
+function* uploadSceneMap(sc,entry,a,m,prepared=false){
+ reserveSceneMap(sc,entry);
+ const t0=performance.now();
+ const map=entry.map=retainSceneSprite(entry,{a:tex(a),m:ZERO,w:a.width,h:a.height});
+ if(prepared){PREPARED_STATE.uploadMs+=performance.now()-t0;releaseDecodedImage(a)}
+ const bytes=map.w*map.h*4;
+ entry.bytes+=bytes;SCENE_ART.bytes+=bytes;
+ yield;
+ const t1=performance.now();
+ map.m=tex(m);
+ if(prepared){PREPARED_STATE.uploadMs+=performance.now()-t1;releaseDecodedImage(m)}
+}
 function* buildSceneArtwork(sc,entry,cached){
  const {w,h,q,tiled}=entry,key=sceneMapKey(sc),disk=sc.cfg.cacheArtwork!==false;
  let L;
@@ -63,10 +85,18 @@ function* buildSceneArtwork(sc,entry,cached){
      Array.isArray(meta.walls)&&(!tiled||Array.isArray(meta.plan?.seeds)&&Array.isArray(meta.plan?.next))){
    entry.walls=meta.walls;
    if(tiled)Object.assign(entry.plan,meta.plan);
-   entry.map=retainSceneSprite(entry,uploadArtwork(px));
+   yield* uploadSceneMap(sc,entry,px.a,px.m,!!px.prepared);
   }else{
-   if(tiled){
+   PREPARED_STATE.paintCalls++;
+   if(tiled&&!stagedTilePaint(sc)){
     L=withSceneArt(sc,entry,true,()=>paintArea(0,0,w,h,q,true,0));
+   }else if(tiled){
+    const steps=paintAreaSteps(0,0,w,h,q,entry.plan,true,0);
+    let step;
+    try{
+     while(!(step=withSceneArt(sc,entry,true,()=>steps.next())).done)yield;
+     L=step.value;
+    }finally{steps.return()}
    }else{
     L=layer(w,h);
     const steps=paintFloorSteps(sc,L);
@@ -75,10 +105,10 @@ function* buildSceneArtwork(sc,entry,cached){
      step=withSceneArt(sc,entry,true,()=>steps.next());
      if(!step.done)yield;
     }while(!step.done);
-    finishMap(L);
+    finishMap(L);yield;
    }
-   if(disk)snapshotArtwork(key,L,{q,walls:entry.walls,plan:entry.plan});
-   entry.map=retainSceneSprite(entry,sprite(L));
+   yield* uploadSceneMap(sc,entry,L.a.canvas,L.m.canvas);
+   if(disk){yield;snapshotArtwork(key,L,{q,walls:entry.walls,plan:entry.plan})}
   }
   Object.assign(entry.map,{floor:true,...(tiled?{q}:{})});
   if(!tiled)entry.shared._map=entry.map;
@@ -89,8 +119,9 @@ function* buildSceneArtwork(sc,entry,cached){
    for(const [name,factory] of Object.entries(r.sprites||{})){
     const k=sceneSpriteKey(sc,r,name),px=cached?.sprites?.get(k);
     const image=px?uploadArtwork(px):withSceneArt(sc,entry,false,()=>{
+     PREPARED_STATE.spritePaintCalls++;
      setRoom(r);reseed(40);const L=factory();
-     if(disk)snapshotArtwork(k,L,null);
+     if(disk&&!hasPreparedArtwork(k))snapshotArtwork(k,L,null);
      return sprite(L);
     });
     images[name]=retainSceneSprite(entry,image);
@@ -133,7 +164,6 @@ function takeSceneArtwork(sc,cached){
   else{
    if(entry)dropSceneArtwork(sc.id);
    entry=makeSceneEntry(sc);
-   trimSceneArtwork(sc,sceneMapBytes(entry.w,entry.h,entry.q),1);
    const steps=buildSceneArtwork(sc,entry,cached);
    try{for(const unused of steps){}}catch(e){freeSceneEntry(entry);throw e}
   }
@@ -156,30 +186,33 @@ function queueAdjacentArtwork(previous){
  if(next)prepareFloor(next.id);
 }
 function wakeScenePreparation(){
- if(!ready||document.hidden||SCENE_ART.idle||(!SCENE_ART.queued&&!SCENE_ART.pending))return;
+ if(!ready||document.hidden||SCENE_ART.idle||SCENE_ART.frame||(!SCENE_ART.queued&&!SCENE_ART.pending))return;
  const run=deadline=>{
   SCENE_ART.idle=0;
   if(document.hidden)return;
-  if(dragging||panning||performance.now()-SCENE_ART.inputAt<150||
-     scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()))){
-   SCENE_ART.idle=setTimeout(()=>{SCENE_ART.idle=0;wakeScenePreparation()},150);return;
-  }
-  if(deadline&&deadline.timeRemaining()<6){wakeScenePreparation();return}
   let task=SCENE_ART.pending;
   if(!task){
    const sc=SCENE_ART.queued;SCENE_ART.queued=null;
    if(!sc||sc===scene||SCENE_ART.entries.has(sc.id))return;
    task=SCENE_ART.pending={sc};
-   warmArtworkRead(sc).then(cached=>{
+   warmArtworkRead(sc).then(async cached=>{
     if(SCENE_ART.pending!==task)return;
     const {w,h,q}=sceneArtLayout(sc),reserve=sceneMapBytes(w,h,q);
-    trimSceneArtwork(sc,reserve,1);
-    if(SCENE_ART.bytes+reserve>SCENE_ART.budget){SCENE_ART.pending=null;return}
+    const active=SCENE_ART.entries.get(scene.id)?.bytes??0;
+    if(active+reserve>SCENE_ART.budget){SCENE_ART.pending=null;return}
+    if(!cached?.map&&artworkStorageReady)await waitForArtworkCapacity(reserve);
+    if(SCENE_ART.pending!==task)return;
     task.entry=makeSceneEntry(sc);task.steps=buildSceneArtwork(sc,task.entry,cached);wakeScenePreparation();
    });
    return;
   }
   if(!task.steps)return;
+  if(dragging||panning||TILES.paint?.visible||performance.now()-SCENE_ART.inputAt<150||
+     navigator.scheduling?.isInputPending?.()||
+     scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()))){
+   SCENE_ART.idle=setTimeout(()=>{SCENE_ART.idle=0;wakeScenePreparation()},150);return;
+  }
+  if(deadline&&deadline.timeRemaining()<6){wakeScenePreparation();return}
   try{
    if(task.steps.next().done){
     SCENE_ART.entries.set(task.sc.id,task.entry);SCENE_ART.prepared++;SCENE_ART.pending=null;
@@ -188,5 +221,10 @@ function wakeScenePreparation(){
   }catch{cancelScenePreparation()} // an optional prep failure leaves the foreground load path available
   wakeScenePreparation();
  };
- SCENE_ART.idle=typeof requestIdleCallback==='function'?requestIdleCallback(run):setTimeout(run,30);
+ // Cross a rendering opportunity before admitting another background unit.
+ SCENE_ART.frame=requestAnimationFrame(()=>{
+  SCENE_ART.frame=0;
+  if(document.hidden)return;
+  SCENE_ART.idle=typeof requestIdleCallback==='function'?requestIdleCallback(run):setTimeout(run,0);
+ });
 }

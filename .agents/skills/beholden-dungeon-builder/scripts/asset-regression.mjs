@@ -172,6 +172,15 @@ const fixtureBuild=build(fixture);
 const runtime=await launch(fixtureBuild.out,{shots:out,width:1280,height:720});
 try{
  assert.equal(await runtime.ev('!TILES.on&&gl.isTexture(IMG.grill.m)&&!Object.hasOwn(PROPS,"tavernCounter")'),true);
+ const diagnostics=await runtime.ev(`(()=>['barredGate','missingProp'].map(id=>{
+  try{place(layer(1,1),id,0,0)}catch(e){return e.message}
+ }))()`);
+ assert.match(diagnostics[0],/No prop called barredGate.*assembly.*paintAssetPart.*Parts:/);
+ assert.match(diagnostics[1],/No prop called missingProp.*artwork.json/);
+ assert.deepEqual(await runtime.ev(`[
+  dmWhere({name:'Temple',level:-1}),dmWhere({name:'Temple',level:-1,where:'another plane'}),
+  dmWhere({name:'Temple',level:-1,where:''}),dmWhere({name:'Tower',level:1})
+ ]`),['Temple (underground)','Temple (another plane)','Temple','Tower']);
  await runtime.tap('gate');assert.equal((await runtime.state()).open,true);
  assert.ok((await runtime.idle()).still);
  await runtime.shot('whole-door-open');
@@ -181,7 +190,8 @@ try{
  assert.ok((await runtime.idle()).still);
  await runtime.shot('tiled-door-open');
  assert.equal(await runtime.ev('TILES.on&&TILES.bytes<=TILES.budget&&SCENE_ART.bytes<=SCENE_ART.budget'),true);
- assert.ok(runtime.requests.every(u=>u.startsWith('file:')||u.startsWith('data:')));
+ const external=runtime.requests.filter(u=>!u.startsWith('file:')&&!u.startsWith('data:')&&!u.startsWith('blob:null/'));
+ assert.deepEqual(external,[],'the offline file may load its local artwork worker without external requests');
  assert.deepEqual(runtime.errors,[]);
  report.fixture={bytes:fixtureBuild.bytes,sceneBytes:await runtime.ev('SCENE_ART.bytes'),tileBytes:await runtime.ev('TILES.bytes')};
 }finally{await runtime.close()}

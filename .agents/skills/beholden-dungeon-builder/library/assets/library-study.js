@@ -1,5 +1,5 @@
 /* ============================================================================
-   LIBRARIES AND STUDIES  (prototypes/asset-bank/gemini/modules/library-study.js)
+   LIBRARIES AND STUDIES  (library/assets/library-study.js)
    Complements canonical PROPS: bookshelf, papers, candles.
    All props drawn around 0,0 at 60 units = 5 ft.
    ========================================================================== */

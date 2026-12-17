@@ -1,5 +1,5 @@
 /* ============================================================================
-   TAVERNS AND INNS  (prototypes/asset-bank/gemini/modules/tavern.js)
+   TAVERNS AND INNS  (library/assets/tavern.js)
    Complements canonical PROPS: roundTable, longTable, chair, stool, barrel,
    barrelSide. All props drawn around 0,0 at 60 units = 5 ft.
    ========================================================================== */

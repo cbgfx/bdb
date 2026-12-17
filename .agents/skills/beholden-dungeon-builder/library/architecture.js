@@ -5,15 +5,21 @@
    ========================================================================== */
 
 /* [golden] craggy rock filling everything outside the rooms */
-function boulders(L,o={}){
+function boulders(L,o={}){for(const unused of boulderSteps(L,o)){}}
+function* boulderSteps(L,o={}){
  const x0=o.x0??-40,x1=o.x1??FW+50,tones=o.tones||TONE.rock;
  fill(L,box(0,0,FW,FH),o.gap||'#0b080c',mat(20));
  const list=[];for(let y=-30;y<FH+60;y+=52)for(let x=x0;x<x1;x+=62)list.push([x+rr(-24,24),y+rr(-20,20),rr(30,64)]);
  list.sort((p,q)=>p[2]-q[2]+rr(-14,14));
- for(const[x,y,r]of list)region(L,x-r*2,y-r*2,r*4,r*4,()=>{
-  if(L.reuse){const big=r>=46;return stamp(L,'boulder',x,y,{tones,big,scale:r/(big?54:36)})}
-  boulder(L,x,y,r,tones);
- },30);
+ let count=0;
+ for(const[x,y,r]of list){
+  region(L,x-r*2,y-r*2,r*4,r*4,()=>{
+   if(L.reuse){const big=r>=46;stamp(L,'boulder',x,y,{tones,big,scale:r/(big?54:36)})}
+   else boulder(L,x,y,r,tones);
+   count++;
+  },30);
+  if(count===12){count=0;yield}
+ }
 }
 /* one boulder of the rock fill */
 function boulder(L,x,y,r,tones){
@@ -44,10 +50,23 @@ function flagstones(L,path,o={}){
 reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine})}});   // cracks stay painted per slab, so no two slabs share one
 
 /* small rounded cobbles: streets, cellars, kitchens */
-function cobbles(L,path,o={}){
+function cobbles(L,path,o={}){for(const unused of cobbleSteps(L,path,o)){}}
+function* cobbleSteps(L,path,o={}){
  const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
- clipTo(L,path,()=>{fill(L,box(0,0,FW,FH),o.grout||'#17131a',mat(70));let row=0;
-  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);region(L,cx-r,cy-r,r*2,r*2,()=>L.reuse?stamp(L,'cobble',cx,cy,{s,tone,scale:r/(s*.51)}):stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30}),10)}});
+ both(L,c=>{c.save();c.clip(path)});
+ try{
+  fill(L,box(0,0,FW,FH),o.grout||'#17131a',mat(70));
+  let row=0,count=0;
+  for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){
+   const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);
+   region(L,cx-r,cy-r,r*2,r*2,()=>{
+    if(L.reuse)stamp(L,'cobble',cx,cy,{s,tone,scale:r/(s*.51)});
+    else stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+cx+rr(-2,2),p[1]+cy+rr(-2,2)])),cx-r,cy-r,r*2,r*2,pick(tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30});
+    count++;
+   },10);
+   if(count===48){count=0;yield}
+  }
+ }finally{both(L,c=>c.restore())}
 }
 
 reusable('cobble',{n:10,box:o=>o.s*1.5,mirror:true,key:o=>({s:o.s,tone:o.tone}),make:(L,o)=>{const r=o.s*.51;stone(L,smooth(ngon(8,r,R(),r*rr(.8,.96)).map(p=>[p[0]+rr(-2,2),p[1]+rr(-2,2)])),-r,-r,r*2,r*2,pick(o.tone),{top:rr(140,160),ink:1.9,hatch:1,shine:30})}});

@@ -38,7 +38,7 @@ async function test(name,fn){const t=Date.now();let timer;
  try{R.tests[name]=await Promise.race([fn(),new Promise((_,no)=>timer=setTimeout(()=>no(Error('timeout')),LIMIT))])}
  catch(e){R.tests[name]={failed:e.message,after:Date.now()-t,bottleneck:e.message==='timeout'?await state():undefined}}
  clearTimeout(timer);R.tests[name].seconds=Math.round((Date.now()-t)/100)/10;console.log(name.padEnd(10),JSON.stringify(R.tests[name]))}
-const idleTiles=(ms=30000)=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){(!TILES.timer&&!TILES.loading)||performance.now()-t>${ms}?r(performance.now()-t):setTimeout(f,20)})()})`);
+const idleTiles=(ms=30000)=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){(!TILES.timer&&!TILES.loading&&!TILES.paint)||performance.now()-t>${ms}?r(performance.now()-t):setTimeout(f,20)})()})`);
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-build-scale-'));
 try{
  const file=dungeon?build(dungeon,path.join(root,path.basename(dungeon)+'.html')).out:build(wild?wildFixture(root,{reuse:painted?false:undefined}):scaleFixture(n,root,{reuse:painted?false:undefined})).out;let mem={};

@@ -5,9 +5,12 @@ import {build,testDigest} from './build.mjs';
 const dir=path.resolve(process.argv[2]||'.'),f=fs.readdirSync(dir).filter(x=>x.endsWith('.html'));
 if(f.length!==1){console.error(`Expected one built .html in ${dir}, found ${f.length}. Run test.mjs first.`);process.exit(1)}
 const src=path.join(dir,f[0]),bytes=fs.readFileSync(src),hash=crypto.createHash('sha256').update(bytes).digest('hex');
+const isBaked=/const PREPARED_ART=\{/.test(bytes.toString('utf8',0,Math.min(bytes.length,512*1024)))||bytes.includes(Buffer.from('const PREPARED_ART={'));
 try{
- const current=build(dir,undefined,{write:false});
- if(current.hash!==hash)throw Error('The built HTML differs from the current bundled source.');
+ if(!isBaked){
+  const current=build(dir,undefined,{write:false});
+  if(current.hash!==hash)throw Error('The built HTML differs from the current bundled source.');
+ }
  const proof=path.join(dir,'.bdb-tested');
  if(!fs.existsSync(proof)||fs.readFileSync(proof,'utf8').trim()!==testDigest(dir,hash))throw Error('This build has no matching passing browser test.');
 }catch(error){console.error(error.message+' Run test.mjs again first.');process.exit(1)}

@@ -70,11 +70,13 @@ const roomBox=r=>{if(r.bounds)return r.bounds;const s=shapeOf(r),x0=Math.min(...
 function* paintFloorSteps(sc,L){
  L.reuse??=sc.cfg.reuse??CFG.reuse??!!L.plan;   // reusable artwork (engine/reuse.js): on by default on a tiled floor
  if(sc.solo){reseed(sc.rooms[0].seed??7);sc.rooms[0].paint(L);return}
- reseed(sc.cfg.seed??7);sc.cfg.paint?.(L);
- if(sc.cfg.paint)yield;
+ reseed(sc.cfg.seed??7);
+ const floor=sc.cfg.paint?.(L);
+ if(floor?.next)for(const unused of floor)yield 'floor';
+ if(sc.cfg.paint)yield 'floor';
  for(const [i,r] of sc.rooms.entries()){
   region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0);
-  yield;
+  yield r.id;
  }
 }
 function paintFloor(sc,L){for(const unused of paintFloorSteps(sc,L)){}}
@@ -104,9 +106,20 @@ function loadRoom(id,cached){
 /* the room the DM window and the tests treat as current */
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
 /* goTo(room or floor id): another floor (or a separate room) appears at once, whole; on the same floor only the current room changes */
+let goSeq=0;
 function goTo(id){
  const sc=sceneOf(id),r=CFG.rooms.find(x=>x.id===id);if(!sc)return;
  if(sc===scene){if(r)focusRoom(r);return}
+ const seq=++goSeq;
+ const readyEntry=SCENE_ART.entries.has(sc.id)||(SCENE_ART.pending?.sc===sc&&SCENE_ART.pending.steps);
+ if(!readyEntry&&sc.cfg.cacheArtwork!==false&&hasPreparedArtwork(sceneMapKey(sc))){
+  cancelScenePreparation();
+  warmArtworkRead(sc).then(cached=>{
+   if(seq!==goSeq)return;
+   loadRoom(id,cached);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();
+  });
+  return;
+ }
  loadRoom(id);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged()}
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
@@ -145,6 +158,7 @@ function requestFrame(dirty=true){
 }
 function renderingVisibilityChanged(){
  if(frameId){frameWindow.cancelAnimationFrame(frameId);frameId=0;frameWindow=null}
+ if(document.hidden)cancelTilePaint();
  wakeScenePreparation();
  requestFrame();
 }
@@ -280,7 +294,7 @@ let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows;
 const btn=(c,t,on=false,k='')=>'<button type="button" data-c="'+(DMROOM?DMROOM+'>':'')+c+'" class="bdb-button bdb-ghost '+(on?'on ':'')+k+'">'+t+'</button>';
 const dmEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dmPrefsKey=()=>'bdb-dm:sections:'+CFG.id;
-const dmWhere=f=>(f.name||CFG.title)+(f.level<0?' (underground)':'');
+const dmWhere=f=>(f.name||CFG.title)+(f.where===undefined?(f.level<0?' (underground)':''):(f.where?' ('+f.where+')':''));
 const dmSections=[
  ['status','Dungeon status',true],['floors','Floor selection',true],['display','Player display',true],
  ['environment','Environment',false],['map','Entire Map and room visibility',true],
@@ -471,7 +485,7 @@ function Dungeon(c){
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
   setTimeout(async()=>{try{
    await loadArt(ASSETS);load();setupGL();
-   const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first);
+   const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first,{startup:true});
    loadRoom(ALL.room,cached);P1=prog(PRE.P1);
    if(v){Object.assign(view,v);viewChanged()}ready=true;begin();requestFrame();wakeScenePreparation();
   }catch(e){$('ts').textContent='This dungeon could not start: '+e.message;throw e}});

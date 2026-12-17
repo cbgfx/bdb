@@ -30,12 +30,34 @@ function tileBudget(){const T=TILES.T,k=Math.SQRT2,[bw,bh]=backingSize(),n=(Math
    record: the one full pass that notes where every region() leaves the random numbers.
    With m, returns the pixels of the part itself, {a,m} as ImageData; the relief blur covers only that part and its reach */
 function paintArea(x,y,w,h,q,record=false,m=TILES.M){
- const P=TILES.plan,was=Q;Q=q;let L;const pw=Math.round(w*q),ph=Math.round(h*q),o=Math.round(m*q),r=Math.ceil(3*.8*q)+2;
- try{L=layer(w+2*m,h+2*m,{willReadFrequently:true});for(const c of[L.a,L.m])c.translate(m-x,m-y);Object.assign(L,{view:[x-m,y-m,x+w+m,y+h+m],plan:P,ox:(m-x)*q,oy:(m-y)*q});P.i=0;P.record=record;paintFloor(TILES.sc,L);
-  finishMap(L,m?[Math.max(0,o-r),Math.max(0,o-r),Math.min(L.m.canvas.width,pw+2*r),Math.min(L.m.canvas.height,ph+2*r)]:null)}
- finally{Q=was;P.record=false}
- if(!m)return L;
- const px={a:L.a.getImageData(o,o,pw,ph),m:L.m.getImageData(o,o,pw,ph)};L.a.canvas.width=L.m.canvas.width=0;return px;
+ const steps=paintAreaSteps(x,y,w,h,q,TILES.plan,record,m);
+ let step;while(!(step=steps.next()).done){}
+ return step.value;
+}
+const stagedTilePaint=sc=>sc.cfg.paint?.constructor.name==='GeneratorFunction';
+function* paintAreaSteps(x,y,w,h,q,P,record,m){
+ let L,steps,handedOff=false;
+ const pw=Math.round(w*q),ph=Math.round(h*q),o=Math.round(m*q),r=Math.ceil(3*.8*q)+2;
+ const atResolution=fn=>{
+  const was=Q;Q=q;P.record=record;
+  try{return fn()}finally{Q=was;P.record=false}
+ };
+ try{
+  L=atResolution(()=>layer(w+2*m,h+2*m,{willReadFrequently:true}));
+  for(const c of[L.a,L.m])c.translate(m-x,m-y);
+  Object.assign(L,{view:[x-m,y-m,x+w+m,y+h+m],plan:P,ox:(m-x)*q,oy:(m-y)*q});
+  P.i=0;steps=paintFloorSteps(TILES.sc,L);
+  while(!atResolution(()=>steps.next()).done)yield;
+  atResolution(()=>finishMap(L,m?[Math.max(0,o-r),Math.max(0,o-r),Math.min(L.m.canvas.width,pw+2*r),Math.min(L.m.canvas.height,ph+2*r)]:null));
+  if(!m){handedOff=true;return L}
+  yield;
+  const a=L.a.getImageData(o,o,pw,ph);
+  yield;
+  return {a,m:L.m.getImageData(o,o,pw,ph)};
+ }finally{
+  steps?.return();
+  if(L&&!handedOff)L.a.canvas.width=L.m.canvas.width=0;
+ }
 }
 /* a tile's textures from its pixels (ImageData or ImageBitmap) */
 const tileSprite=px=>({a:tex(px.a),m:tex(px.m),w:px.a.width,h:px.a.height});
@@ -47,7 +69,7 @@ function startTiles(sc,base,plan,q,baseMs){
  if(TILES.codec===undefined){TILES.codec=null;tileCodec().then(c=>TILES.codec=c)}
 }
 function releaseTiles(){
- clearTimeout(TILES.timer);TILES.timer=0;TILES.loading=null;   // kept tiles stay: changing floors and back reuses them
+ clearTimeout(TILES.timer);TILES.timer=0;TILES.loading=null;cancelTilePaint();   // kept tiles stay: changing floors and back reuses them
  for(const t of TILES.map.values())freeSprite(t);TILES.map.clear(); // the scene cache owns the base
  Object.assign(TILES,{on:false,sc:null,base:null,plan:null,bytes:0});
 }
@@ -62,26 +84,54 @@ function drawTiles(glow){
  for(const[ix,iy]of tilesIn(q,VIEWR,0)){const x=ix*U,y=iy*U,clip=[x,y,x+U,y+U],t=TILES.map.get(tileKey(TILES.sc.id,q,ix,iy));
   if(t){t.seen=TILES.frame;draw(t,x-a,y-a,U+2*a,U+2*a,{glow,clip})}else{draw(TILES.base,0,0,FW,FH,{glow,clip});wantTiles()}}
 }
-const wantTiles=()=>{if(TILES.on&&!TILES.timer&&!document.hidden)TILES.timer=setTimeout(pumpTiles,0)};   // a hidden player page paints nothing; its next frame asks again
+TILES.paint=null;TILES.paintFrame=0;
+function cancelTilePaint(){
+ if(TILES.paintFrame)cancelAnimationFrame(TILES.paintFrame);
+ TILES.paintFrame=0;TILES.paint?.steps.return();TILES.paint=null;
+}
+const wantTiles=()=>{if(TILES.on&&!TILES.timer&&!TILES.paintFrame&&!document.hidden)TILES.timer=setTimeout(pumpTiles,0)};   // a hidden player page paints nothing; its next frame asks again
 /* paint one tile, then free what the budget no longer allows; wait while the view is moving, as one tile can take half a second on a slow machine */
 function pumpTiles(){
- TILES.timer=0;const q=tileLevel();if(!TILES.on||!q||document.hidden)return;
- const v=VIEWR.join(),now=performance.now();if(v!==TILES.lastView){TILES.lastView=v;TILES.movedAt=now}
- if(now-TILES.movedAt<TILES.settle){TILES.timer=setTimeout(pumpTiles,TILES.settle/2);return}
+ TILES.timer=0;const q=tileLevel();if(!TILES.on||!q||document.hidden){cancelTilePaint();return}
+ const v=VIEWR.join(),now=performance.now();if(v!==TILES.lastView){TILES.lastView=v;TILES.movedAt=now;TILES.loading=null}
+ if(now-TILES.movedAt<TILES.settle){cancelTilePaint();TILES.timer=setTimeout(pumpTiles,TILES.settle/2);return}
  const key=([ix,iy])=>tileKey(TILES.sc.id,q,ix,iy),U=TILES.T/q,cx=(VIEWR[0]+VIEWR[2])/2,cy=(VIEWR[1]+VIEWR[3])/2,near=(a,b)=>Math.hypot((a[0]+.5)*U-cx,(a[1]+.5)*U-cy)-Math.hypot((b[0]+.5)*U-cx,(b[1]+.5)*U-cy);
  const vis=tilesIn(q,VIEWR,0),ring=tilesIn(q,VIEWR,1),onScreen=new Set(vis.map(key)),near1=new Set(ring.map(key));
  let next=vis.filter(t=>!TILES.map.has(key(t))).sort(near)[0];const visible=!!next;
  if(!next){   // paint ahead only into spare budget, or in place of tiles that are neither on screen nor next to it
+  if(SCENE_ART.pending||SCENE_ART.queued||dragging||panning){cancelTilePaint();return}
   if(TILES.bytes+tileBytes()>TILES.budget&&![...TILES.map.keys()].some(k=>!near1.has(k)))return;
   next=ring.filter(t=>!TILES.map.has(key(t))).sort(near)[0];if(!next)return;
  }
  const k=key(next);if(TILES.loading)return;   // a kept tile is being decoded; it asks again when done
+ if(TILES.paint&&TILES.paint.key!==k)cancelTilePaint();
  if(TILES.sc.cfg.cacheArtwork!==false&&TILES.kept.has(k)){reuseTile(k,q,visible?onScreen:near1,visible);return}
  const diskKey=artworkKey('tile',TILES.sc.id,q,...next);
- if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false&&!TILES.diskMiss.has(k)){
+ if((hasPreparedArtwork(diskKey)||artworkStorageReady)&&TILES.sc.cfg.cacheArtwork!==false&&!TILES.diskMiss.has(k)){
   loadDiskTile(k,diskKey,q,visible?onScreen:near1,visible);return;
  }
- const[ix,iy]=next,a=TILES.A/q,t0=performance.now(),px=paintArea(ix*U-a,iy*U-a,U+2*a,U+2*a,q),t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});TILES.tileMs.push(performance.now()-t0);if(TILES.tileMs.length>200)TILES.tileMs.shift();
+ PREPARED_STATE.tilePaintCalls++;
+ const[ix,iy]=next,a=TILES.A/q,area=[ix*U-a,iy*U-a,U+2*a,U+2*a,q],start=performance.now();
+ let px,elapsed;
+ if(stagedTilePaint(TILES.sc)){
+  const job=TILES.paint??={key:k,visible,seed,ms:0,steps:paintAreaSteps(...area,{...TILES.plan},false,TILES.M)};
+  const before=seed;let step;
+  try{
+   seed=job.seed;
+   do{step=job.steps.next()}while(!step.done&&performance.now()-start<4&&!navigator.scheduling?.isInputPending?.());
+  }catch(error){cancelTilePaint();throw error}
+  finally{job.seed=seed;seed=before}
+  job.ms+=performance.now()-start;
+  if(!step.done){
+   TILES.paintFrame=requestAnimationFrame(()=>{TILES.paintFrame=0;wantTiles()});
+   return;
+  }
+  TILES.paint=null;px=step.value;elapsed=job.ms;
+ }else{
+  px=paintArea(...area);elapsed=performance.now()-start;
+ }
+ const t=Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame});
+ TILES.tileMs.push(elapsed);if(TILES.tileMs.length>200)TILES.tileMs.shift();
  TILES.painted++;addTile(k,t,visible?onScreen:near1,visible);
  if(TILES.sc.cfg.cacheArtwork!==false)keepTile(k,px);
  if(artworkStorageReady&&TILES.sc.cfg.cacheArtwork!==false)keepArtwork(diskKey,px.a.width,px.a.height,null,()=>px);
@@ -98,7 +148,7 @@ function loadDiskTile(k,diskKey,q,keep,visible){
   }
   addTile(k,Object.assign(tileSprite(px),{q,floor:true,seen:TILES.frame}),keep,visible);
   TILES.reused++;TILES.reuseMs.push(performance.now()-t0);if(TILES.reuseMs.length>200)TILES.reuseMs.shift();
-  keepTile(k,px);
+  if(px.prepared){releaseDecodedImage(px.a);releaseDecodedImage(px.m)}else keepTile(k,px);
  }).finally(()=>{if(TILES.loading===job){TILES.loading=null;wantTiles()}});
 }
 /* hold a tile's textures, then free what the budget no longer allows, never anything in keep */

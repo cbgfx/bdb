@@ -1,6 +1,6 @@
 /* ============================================================================
    WOODLAND CAMP REFINED ASSETS
-   (prototypes/asset-bank/gemini-refinement/modules/camp-refined.js)
+   (library/assets/camp.js)
    High-craft hand-painted procedural generators matching Alchemist's Workshop
    and Shadow Temple standards. Paired colour + material, separate cast shadow,
    bounded reusable variants, static-first compatible.

@@ -130,7 +130,7 @@ const portalRoom={
  paint:paintPortalChamber,
  sprites:{doorway:()=>spriteLayer(240,140,L=>dlDoorway(L),23)},
  grid:{area:()=>circle(PC[0],PC[1],PR)},
- enter(){Object.assign(anim,{align:S.gyre?1:0,surge:0})},
+ enter(){Object.assign(anim,{align:S.gyre?1:0,surge:0});if(S.gyre)prepareFloor(collapsed()?'merged':'temple')},
  hits:()=>[
   ...(S.gyre?[]:[{id:'doubledDoorway',x:DOORWAY[0],y:DOORWAY[1],w:300,h:130,label:'Doubling doorway',click:useGyre}]),
   ...(S.gyre&&anim.align>.97?[{id:'portal',x:RING[0],y:RING[1],r:RING_R,label:'Enter the portal',click:()=>goTo(collapsed()?'mOpposites':'opposites')}]:[]),
@@ -162,7 +162,7 @@ const portalRoom={
  dm:()=>`<div>${S.gyre?'The Gyre has been used. Clicking the portal takes the party to the Shadow Temple.':'The Nyxfall Gyre has not been used; the doorway keeps doubling and the portal is inert.'} When a player clicks the doubling doorway, the map treats it as the Gyre being used there.</div>${btn('gyre','Use the Gyre now',S.gyre)}${btn('ungyre','Return the doorway to doubling')}${btn('enter','Send players through the portal')}`,
  commands:{gyre(){if(!S.gyre)useGyre()},ungyre(){S.gyre=false;save()},enter(){goTo(collapsed()?'mOpposites':'opposites')}}
 };
-function useGyre(){if(S.gyre)return;S.gyre=true;anim.surge=1.5;shake();burst(DOORWAY[0],DOORWAY[1],'#c9a2ff',36);ripple(DOORWAY[0],DOORWAY[1],'#b67cff',{speed:300,life:1.4});later(3300,()=>{burst(RING[0],RING[1],'#d9c2ff',50);ripple(RING[0],RING[1],'#c9a2ff',{speed:260,life:1.6})});dmLog('The Nyxfall Gyre was used at the doubling doorway.');save()}
+function useGyre(){if(S.gyre)return;S.gyre=true;anim.surge=1.5;shake();burst(DOORWAY[0],DOORWAY[1],'#c9a2ff',36);ripple(DOORWAY[0],DOORWAY[1],'#b67cff',{speed:300,life:1.4});later(3300,()=>{burst(RING[0],RING[1],'#d9c2ff',50);ripple(RING[0],RING[1],'#c9a2ff',{speed:260,life:1.6})});dmLog('The Nyxfall Gyre was used at the doubling doorway.');prepareFloor(collapsed()?'merged':'temple');save()}
 
 /* ======================================= Floor 3: the doubled temple ==== */
 const W_OPP=[120,660,600,420], W_WGT=[120,300,600,300], KEYROOM=[420,60,720,180], CORR=[540,1140,480,60];
@@ -396,7 +396,7 @@ const wgtRoom={
  secrets:['Hidden values','Pulley totals','B + C + F'],
  paint:L=>{},
  sprites:{
-  ...Object.fromEntries(LETTERS.flatMap(c=>[['w'+c,()=>spriteLayer(100,100,L=>dlWeight(L,c),60+c.charCodeAt(0))],['g'+c,()=>spriteLayer(100,100,L=>{dlWeight(L,c);L.a.save();L.a.globalCompositeOperation='source-atop';L.a.fillStyle='#958cb0b8';L.a.fillRect(-50,-50,100,100);L.a.restore()},60+c.charCodeAt(0))]])),
+  ...Object.fromEntries(LETTERS.flatMap(c=>[['w'+c,()=>spriteLayer(116,116,L=>dlWeight(L,c),60+c.charCodeAt(0))],['g'+c,()=>spriteLayer(116,116,L=>{dlWeight(L,c);L.a.save();L.a.globalCompositeOperation='source-atop';L.a.fillStyle='#958cb0b8';L.a.fillRect(-58,-58,116,116);L.a.restore()},60+c.charCodeAt(0))]])),
   cradle:()=>spriteLayer(160,160,L=>dlCradle(L),71),
   wheel:()=>spriteLayer(90,90,L=>{const r=36;dropShadow(L,circle(0,0,r),8);fill(L,circle(0,0,r),'#1a141c',mat(90));iron(L,circle(0,0,r-4),7,228);for(let k=0;k<6;k++){const a=k/6*TAU;iron(L,line([0,0],[Math.cos(a)*(r-6),Math.sin(a)*(r-6)]),4,215)}fill(L,circle(0,0,8),rgb(TONE.bronze),mat(240,210));ink(L,circle(0,0,8),2)},72),
   lattice:assetSprite('portcullis','lattice',{variant:'black iron'}),
@@ -548,7 +548,7 @@ const mOppRoom={
  state:()=>({}),
  paint:L=>{},
  sprites:{door:()=>{reseed(77);return doorLeaf(TONE.iron)}},
- enter(){anim.flash=0;if(!collapsed())prepareFloor('temple')},
+ enter(){anim.flash=0;if(collapsed())prepareFloor('town');else prepareFloor('temple')},
  hits:()=>[{id:'mPlaque',x:M_PLAQUE[0],y:M_PLAQUE[1],w:180,h:56,label:'Inscription',click:()=>showClue(MERGED_CLUE)},
   {id:'templeExit',x:ENTRY[0],y:ENTRY[1]-6,w:120,h:70,label:'Temple exit',click:()=>goTo('town')}],
  doors:()=>[{a:[M_DOOR-60,630],b:[M_DOOR+60,630],open:1}],
@@ -564,7 +564,7 @@ const mWgtRoom={
  id:'mWeights',floor:'merged',name:'Chamber of Weights',area:M_WGT,seed:62,revealed:true,
  state:()=>({}),
  paint:L=>{},
- sprites:{...Object.fromEntries(LETTERS.map(c=>['w'+c,()=>spriteLayer(100,100,L=>dlWeight(L,c),60+c.charCodeAt(0))])),cradle:()=>spriteLayer(160,160,L=>dlCradle(L),71),
+ sprites:{...Object.fromEntries(LETTERS.map(c=>['w'+c,()=>spriteLayer(116,116,L=>dlWeight(L,c),60+c.charCodeAt(0))])),cradle:()=>spriteLayer(160,160,L=>dlCradle(L),71),
   wheel:()=>spriteLayer(90,90,L=>{const r=36;dropShadow(L,circle(0,0,r),8);fill(L,circle(0,0,r),'#1a141c',mat(90));iron(L,circle(0,0,r-4),7,228);for(let k=0;k<6;k++){const a=k/6*TAU;iron(L,line([0,0],[Math.cos(a)*(r-6),Math.sin(a)*(r-6)]),4,215)}fill(L,circle(0,0,8),rgb(TONE.bronze),mat(240,210));ink(L,circle(0,0,8),2)},72),
   lattice:assetSprite('portcullis','lattice',{variant:'black iron'}),chain:assetSprite('linkedChain','run',{variant:'blackened'})},
  hits:()=>[{id:'mwPlaque',x:M_WPLAQUE[0],y:M_WPLAQUE[1],w:200,h:50,label:'Inscription',click:()=>showClue(MERGED_WCLUE)}],
@@ -583,7 +583,7 @@ const mSanRoom={
  id:'mSanctum',floor:'merged',name:"Chamber of the Deadman's Key",area:KEYROOM,seed:63,revealed:true,
  state:()=>({}),
  paint:L=>{},
- enter(){anim.flash=0;if(arriving){arriving=false;anim.flash=1;anim.settle=1;later(60,()=>{burst(780,150,'#f4eaff',70);ripple(780,150,'#e0c8ff',{speed:420,life:1.6,width:12});ripple(AX,700,'#c9a2ff',{speed:500,life:2});shake()})}else anim.settle=0},
+ enter(){anim.flash=0;if(collapsed())prepareFloor('town');if(arriving){arriving=false;anim.flash=1;anim.settle=1;later(60,()=>{burst(780,150,'#f4eaff',70);ripple(780,150,'#e0c8ff',{speed:420,life:1.6,width:12});ripple(AX,700,'#c9a2ff',{speed:500,life:2});shake()})}else anim.settle=0},
  animating(){return anim.flash>.003||anim.settle>.003},
  update(t,dt){anim.flash*=Math.exp(-dt*1.6);if(anim.flash<.003)anim.flash=0;anim.settle*=Math.exp(-dt*1.2);if(anim.settle<.003)anim.settle=0},
  environmentLights(){for(const[x,y]of[[500,110],[1060,110],[520,200],[1040,200]])light(x,y,60,240,MAGIKITE,1,true);light(780,150,90,300,[.78,.6,1],1,true)},
@@ -596,66 +596,112 @@ const mSanRoom={
 };
 
 /* ============================================ Floor 4: the Astral Sea town ==== */
-const ISLAND=[[180,200],[420,120],[760,140],[1080,100],[1380,150],[1560,280],[1600,470],[1590,700],[1500,900],[1240,990],[860,1010],[500,980],[250,900],[130,700],[120,430]];
-const ISLET=[[1640,90],[1800,70],[1880,150],[1860,260],[1740,300],[1630,240]];
-const PIER=[1560,560], SHIPS=[[1755,418,-.03,0],[1760,712,.04,1]], ARCH=[230,560];
-const TOWN_LAMPS=[[460,500],[1100,500],[1260,500],[460,620],[1100,620],[1260,620],[930,330],[930,800],[700,400],[700,720],[1480,500],[1480,620]];
-const STALLS=[[690,460,110,60,0,[150,48,52],[232,214,180]],[910,460,110,60,0,[52,82,140],[226,222,210]],[690,660,110,60,TAU/2,[70,120,70],[230,220,190]],[910,660,110,60,TAU/2,[150,110,40],[236,226,196]],[620,560,96,56,-TAU/4,[118,60,130],[228,214,236]],[980,560,96,56,TAU/4,[160,80,40],[236,214,170]]];
+/* Compact street-level urban waterfront block at true 5-ft battlemap scale (60 u = 5 ft).
+   West/North/South edges continue off-map to imply a larger settlement; East opens onto the Astral Sea & docks. */
+const BLOCK=[[-40,-40],[1310,-40],[1360,240],[1330,550],[1260,840],[1080,990],[820,1060],[540,1120],[-40,1120]];
+const PIER=[1320,550], SHIPS=[[1655,345,-.04,0],[1645,765,.05,1]], ARCH=[190,550];
+const TOWN_LAMPS=[[380,440],[380,660],[640,340],[920,340],[640,760],[960,760],[1170,440],[1170,660],[1460,492],[1460,608]];
+const STALLS=[
+ [610,415,134,68,0,[154,50,54],[234,218,186]],
+ [955,415,134,68,0,[52,86,144],[228,224,214]],
+ [610,695,134,68,TAU/2,[68,122,74],[232,222,194]],
+ [955,695,134,68,TAU/2,[162,114,44],[238,228,198]]
+];
 function paintTown(L){
  dlAstralSky(L,W,H);
- for(const[x,y,s]of[[60,90,40],[1880,980,60],[300,1050,30],[1700,1040,26],[1900,420,34],[40,1010,48]]){reseed(x+y);dlFloatingRock(L,ngon(7,s,R(),s*.7).map(([a,b])=>[a+x,b+y]),{depth:s*.6})}
- reseed(5);
- const top=dlFloatingRock(L,ISLAND,{depth:70});
- meadow(L,top,{x:110,y:90,w:1500,h:930,tone:[[118,128,102],[108,122,96],[126,132,108]],density:14});
- const islet=dlFloatingRock(L,ISLET,{depth:40});meadow(L,islet,{x:1620,y:60,w:270,h:250,tone:[[118,128,102],[108,122,96],[126,132,108]],density:14});
- // streets and the market square
- const streets=new Path2D();streets.addPath(box(180,520,1420,80,10));streets.addPath(box(820,150,80,860,10));streets.addPath(circle(800,560,190));
- clipTo(L,top,()=>cobbles(L,streets,{x:160,y:140,w:1460,h:880,tone:[[150,146,154],[138,134,146],[160,154,160]],size:24}));
- // the docks: a pier out over the void, bollards, cargo
- for(let x=PIER[0];x<1900;x+=120)paintAssetPart(L,'pierDeck','span',x+60,PIER[1],{variant:'silvered timber'});
- for(const x of[1640,1760,1880])for(const y of[PIER[1]-54,PIER[1]+54])paintAssetPart(L,'mooringBitts','body',x,y,{variant:'silvered timber'});
- paintAssetPart(L,'hempCoil','coil',1700,PIER[1],{variant:'salt-bleached'});paintAssetPart(L,'stockAnchor','body',1520,690,{variant:'salt worn',rot:.4});
- for(const[x,y]of[[1450,700],[1490,730],[1440,450],[1494,462]])place(L,'supplyCrate',x,y,{rot:R()*.4});
- for(const[x,y]of[[1520,440],[1540,400],[1400,740]])place(L,'uprightBarrel',x,y,{r:22});
- // a rope bridge to the islet
- clipTo(L,top,()=>cobbles(L,dlStrip([[1520,560],[1532,420],[1552,300]],56),{x:1480,y:260,w:120,h:330,tone:[[150,146,154],[138,134,146],[160,154,160]],size:22}));
- paintAssetPart(L,'bridgeSpan','deck',1612,222,{variant:'weathered ash',rot:-.72});
- // buildings: roofs over each block, an inn with a cupola, a round tower on the islet
- const roofs=[[220,190,180,130,[90,98,124]],[430,170,170,150,[150,84,64]],[630,190,150,120,[96,112,96]],[960,170,190,140,[90,98,124]],[1180,200,150,150,[150,84,64]],[1360,260,130,140,[110,100,140]],
-  [220,650,160,140,[150,84,64]],[410,690,200,160,[90,98,124]],[640,780,150,150,[110,100,140]],[960,690,250,190,[120,70,60]],[1240,700,160,170,[96,112,96]],[300,830,120,90,[90,98,124]]];
- for(const[x,y,w,h,c]of roofs)dlRoof(L,x,y,w,h,{tone:c,cx:R()<.5?.25:.72,cy:R()<.5?.3:.68});
- place(L,'tavernSign',1085,895,{});
- for(const[x,y,r]of[[1130,425,36],[545,925,32],[1450,860,34],[290,420,30]])place(L,'tree',x,y,{r});
- dlConeRoof(L,1750,180,56,[110,96,150]);
- // the square: stalls, benches, a well and a wayfinding obelisk
- for(const[x,y,w,h,r,c1,c2]of STALLS){dlStall(L,x,y,w,h,r,c1,c2);for(let k=0;k<2;k++)place(L,'produceBasket',x+Math.cos(r+TAU/4)*44+rr(-30,30),y+Math.sin(r+TAU/4)*44,{r:15})}
- paintAssetPart(L,'drawWell','ring',800,560,{variant:'blue-grey'});paintAssetPart(L,'drawWell','beam',800,540,{variant:'blue-grey'});
- for(const[x,y]of[[800,400],[800,720]])place(L,'bench',x,y,{w:90});
- place(L,'noticeBoard',340,500,{w:88});
+ // distant drifting astral rocks out in the silver void
+ for(const[x,y,s]of[[1840,120,44],[1690,995,52],[1430,975,28],[1875,555,26]]){
+  reseed(x+y);dlFloatingRock(L,ngon(7,s,R(),s*.72).map(([a,b])=>[a+x,b+y]),{depth:s*.65});
+ }
+ reseed(19);
+ const land=dlFloatingRock(L,BLOCK,{depth:74});
+ // weathered urban cobblestone base across the entire street-level block
+ clipTo(L,land,()=>{
+  cobbles(L,land,{x:0,y:0,w:1400,h:1080,tone:[[142,138,148],[130,126,138],[152,146,154],[122,120,132]],size:28});
+  // dressed flagstone market square & commercial plaza pavement
+  const plaza=box(495,330,585,440,18);
+  flagstones(L,plaza,{x:480,y:300,w:660,h:480,tone:[[156,150,158],[144,140,150],[166,158,164]],cracks:.18,shine:48});
+  ink(L,plaza,4,'#4c4658',mat(158));
+  // raised stone apron under the arrival arch
+  const archPad=box(95,435,190,230,14);
+  flagstones(L,archPad,{x:60,y:420,w:240,h:240,tone:[[134,126,148],[122,116,138],[144,136,156]],cracks:.22,shine:55});
+  ink(L,archPad,3.4,'#3c344c',mat(162));
+  // stone waterfront quay kerb along the east & south-east astral cliff edge
+  const quayEdge=[[1304,-20],[1352,240],[1324,475]];
+  const quayEdgeS=[[1324,625],[1254,835],[1074,982],[815,1052],[540,1105]];
+  for(const run of[quayEdge,quayEdgeS]){
+   const kp=dlStrip(run,26);
+   stone(L,kp,520,-20,860,1140,[154,148,160],{top:186,ink:2.6,hatch:4,shine:36});
+  }
+ });
+
+ // Astral docking quay jutting out over the silver void between the two vessels
+ for(let x=PIER[0];x<1780;x+=120)paintAssetPart(L,'pierDeck','span',x+60,PIER[1],{variant:'silvered timber'});
+ for(const x of[1410,1560,1710])for(const y of[PIER[1]-54,PIER[1]+54])paintAssetPart(L,'mooringBitts','body',x,y,{variant:'silvered timber'});
+ paintAssetPart(L,'hempCoil','coil',1515,PIER[1]-18,{variant:'salt-bleached'});
+ paintAssetPart(L,'stockAnchor','body',1258,690,{variant:'salt worn',rot:.45});
+ for(const[x,y]of[[1235,425],[1282,445],[1205,735],[1248,770],[1625,530]])place(L,'supplyCrate',x,y,{rot:R()*.35});
+ for(const[x,y]of[[1272,388],[1222,382],[1162,762],[1120,790]])place(L,'uprightBarrel',x,y,{r:22});
+
+ // 5 detailed, true-scale buildings (22-38 ft across) extending past north/west/south edges to imply a continuing city
+ const buildings=[
+  [-30,-30,360,365,[90,98,128]],       // NW Merchant Hall (continues off W & N)
+  [380,-30,275,295,[152,84,66]],       // N-Central Shopfront (continues off N)
+  [925,-30,335,330,[108,96,138]],      // NE Harbourmaster's Warehouse (continues off N)
+  [-30,715,435,395,[126,72,62]],       // SW Corner Inn / Tavern (continues off W & S)
+  [655,815,355,295,[94,114,98]]        // S-Central Trader's Rowhouse (continues off S)
+ ];
+ for(const[x,y,w,h,c]of buildings)dlRoof(L,x,y,w,h,{tone:c,cx:w>340?.74:.32,cy:y<0?.68:.32});
+ // Harbourmaster's circular watch-turret spire overlooking the docks
+ dlConeRoof(L,1225,275,78,[114,98,154]);
+ // Inn signboard & welcoming street-side benches / barrels
+ place(L,'tavernSign',280,702,{});
+ place(L,'noticeBoard',465,280,{w:92});
+ place(L,'bench',575,288,{w:94});
+ place(L,'bench',145,700,{w:94});
+ place(L,'uprightBarrel',415,760,{r:22});
+ place(L,'uprightBarrel',422,810,{r:20});
+
+ // Street-level market square: central well, 4 striped stalls, produce baskets, benches
+ paintAssetPart(L,'drawWell','ring',780,550,{variant:'blue-grey'});
+ paintAssetPart(L,'drawWell','beam',780,530,{variant:'blue-grey'});
+ for(const[x,y,w,h,r,c1,c2]of STALLS){
+  dlStall(L,x,y,w,h,r,c1,c2);
+  const dy=r? -52 : 52;
+  place(L,'produceBasket',x-34,y+dy,{r:17});
+  place(L,'produceBasket',x+32,y+dy,{r:16});
+ }
+ place(L,'bench',780,408,{w:98});
+ place(L,'bench',780,692,{w:98});
+
+ // Planter trees & warm street lanterns
+ for(const[x,y,r]of[[410,360,44],[1065,865,48]])place(L,'tree',x,y,{r});
  for(const[x,y]of TOWN_LAMPS)place(L,'lantern',x,y,{});
+
+ // The glowing arrival archway at the western plaza entry
  paintAssetPart(L,'masonryArch','body',ARCH[0],ARCH[1],{variant:'blue-grey',rot:-TAU/4});
 }
 const townRoom={
- id:'town',floor:'town',name:'Astral Sea: Trading Town',area:[120,90,1800,940],seed:91,revealed:true,
+ id:'town',floor:'town',name:'Astral Sea: Trading Town',area:[0,0,1920,1080],seed:91,revealed:true,
  state:()=>({}),
  paint:L=>{},
  sprites:{ship0:()=>spriteLayer(400,200,L=>dlShip(L,{hull:[110,76,50],sail:[236,236,248]}),93),ship1:()=>spriteLayer(400,200,L=>dlShip(L,{hull:[84,70,62],sail:[220,214,240]}),94)},
- grid:{area:()=>smooth(ISLAND)},
- hits:()=>[{id:'arrivalArch',x:ARCH[0],y:ARCH[1],w:90,h:150,label:'The temple archway',click:()=>goTo(collapsed()?'mOpposites':'opposites')}],
+ grid:{area:()=>smooth(BLOCK)},
+ hits:()=>[{id:'arrivalArch',x:ARCH[0],y:ARCH[1],w:96,h:160,label:'The temple archway',click:()=>goTo(collapsed()?'mOpposites':'opposites')}],
  animating(){return false},
- environmentLights(){for(const[x,y]of TOWN_LAMPS)light(x,y,70,230,[1,.78,.5],1.1*.86*torch);light(ARCH[0],ARCH[1],80,260,[.8,.8,1],1.3,true);for(const[x,y]of SHIPS)light(x+150,y,60,160,[.75,.9,1],.9,true)},
+ environmentLights(){for(const[x,y]of TOWN_LAMPS)light(x,y,74,260,[1,.78,.5],1.15*.86*torch);light(ARCH[0],ARCH[1],80,290,[.8,.8,1],1.35,true);for(const[x,y]of SHIPS)light(x+150,y,60,190,[.75,.9,1],.95,true)},
  draw(t){
-  SHIPS.forEach(([x,y,rot,i])=>put('ship'+i,x+Math.sin(t*.5+i)*3,y+Math.sin(t*.8+i*2)*4,{rot:rot+Math.sin(t*.6+i)*.012,scale:.78,shadow:false}));
-  effect('portal',ARCH[0]-36,ARCH[1]-50,72,100,{amt:.6,c1:[.8,.8,.95]});
+  SHIPS.forEach(([x,y,rot,i])=>put('ship'+i,x+Math.sin(t*.5+i)*3,y+Math.sin(t*.8+i*2)*4,{rot:rot+Math.sin(t*.6+i)*.012,scale:.92,shadow:false}));
+  effect('portal',ARCH[0]-36,ARCH[1]-52,72,104,{amt:.62,c1:[.8,.8,.95]});
  },
  atmosphere(t,dt){
-  for(const[x,y]of TOWN_LAMPS)blob(x,y,36,'#ffd090',.2);
+  for(const[x,y]of TOWN_LAMPS)blob(x,y,38,'#ffd090',.22);
   motes(0,0,1920,1080,dt,{rate:6,c:'#ffffff',vx:6,vy:-3,r:1.4,life:7});
-  for(const[x,y]of SHIPS)blob(x+120,y,30,'#bfe8ff',.25);
-  blob(ARCH[0],ARCH[1],70,'#dcdcff',.28);
+  for(const[x,y]of SHIPS)blob(x+135,y,34,'#bfe8ff',.25);
+  blob(ARCH[0],ARCH[1],74,'#dcdcff',.28);
  },
  dmStatus:()=>`Players are in the Astral Sea trading town.`,
- dm:()=>`<div>A peaceful town to explore. Nothing here is scripted. The archway leads back to the merged temple.</div>${btn('temple','Send players back to the temple')}`,
+ dm:()=>`<div>A street-level waterfront market block in the Astral Sea. Nothing here is scripted. The archway leads back to the merged temple.</div>${btn('temple','Send players back to the temple')}`,
  commands:{temple:()=>goTo(collapsed()?'mOpposites':'opposites')}
 };
 

@@ -4,7 +4,11 @@
 import fs from'node:fs';import os from'node:os';import path from'node:path';import{build}from'./build.mjs';import{launch,sleep}from'./browser.mjs';import{scaleFixture}from'./fixtures/scale.mjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-build-tiles-'));let bad=0;
 const check=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS  ':'FAIL  ')+n+(ok?'':'   '+i))};
-const idleTiles=d=>d.ev(`new Promise(r=>{const t=performance.now();(function f(){(!TILES.timer&&!TILES.loading)||performance.now()-t>30000?r():setTimeout(f,50)})()})`);
+const idleTiles=d=>d.ev(`new Promise((r,reject)=>{const t=performance.now();(function f(){
+ if(!TILES.timer&&!TILES.loading&&!TILES.paint)return r();
+ if(performance.now()-t>30000)return reject(Error('Tile queue did not settle'));
+ setTimeout(f,50)
+})()})`);
 try{
  // a standard-sized floor stays whole
  {const d=await launch(build(scaleFixture(4,root)).out);await d.ev('begin()');await sleep(800);
@@ -46,11 +50,15 @@ check('a tile matches the same ground painted as one larger piece (no seams)',sa
   let diff=0;for(const k of['a','m']){const bm=await createImageBitmap(e[k],{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const g=x.getImageData(0,0,c.width,c.height).data;for(let i=0;i<g.length;i++)diff=Math.max(diff,Math.abs(g[i]-P[k].data[i]))}
   r(JSON.stringify({codec:TILES.codec,kept,MB:Math.round(TILES.keptBytes/1048576),budgetMB:TILES.keptBudget/1048576,diff}))})`));
  check('finished tiles are kept as lossless images, colour and material identical to painting them',kept.kept>0&&kept.diff===0&&kept.MB<=kept.budgetMB,JSON.stringify(kept));
- const back=JSON.parse(await d.ev(`new Promise(async r=>{const go=(fx,fy)=>{view.z=zoomMax()/2;view.cx=FW*fx;view.cy=FH*fy;viewChanged()},idle=()=>new Promise(f=>{(function w(){!TILES.timer&&!TILES.loading?f():setTimeout(w,30)})()});
+ const back=JSON.parse(await d.ev(`(async()=>{const go=(fx,fy)=>{view.z=zoomMax()/2;view.cx=FW*fx;view.cy=FH*fy;viewChanged()},idle=()=>new Promise((f,reject)=>{const start=performance.now();(function w(){
+ if(!TILES.timer&&!TILES.loading&&!TILES.paint)return f();
+ if(performance.now()-start>30000)return reject(Error('Tile queue did not settle'));
+ setTimeout(w,30)
+ })()});
   go(.1,.15);await new Promise(f=>setTimeout(f,200));await idle();await new Promise(f=>setTimeout(f,1500));
   for(const t of TILES.map.values())freeSprite(t);TILES.map.clear();TILES.bytes=0;   // as if travel had pushed them all out of GPU memory
   const p0=TILES.painted,u0=TILES.reused,t0=performance.now();TILES.ver++;requestFrame();await new Promise(f=>setTimeout(f,150));await idle();
-  r(JSON.stringify({painted:TILES.painted-p0,reused:TILES.reused-u0,fillMs:Math.round(performance.now()-t0),reuseMs:Math.round(Math.max(...TILES.reuseMs.slice(-20)))}))})`));
+  return JSON.stringify({painted:TILES.painted-p0,reused:TILES.reused-u0,fillMs:Math.round(performance.now()-t0),reuseMs:Math.round(Math.max(...TILES.reuseMs.slice(-20)))})})()`));
  check('returning to a place shows its kept tiles without painting them again',back.reused>0&&back.painted===0,JSON.stringify(back));
  // state does not depend on residency: a lever far from the sealed chamber, fog, a door
  await d.ev(`(()=>{view.z=zoomMax()/2;view.cx=300;view.cy=300;viewChanged()})()`);await sleep(60);await idleTiles(d);

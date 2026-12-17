@@ -115,19 +115,74 @@ function dlPortalRing(L,cx,cy,r){
 }
 
 /* ---- the Shadow Temple ---- */
-/* the six counterweights. Shape, colour, material and texture differ; none is sized by its value */
+/* the six counterweights. Relative mass (B 17 < E 23 < F 38 < A 46 < D 59 < C 73) is visually apparent
+   through footprint, thickness, silhouette, shadow depth and iron reinforcement — without showing numbers. */
 const WEIGHT_STYLE={
- A:{name:'hexagonal basalt block'},B:{name:'bronze bell weight'},C:{name:'banded red granite cube'},
- D:{name:'verdigris drum'},E:{name:'veined white marble octagon'},F:{name:'obsidian teardrop'}};
+ A:{name:'hexagonal basalt block'},B:{name:'small bronze bell weight'},C:{name:'massive iron-strapped granite monolith'},
+ D:{name:'heavy verdigris bronze drum'},E:{name:'slender white marble octagon'},F:{name:'obsidian teardrop'}};
 function dlWeight(L,ch){
- const lc={A:'#e9e0c8',B:'#3a1e08',C:'#f4dfb8',D:'#eaffd8',E:'#41304c',F:'#e8d0ff'}[ch];
- if(ch==='A'){const p=poly(ngon(6,38,TAU/12));dropShadow(L,p,12);stone(L,p,-38,-38,76,76,[70,78,92],{top:212,ink:3,hatch:6,shine:40});const q=poly(ngon(6,28,TAU/12));ink(L,q,2,'#0b0a10aa',mat(190));for(const v of ngon(6,38,TAU/12))ink(L,line([0,0],v),1,'#ffffff14',mat(215))}
- if(ch==='B'){dropShadow(L,circle(0,4,32),12);fill(L,circle(0,4,32),rgb(TONE.bronze,.82),mat(214,210));const g=L.a.createRadialGradient(-10,-6,4,0,4,34);g.addColorStop(0,'#f6cf86');g.addColorStop(.55,'#b07a38');g.addColorStop(1,'#5a3612');L.a.fillStyle=g;L.a.fill(circle(0,4,32));for(const r of[26,18])ink(L,circle(0,4,r),2,'#4a2c0c90',mat(200,200));ink(L,circle(0,4,32),3);metal(L,circle(0,-30,9),4.5,232);fill(L,circle(0,-22,6),rgb(TONE.bronze),mat(225,200));ink(L,circle(0,-22,6),1.8)}
- if(ch==='C'){const p=slab(-36,-36,72,72,1.6,6);dropShadow(L,p,14);stone(L,p,-36,-36,72,72,[150,72,58],{top:214,ink:3,hatch:9,shine:20});clipTo(L,p,()=>{for(let i=0;i<90;i++)fill(L,circle(rr(-36,36),rr(-36,36),rr(.8,2.2)),R()<.5?'#2a1410aa':'#f0c0a060')});for(const s of[-22,22])iron(L,line([s,-38],[s,38]),5,222);for(const[x,y]of[[-22,-28],[22,-28],[-22,28],[22,28]]){fill(L,circle(x,y,3.4),'#c8cdd8',mat(240,220));ink(L,circle(x,y,3.4),1.2)}}
- if(ch==='D'){dropShadow(L,circle(0,0,34),12);stone(L,circle(0,0,34),-34,-34,68,68,[64,138,112],{top:206,ink:3,hatch:3,shine:90});for(const r of[30,22,14])ink(L,circle(0,0,r),2.4,'#1e4a3c',mat(196,90));for(let i=0;i<14;i++){const a=R()*TAU,r=rr(8,30);ink(L,line([Math.cos(a)*r,Math.sin(a)*r],[Math.cos(a+.3)*r,Math.sin(a+.3)*r]),1.6,'#c9f0d8a0',mat(210,120))}bronze(L,circle(0,0,34),4,226)}
- if(ch==='E'){const p=poly(ngon(8,34,TAU/16));dropShadow(L,p,12);stone(L,p,-34,-34,68,68,[226,222,214],{top:216,ink:3,hatch:0,shine:120});clipTo(L,p,()=>{for(let i=0;i<5;i++){let x=rr(-34,34),y=-36;const v=[[x,y]];for(let k=0;k<7;k++){x+=rr(-9,9);y+=11;v.push([x,y])}ink(L,line(...v),rr(.8,1.8),'#7a7088a0',mat(200,120))}});ink(L,poly(ngon(8,26,TAU/16)),1.4,'#9a90a690',mat(200))}
- if(ch==='F'){const p=smooth([[0,-40],[22,-8],[30,14],[16,32],[-16,32],[-30,14],[-22,-8]]);dropShadow(L,p,12);fill(L,p,'#1a1222',mat(212,240));const g=L.a.createLinearGradient(-28,-36,24,30);g.addColorStop(0,'#5a4870');g.addColorStop(.4,'#1d1428');g.addColorStop(1,'#08050c');L.a.fillStyle=g;L.a.fill(p);ink(L,line([-14,-14],[-6,-30]),2.4,'#ffffff70',mat(240,255));for(const[x,y]of[[-18,18],[18,18],[0,-22]])dlShard(L,x,y,12,4,-TAU/4+(x/40),MAGI,200);ink(L,p,3)}
- dlLetter(L,ch,0,ch==='B'?8:ch==='F'?8:1,ch==='B'?30:34,lc,{h:ch==='C'||ch==='A'?190:240,stroke:ch==='E'||ch==='B'?2:4});
+ const lc={A:'#e9e0c8',B:'#3a1e08',C:'#f6e4bc',D:'#eaffd8',E:'#3a2a46',F:'#e8d0ff'}[ch];
+ // B (17 — lightest): petite, thin-walled polished bronze bell weight
+ if(ch==='B'){
+  dropShadow(L,circle(0,3,20),6);
+  const g=L.a.createRadialGradient(-6,-4,2,0,3,21);g.addColorStop(0,'#fae09e');g.addColorStop(.55,'#be863e');g.addColorStop(1,'#6a4016');
+  fill(L,circle(0,3,20),g,mat(196,220));
+  ink(L,circle(0,3,15),1.4,'#5a341090',mat(190,200));
+  ink(L,circle(0,3,20),2.2);
+  metal(L,circle(0,-20,5.5),3,218);
+  fill(L,circle(0,-14,4),rgb(TONE.bronze),mat(212,200));ink(L,circle(0,-14,4),1.4);
+ }
+ // E (23 — 2nd lightest): compact, slender veined white marble octagon
+ if(ch==='E'){
+  const p=poly(ngon(8,24,TAU/16));dropShadow(L,p,7);
+  stone(L,p,-24,-24,48,48,[232,228,220],{top:202,ink:2.4,hatch:0,shine:130});
+  clipTo(L,p,()=>{for(let i=0;i<4;i++){let x=rr(-22,22),y=-26;const v=[[x,y]];for(let k=0;k<6;k++){x+=rr(-7,7);y+=9;v.push([x,y])}ink(L,line(...v),rr(.7,1.4),'#7a7088a0',mat(194,120))}});
+  ink(L,poly(ngon(8,18,TAU/16)),1.2,'#9a90a690',mat(196));
+ }
+ // F (38 — light-medium): sleek sculpted obsidian teardrop with Magikite flecks
+ if(ch==='F'){
+  const p=smooth([[0,-33],[19,-6],[26,12],[14,27],[-14,27],[-26,12],[-19,-6]]);
+  dropShadow(L,p,10);fill(L,p,'#1a1222',mat(212,240));
+  const g=L.a.createLinearGradient(-24,-30,20,26);g.addColorStop(0,'#5c4a76');g.addColorStop(.42,'#1d1428');g.addColorStop(1,'#08050c');
+  L.a.fillStyle=g;L.a.fill(p);
+  ink(L,line([-12,-12],[-5,-25]),2.2,'#ffffff78',mat(238,255));
+  for(const[x,y]of[[-14,14],[14,14],[0,-18]])dlShard(L,x,y,10,3.4,-TAU/4+(x/36),MAGI,200);
+  ink(L,p,2.6);
+ }
+ // A (46 — medium-heavy): broad, chunky chiseled hexagonal basalt block
+ if(ch==='A'){
+  const p=poly(ngon(6,35,TAU/12));dropShadow(L,p,14);
+  stone(L,p,-35,-35,70,70,[68,76,90],{top:222,ink:3.2,hatch:7,shine:42});
+  const q=poly(ngon(6,25,TAU/12));stone(L,q,-25,-25,50,50,[82,90,106],{top:234,ink:2,hatch:3,shine:48});
+  for(const v of ngon(6,35,TAU/12))ink(L,line([0,0],v),1.2,'#ffffff18',mat(226));
+  iron(L,circle(0,-31,5),2.6,236);
+ }
+ // D (59 — heavy): massive squat verdigris-patinated bronze & iron drum with side lifting lugs
+ if(ch==='D'){
+  for(const sx of[-1,1])iron(L,line([sx*37,-11],[sx*45,-7],[sx*45,7],[sx*37,11]),5.5,232);
+  dropShadow(L,circle(0,0,41),17);
+  stone(L,circle(0,0,41),-41,-41,82,82,[58,132,106],{top:230,ink:3.4,hatch:4,shine:95});
+  for(const r of[35,26,17])ink(L,circle(0,0,r),2.6,'#1b4638',mat(218,100));
+  for(let i=0;i<16;i++){const a=R()*TAU,r=rr(10,35);ink(L,line([Math.cos(a)*r,Math.sin(a)*r],[Math.cos(a+.32)*r,Math.sin(a+.32)*r]),1.8,'#c9f0d8a0',mat(232,130))}
+  bronze(L,circle(0,0,40),5.5,242);
+  for(let k=0;k<8;k++){const a=k/8*TAU;fill(L,circle(Math.cos(a)*36,Math.sin(a)*36,2.8),'#e0b868',mat(246,220));ink(L,circle(Math.cos(a)*36,Math.sin(a)*36,2.8),1)}
+ }
+ // C (73 — heaviest): enormous bolted iron-strapped red granite monolith cube
+ if(ch==='C'){
+  for(const sx of[-1,1])for(const sy of[-1,1])iron(L,circle(sx*42,sy*42,6.5),3.2,238);
+  const p=slab(-43,-43,86,86,1.6,6);dropShadow(L,p,22);
+  stone(L,p,-43,-43,86,86,[148,68,54],{top:236,ink:3.6,hatch:12,shine:24});
+  clipTo(L,p,()=>{for(let i=0;i<130;i++)fill(L,circle(rr(-42,42),rr(-42,42),rr(.9,2.5)),R()<.5?'#2a1410b0':'#f0c0a068')});
+  for(const s of[-26,26]){iron(L,line([s,-44],[s,44]),6.5,242);iron(L,line([-44,s],[44,s]),5,238)}
+  for(const sx of[-1,1])for(const sy of[-1,1]){
+   const q=[sx>0?27:-41,sy>0?27:-41,14,14];
+   fill(L,box(...q,2),rgb(TONE.iron,.85),mat(246,215));ink(L,box(...q,2),1.8);
+   fill(L,circle(sx*26,sy*26,4.2),'#d2d8e4',mat(252,230));ink(L,circle(sx*26,sy*26,4.2),1.3);
+  }
+  ink(L,p,3.6);
+ }
+ const sz={B:20,E:23,F:27,A:31,D:34,C:38}[ch];
+ dlLetter(L,ch,0,ch==='B'?4:ch==='F'?6:1,sz,lc,{h:ch==='C'||ch==='A'?245:240,stroke:ch==='E'||ch==='B'?2.2:4});
 }
 /* the counterweight cradle: iron-bound timber disc on four chains. Sprite 160 */
 function dlCradle(L){

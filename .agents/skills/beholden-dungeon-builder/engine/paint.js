@@ -93,7 +93,15 @@ function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.cli
 
 /* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
 const PROPS={};
-function place(L,name,x,y,o={}){const K=REUSE.kinds[name];if(L.reuse&&K?.prop&&!(K.options?o.unique===true:o.unique))return stamp(L,name,x,y,o);const f=PROPS[name];if(!f)throw Error('No prop called '+name);if(K?.options)o=K.options(o);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)}
+function place(L,name,x,y,o={}){const K=REUSE.kinds[name];if(L.reuse&&K?.prop&&!(K.options?o.unique===true:o.unique))return stamp(L,name,x,y,o);const f=PROPS[name];
+ if(!f){
+  const parts=typeof ASSET_PARTS==='undefined'?[]:[...ASSET_PARTS.keys()].filter(k=>k.startsWith(name+'.')).map(k=>k.slice(name.length+1));
+  const hint=parts.length?`: it is an assembly. Use paintAssetPart(L,'${name}','${parts[0]}',x,y,{...}) or assetSprite('${name}','${parts[0]}'). Parts: ${parts.join(', ')}`:
+   `. If it is a catalog asset, list it in artwork.json. Run node scripts/find-asset.mjs ${name} for usage.`;
+  throw Error('No prop called '+name+hint);
+ }
+ if(K?.options)o=K.options(o);at(L,x,y,()=>f(L,o),o.rot||0,o.scale||1)
+}
 
 /* ---- palettes: extend or pass your own arrays ---------------------------- */
 const TONE={floor:[[126,113,108],[116,106,108],[134,119,108],[108,99,106],[122,107,98]],wall:[[178,158,130],[164,146,124],[188,166,134],[154,140,124]],rock:[[78,66,62],[68,60,62],[86,72,64]],bronze:[166,116,58],iron:[112,116,130],gold:[214,166,70],silver:[176,184,200],

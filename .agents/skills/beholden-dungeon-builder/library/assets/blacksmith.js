@@ -1,5 +1,5 @@
 /* ============================================================================
-   BLACKSMITHS AND WORKSHOPS  (prototypes/asset-bank/gemini/modules/blacksmith.js)
+   BLACKSMITHS AND WORKSHOPS  (library/assets/blacksmith.js)
    All props drawn around 0,0 at 60 units = 5 ft.
    Includes separated forgeCoalsSprite for glowing forge bed.
    ========================================================================== */

@@ -38,7 +38,7 @@ export function artworkSources(requested){
 }
 // Only the files in data/ are included; nothing in the folder is shown to players unless dungeon.js draws it.
 const dataJs=dir=>{const d=path.join(dir,'data');if(!fs.existsSync(d))return'';const o={};for(const f of fs.readdirSync(d))if(f.endsWith('.json'))o[path.basename(f,'.json')]=JSON.parse(rd(path.join(d,f)));return`const DATA=${JSON.stringify(o)};`};
-export function build(dir,out,{write=true}={}){
+export function build(dir,out,{write=true,prepared=null}={}){
  dir=path.resolve(dir);const src=path.join(dir,'dungeon.js');if(!fs.existsSync(src))throw Error('No dungeon.js in '+dir);
  const code=rd(src),title=(code.match(/title\s*:\s*(['"`])(.*?)\1/)||[])[2]||path.basename(dir),opt=f=>fs.existsSync(path.join(dir,f))?rd(path.join(dir,f)):'';
  const assets={},ad=path.join(dir,'assets');
@@ -47,7 +47,7 @@ export function build(dir,out,{write=true}={}){
  const lib=fs.readdirSync(path.join(ROOT,'library')).filter(f=>f.endsWith('.js')).sort().map(f=>rd(path.join(ROOT,'library',f)));
  const e=f=>rd(path.join(ROOT,'engine',f)),version=rd(path.join(ROOT,'VERSION')).trim();
  const artwork=opt('artwork.json');
- const sources=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,dataJs(dir),...artworkSources(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),opt('library.js'),code];
+ const sources=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js'),`const ASSETS=${JSON.stringify(assets)};`,`const PREPARED_ART=${prepared?JSON.stringify(prepared):'null'};`,dataJs(dir),...artworkSources(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),opt('library.js'),code];
  const revision=crypto.createHash('sha256').update(JSON.stringify(sources)).digest('hex');
  const js=[`/* Built with Beholden Dungeon Builder ${version} */`,`const ARTWORK_REVISION=${JSON.stringify(revision)};`,...sources].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -68,4 +68,15 @@ export function testDigest(dir,buildHash){
  }
  return hash.digest('hex');
 }
-if(import.meta.url===pathToFileURL(process.argv[1]||'').href){if(!process.argv[2]){console.error('Usage: node build.mjs <dungeon-folder> [output.html]');process.exit(2)}const r=build(process.argv[2],process.argv[3]);console.log(`${r.out}\n${(r.bytes/1024).toFixed(0)} KB, engine ${r.version}, ${r.sha}`)}
+if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
+ const args=process.argv.slice(2),pos=args.filter(a=>!a.startsWith('--'));
+ if(!pos[0]){console.error('Usage: node build.mjs <dungeon-folder> [output.html] [--unbaked] [--tiles] [--no-tiles] [--quality=0.9]');process.exit(2)}
+ if(args.includes('--unbaked')){
+  const r=build(pos[0],pos[1]);console.log(`${r.out}\n${(r.bytes/1024).toFixed(0)} KB, engine ${r.version}, ${r.sha} (unbaked dev build)`);
+ }else{
+  const {bake}=await import('./bake.mjs');
+  const qArg=args.find(a=>a.startsWith('--quality=')),quality=qArg?Number(qArg.split('=')[1]):0.9;
+  const bakeTiles=args.includes('--tiles')?true:args.includes('--no-tiles')?false:'auto';
+  await bake(pos[0],pos[1],{quality,bakeTiles});
+ }
+}

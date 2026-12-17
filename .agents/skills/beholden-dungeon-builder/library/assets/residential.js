@@ -1,5 +1,5 @@
 /* ============================================================================
-   RESIDENTIAL FURNITURE  (prototypes/asset-bank/gemini/modules/residential.js)
+   RESIDENTIAL FURNITURE  (library/assets/residential.js)
    Complements canonical PROPS: bed, roundTable, longTable, chair, stool, rug,
    dresser, chest, bookshelf. All props drawn around 0,0 at 60 units = 5 ft.
    ========================================================================== */
@@ -254,3 +254,46 @@ PROPS.tapestry = (L, o = {}) => {
  }
 };
 reusableProp('tapestry', { n: 4, box: [152, 54], turn: 0 });
+
+/* Cured fur pelt rug (head, four legs, raked fur strokes from spine) */
+PROPS.furPelt = (L, o = {}) => {
+ const w = o.w || 150, h = o.h || 84, hw = w / 2, hh = h / 2;
+ const c = o.color || [132, 98, 66];
+ const p = smooth([
+  [-hw * .62, -hh * .78], [-hw * .95, -hh * .95], [-hw * .78, -hh * .45], [-hw * .86, 0],
+  [-hw * .78, hh * .45], [-hw * .98, hh * .95], [-hw * .6, hh * .78], [0, hh * .9],
+  [hw * .55, hh * .8], [hw * .92, hh * 1.02], [hw * .8, hh * .42], [hw * .98, hh * .18],
+  [hw * 1.16, 0], [hw * .98, -hh * .18], [hw * .8, -hh * .42], [hw * .92, -hh * 1.02],
+  [hw * .55, -hh * .8], [0, -hh * .9]
+ ]);
+ dropShadow(L, p, 8);
+ fill(L, p, rgb(c, .8), mat(150, 6));
+ clipTo(L, p, () => {
+  const g = L.a.createRadialGradient(0, 0, 4, 0, 0, Math.max(hw, hh) * 1.1);
+  g.addColorStop(0, rgb(c, 1.25)); g.addColorStop(.55, rgb(c, 1)); g.addColorStop(1, rgb(c, .62));
+  L.a.fillStyle = g; L.a.fill(p);
+  for (let i = 0; i < 14; i++) {
+   const sx = rr(-hw * .8, hw * .8), sy = rr(-hh * .65, hh * .65);
+   fill(L, smooth(ngon(7, rr(8, 16), R(), rr(5, 10)).map(v => [v[0] + sx, v[1] + sy])), rgb(c, .55), mat(146));
+  }
+  const n = Math.min(1800, Math.round(w * h / 9));
+  for (let i = 0; i < n; i++) {
+   const px = rr(-hw * 1.1, hw * 1.15), py = rr(-hh * 1.05, hh * 1.05), d = py > 0 ? 1 : -1, l = rr(5, 12);
+   ink(L, line([px, py], [px + rr(-2.5, 2.5) + px * .02, py + d * l]), rr(.9, 1.8),
+    R() < .45 ? rgb(c, .5) : R() < .5 ? rgb(c, 1.45) : rgb(c, 1.1), mat(rr(140, 162)));
+  }
+  ink(L, line([-hw * .9, 0], [hw * 1.05, 0]), 9, rgb(c, .45), mat(140));
+  for (let i = 0; i < 40; i++) {
+   const px = rr(-hw * .9, hw);
+   ink(L, line([px, rr(-3, 3)], [px + rr(-2, 2), rr(-9, 9)]), 1.4, rgb(c, .38), mat(140));
+  }
+ });
+ for (let i = 0; i < 56; i++) {
+  const a = R() * TAU, px = Math.cos(a) * hw * 1.02, py = Math.sin(a) * hh * 1.02;
+  ink(L, line([px * .94, py * .94], [px * 1.04, py * 1.06]), 1.2, rgb(c, .7), mat(150));
+ }
+ ink(L, p, 2.2, '#1a100acc');
+ fill(L, circle(hw * 1.02, -hh * .08, 2.6), '#1a1010', mat(152));
+ fill(L, circle(hw * 1.02, hh * .08, 2.6), '#1a1010', mat(152));
+};
+reusableProp('furPelt', { n: 4, box: [220, 136], turn: TAU, shade: [6, 10] });

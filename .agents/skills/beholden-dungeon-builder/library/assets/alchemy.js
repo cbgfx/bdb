@@ -1,5 +1,5 @@
 /* ============================================================================
-   ALCHEMY AND LABORATORIES  (prototypes/asset-bank/gemini/modules/alchemy.js)
+   ALCHEMY AND LABORATORIES  (library/assets/alchemy.js)
    Includes generalized Alchemist's Workshop generators (alchemistBench,
    apothecaryShelf, cauldronBase + cauldronRimSprite + brewDiscSprite,
    reagentSpill) plus modular laboratory apparatus.

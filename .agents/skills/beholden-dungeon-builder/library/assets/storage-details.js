@@ -1,6 +1,6 @@
 /* ============================================================================
    STORAGE AND ENVIRONMENTAL DETAILS
-   (prototypes/asset-bank/gemini/modules/storage-details.js)
+   (library/assets/storage-details.js)
    Complements canonical PROPS: crate, barrel, barrelSide, sack, chest, urn,
    rubble, cobweb, bones, papers. All props drawn around 0,0 at 60 units = 5 ft.
    ========================================================================== */
