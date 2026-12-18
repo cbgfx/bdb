@@ -19,6 +19,8 @@ Codex and current Gemini CLI can read the canonical skill from `.agents/skills/`
 
 Distribute a source-only snapshot of a verified framework tree, without `.git` or ignored files. Once the separation is committed, `git archive HEAD` can produce that snapshot. Earlier revisions of this repository contain campaign material.
 
+New adventures use `adventure.json` with independent room modules. The compiler reuses unchanged baked artwork from an ignored local cache, while existing `dungeon.js` sources remain supported. See the [modular authoring reference](.agents/skills/beholden-dungeon-builder/references/engine-api.md#modular-adventures).
+
 ## Common Commands
 
 All commands run from the repository root (requires Node 22+ and Chrome/Edge/Chromium):
@@ -50,6 +52,7 @@ node .agents/skills/beholden-dungeon-builder/scripts/all.mjs
 - **Resource & tile residency:** `scripts/resource-regression.mjs`
 - **Seven-layer baked acceptance:** `scripts/test.mjs scripts/fixtures/seven-layer-gauntlet --baked` from the canonical skill directory.
 - **Prepared artwork and compiler options:** `scripts/prepared-art-regression.mjs`
+- **Modular compilation and timings:** `scripts/incremental-regression.mjs`
 - **Firefox verification:** `scripts/firefox-check.mjs <page.html> <outDir>`
 
 ## Tabletop Diagnostics (Firefox / Linux)

@@ -1,0 +1,46 @@
+{
+  "name": "West",
+  "area": [
+    60,
+    24,
+    390,
+    312
+  ],
+  "revealed": true,
+  "art": [
+    {
+      "id": "floor",
+      "file": "floor.js",
+      "pass": "terrain",
+      "bounds": [
+        60,
+        24,
+        390,
+        312
+      ],
+      "data": [
+        60,
+        24,
+        390,
+        312
+      ]
+    },
+    {
+      "id": "furniture",
+      "file": "furniture.js",
+      "pass": "furniture",
+      "bounds": [
+        114,
+        74,
+        116,
+        156
+      ]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "plate",
+      "file": "plate.js"
+    }
+  ]
+}

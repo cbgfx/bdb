@@ -75,7 +75,10 @@ check('a tile matches the same ground painted as one larger piece (no seams)',sa
  // everything in view at once: lights are chosen, not dropped with a warning
  await d.ev('fitMap()');await sleep(500);check('the fitted map chooses among more lights than the shader takes, without a warning',await d.ev('environmentalSample.radii.length>NL')&&!d.errors.some(e=>/lights/.test(e)),d.errors.join(' | '));
  // the DM's Entire Map
- if(await d.openDM()){await d.dm('overview');await sleep(1200);
+ if(await d.openDM()){
+  if(!await d.ev('OV'))await d.dm('overview');
+  else await d.dmEv(`document.querySelector('[data-tab="map"]')?.click()`);
+  await sleep(1200);
   const ov=JSON.parse(await d.dmEv(`(()=>{const c=document.getElementById('ovc'),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let lit=0;for(let i=0;i<x.length;i+=4)if(x[i]+x[i+1]+x[i+2]>60)lit++;return JSON.stringify([c.width,c.height,lit/(x.length/4)])})()`));
   check('the Entire Map shows the whole tiled floor from the low-resolution map',ov[0]>0&&ov[0]<=s0.base[0]&&ov[2]>.2,JSON.stringify(ov));
   // it is redrawn when the floor changes, then rests

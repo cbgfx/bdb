@@ -1,7 +1,7 @@
 // Drives a real Chrome/Edge/Chromium through its debugging port. No packages needed (Node 22+).
 import{spawn}from'node:child_process';import fs from'node:fs';import os from'node:os';import path from'node:path';import{pathToFileURL}from'node:url';
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function findBrowser(){
+export function findBrowser(){
  const h=os.homedir(),c=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',path.join(h,'AppData/Local/Google/Chrome/Application/chrome.exe'),'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'];
  for(const d of['.cache/ms-playwright','Library/Caches/ms-playwright','AppData/Local/ms-playwright']){const p=path.join(h,d);if(fs.existsSync(p))for(const v of fs.readdirSync(p))if(/^chromium-/.test(v))c.push(path.join(p,v,'chrome-linux/chrome'),path.join(p,v,'chrome-win/chrome.exe'),path.join(p,v,'chrome-win64/chrome.exe'))}
  const b=c.find(f=>f&&fs.existsSync(f));if(!b)throw Error('No Chrome, Edge or Chromium found. Set CHROME_PATH.');return b;

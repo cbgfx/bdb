@@ -46,6 +46,10 @@ function* paintAreaSteps(x,y,w,h,q,P,record,m){
   L=atResolution(()=>layer(w+2*m,h+2*m,{willReadFrequently:true}));
   for(const c of[L.a,L.m])c.translate(m-x,m-y);
   Object.assign(L,{view:[x-m,y-m,x+w+m,y+h+m],plan:P,ox:(m-x)*q,oy:(m-y)*q});
+  if(TILES.sc.cfg.artLayout&&m){
+   const halo=r/q;
+   L.artBounds=[x-halo,y-halo,x+w+halo,y+h+halo];
+  }
   P.i=0;steps=paintFloorSteps(TILES.sc,L);
   while(!atResolution(()=>steps.next()).done)yield;
   atResolution(()=>finishMap(L,m?[Math.max(0,o-r),Math.max(0,o-r),Math.min(L.m.canvas.width,pw+2*r),Math.min(L.m.canvas.height,ph+2*r)]:null));

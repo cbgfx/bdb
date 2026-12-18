@@ -11,7 +11,18 @@ let anim={};                                    // transient visual values of th
 let SCENES=[],scene=null,HOVER=null;const ANIMS={},IMGS={},LIGHT={};
 function setRoom(r){room=r;S=ALL.rooms[r.id];anim=ANIMS[r.id]||(ANIMS[r.id]={});IMG=IMGS[r.id]||IMG;hoverId=HOVER&&HOVER.room===r.id?HOVER.id:null}
 /* run fn as room r (an object or an id), then return to the room that was running */
-function inRoom(r,fn){if(typeof r==='string')r=CFG.rooms.find(x=>x.id===r);if(!r)throw Error('No room called '+r);const was=room;setRoom(r);try{return fn()}finally{if(was&&scene?.rooms.includes(was))setRoom(was)}}   // after a change of floor, stay on the new one
+function inRoom(r,fn){
+ if(typeof r==='string')r=CFG.rooms.find(x=>x.id===r);
+ if(!r)throw Error('No room called '+r);
+ const was=room,focused=ALL.room,previous=scene;
+ setRoom(r);
+ try{return fn()}finally{
+  if(scene===previous&&was&&scene?.rooms.includes(was)){
+   const selected=ALL.room!==focused?scene.rooms.find(candidate=>candidate.id===ALL.room):was;
+   setRoom(selected||was);
+  }
+ }
+}
 const roomState=id=>ALL.rooms[id];               // another room's saved state; call save() after changing it
 const die=n=>{const b=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(b);while(b[0]>=m);return b[0]%n+1};
 /* roll('3d8+2') or roll(3,8) -> {dice, mod, total, text} */
@@ -35,7 +46,7 @@ function save(){
  requestFrame();
 }
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){ALL.rooms[r.id]=Object.assign(r.state(),a?.rooms?.[r.id]);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){const initial=r.state(),saved=a?.rooms?.[r.id];ALL.rooms[r.id]=r.modular?mergeModularState(initial,saved):Object.assign(initial,saved);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -74,6 +85,7 @@ function* paintFloorSteps(sc,L){
  const floor=sc.cfg.paint?.(L);
  if(floor?.next)for(const unused of floor)yield 'floor';
  if(sc.cfg.paint)yield 'floor';
+ if(sc.cfg.artLayout)return;
  for(const [i,r] of sc.rooms.entries()){
   region(L,...roomBox(r),()=>{reseed(r.seed??7+i);inRoom(r,()=>r.paint(L))},0);
   yield r.id;
@@ -546,6 +558,7 @@ function registerLayerSprites(){
     for(const kind of ['architecture','furniture','overhead']){
      for(const item of layerItems(r,kind)){
       if(item.make&&!item.sprite){
+       if(r.modular)throw Error("Room "+r.id+" must declare layer sprites separately from its logic");
        r.sprites||={};
        r.sprites['layer:'+kind+':'+item.id]??=item.make;
       }
@@ -563,6 +576,7 @@ function Dungeon(c){
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
   setTimeout(async()=>{try{
    await loadArt(ASSETS);load();setupGL();registerLayerSprites();
+   if(typeof BDB_COMPILER!=='undefined'&&BDB_COMPILER){ready=true;return}
    const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first,{startup:true});
    loadRoom(ALL.room,cached);P1=prog(PRE.P1);
    if(v){Object.assign(view,v);viewChanged()}ready=true;if(DIAG)DIAG.startupMs=Math.round((performance.now()-DIAG.bootAt)*10)/10;begin();requestFrame();wakeScenePreparation();

@@ -10,6 +10,7 @@ const sceneSpriteKey=(sc,r,name)=>artworkKey('sprite',sc.id,r.id,name);
 const sceneMapKey=sc=>artworkKey('map',sc.id);
 const sceneMapBytes=(w,h,q)=>Math.floor(w*q)*Math.floor(h*q)*8;
 function sceneArtLayout(sc){
+ if(sc.cfg.artLayout)return sc.cfg.artLayout;
  const [w,h]=sc.cfg.size||[W,H],tiled=tiledFloor(w,h);
  return {w,h,tiled,q:tiled?tileBaseLevel(w,h):Q};
 }

@@ -102,7 +102,7 @@ try{
  assert.deepEqual(state.fallbacks.map(i=>i.key),keys);
  assert.equal(failed.errors.filter(e=>e.includes('BDB prepared artwork fallback for ')).length,4);
  assert.ok(await failed.openDM());
- const dm=await failed.dmText(),player=await failed.playerText();
+ const dm=await failed.dmEv("document.getElementById('l').textContent"),player=await failed.playerText();
  for(const key of keys){assert.ok(dm.includes(key));assert.ok(!player.includes(key))}
  await failed.ev(`(() => {Object.assign(view,{cx:256,cy:128,z:2/fit});viewChanged()})()`);
  for(let i=0;i<100&&!await failed.ev('PREPARED_STATE.tilePaintCalls');i++)await failed.sleep(50);
@@ -111,7 +111,7 @@ try{
  assert.deepEqual(afterZoom.errors.filter(issue=>issue.key===tile).map(issue=>issue.kind),['metadata']);
  assert.ok(!afterZoom.missing.some(issue=>issue.key===tile));
  assert.equal(failed.errors.filter(e=>e.endsWith('fallback for '+tile)).length,1);
- assert.ok((await failed.dmText()).includes(tile));
+ assert.ok((await failed.dmEv("document.getElementById('l').textContent")).includes(tile));
 }finally{await failed.close()}
 console.log('ALL PASS prepared artwork options, fidelity, layer variants and diagnostics in '+shots);
 

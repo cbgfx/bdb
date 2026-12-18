@@ -112,7 +112,8 @@ try{
     return original.apply(this,args);
    };
   })()`);
-  await d.dm('overview');
+  if(!await d.ev('OV'))await d.dm('overview');
+  else await d.dmEv(`document.querySelector('[data-tab="map"]')?.click()`);
   await d.sleep(450);
   const initial=await d.dmEv('overviewCopies');
   await d.sleep(450);
@@ -215,7 +216,7 @@ try{
   : {status:null,error:Error('fixture spawn failure'),stdout:null,stderr:null};`);
  const failed=spawnSync(process.execPath,[path.join(fake,'scripts','all.mjs')],{encoding:'utf8',cwd:fake});
  check('runner returns failure for a spawn error and a signal',
-  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===7&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
+  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===8&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
   failed.stdout+failed.stderr);
  const evidence=path.join(temp,'evidence');fs.mkdirSync(evidence);
  const now=Date.now();

@@ -1,0 +1,40 @@
+{
+  "name": "Vault",
+  "area": [
+    72,
+    42,
+    576,
+    270
+  ],
+  "revealed": true,
+  "art": [
+    {
+      "id": "floor",
+      "file": "floor.js",
+      "pass": "terrain",
+      "bounds": [
+        72,
+        42,
+        576,
+        270
+      ],
+      "data": [
+        72,
+        42,
+        576,
+        270
+      ]
+    },
+    {
+      "id": "fixtures",
+      "file": "fixtures.js",
+      "pass": "furniture",
+      "bounds": [
+        78,
+        100,
+        390,
+        152
+      ]
+    }
+  ]
+}

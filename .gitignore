@@ -20,3 +20,6 @@ __pycache__/
 
 # Gemini CLI reads the canonical skill through a local junction or symlink
 /.gemini/skills/beholden-dungeon-builder
+
+# Local modular artwork cache
+.bdb-cache/
