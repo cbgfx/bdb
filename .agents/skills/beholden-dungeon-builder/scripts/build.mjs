@@ -68,14 +68,30 @@ export function testDigest(dir,buildHash){
  }
  return hash.digest('hex');
 }
+export const DEFAULT_COLOUR_QUALITY=0.85;
+export function validateColourQuality(quality){
+ if(!Number.isFinite(quality)||quality<0||quality>1)throw Error('WebP quality must be a number from 0 to 1');
+ return quality;
+}
+export function bakeOptions(args){
+ const qualities=args.filter(a=>a==='--quality'||a.startsWith('--quality='));
+ if(qualities.length>1||qualities.some(a=>!/^--quality=(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(a))){
+  throw Error('Specify WebP quality once as --quality=<0 to 1> (default 0.85)');
+ }
+ return {
+  quality:validateColourQuality(qualities.length?Number(qualities[0].slice(10)):DEFAULT_COLOUR_QUALITY),
+  bakeTiles:!args.includes('--no-tiles')&&!args.includes('--overview-only'),
+  allLevels:args.includes('--all-levels')
+ };
+}
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
  const args=process.argv.slice(2),pos=args.filter(a=>!a.startsWith('--'));
- if(!pos[0]){console.error('Usage: node build.mjs <dungeon-folder> [output.html] [--unbaked] [--overview-only|--no-tiles] [--quality=0.9]');process.exit(2)}
+ if(!pos[0]){console.error('Usage: node build.mjs <dungeon-folder> [output.html] [--unbaked] [--overview-only|--no-tiles] [--all-levels] [--quality=0.85]');process.exit(2)}
+ let options;
+ try{options=bakeOptions(args)}catch(error){console.error(error.message);process.exit(2)}
  if(args.includes('--unbaked')){
   const r=build(pos[0],pos[1]);console.log(`${r.out}\n${(r.bytes/1024).toFixed(0)} KB, engine ${r.version}, ${r.sha} (unbaked dev build)`);
  }else{
-  const qArg=args.find(a=>a.startsWith('--quality=')),quality=qArg?Number(qArg.split('=')[1]):0.85;
-  const bakeTiles=(args.includes('--no-tiles')||args.includes('--overview-only'))?false:true;
-  import('./bake.mjs').then(({bake})=>bake(pos[0],pos[1],{quality,bakeTiles}));
+  import('./bake.mjs').then(({bake})=>bake(pos[0],pos[1],options));
  }
 }

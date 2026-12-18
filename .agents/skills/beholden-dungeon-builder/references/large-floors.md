@@ -55,7 +55,7 @@ Development machine: Windows 11, AMD Radeon RX 6750 XT, headless browsers, 1920 
 | Reusable artwork made: variants, textures, memory, time | 127, 0, 16 MB, 0.25 s | same | 49, 2, 28 MB, 1.0 s | same |
 | Browser GPU memory: start / peak / settled | 629 / 1130 / 800 MB | 140 / 287 / 287 MB | 145 / 226 / 223 MB | 82 / 269 / 269 MB |
 
-A real imported floor, The Failing Weave (`--dungeon dungeons/failing-weave`: 6720 x 8160 units, 35 areas, 11,361 outline points that block light):
+Historical measurements for a privately imported floor (6720 x 8160 units, 35 areas, 11,361 outline points that block light). Use `--dungeon <local-folder>` to profile your own imported geometry.
 
 | | Chrome | Firefox |
 |---|---|---|

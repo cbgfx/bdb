@@ -12,13 +12,20 @@ fs.mkdirSync(out, { recursive: true });
 const t0 = Date.now(), d = await launchFirefox(file), coldReadyMs = Date.now() - t0;
 const res = { coldReadyMs, floors: {}, ua: await d.ev('navigator.userAgent') };
 try {
- await d.ev(`new Promise(r=>{(function f(){!SCENE_ART.pending&&!SCENE_ART.queued?r():setTimeout(f,50)})()})`);
- for (const [floor, room] of [['portal', 'portalChamber'], ['town', 'town']]) {
-  res.floors[floor] = {
-   prepMs: await d.ev(`new Promise(r=>{dropSceneArtwork(${JSON.stringify(floor)});const s=performance.now();prepareFloor(${JSON.stringify(floor)});(function f(){SCENE_ART.entries.get(${JSON.stringify(floor)})?.done?r(performance.now()-s):setTimeout(f,20)})()})`)
+ const floors = await d.ev('SCENES.map(s=>s.id)');
+ for (const id of floors) {
+  const transitionStart = Date.now();
+  await d.ev(`goTo(${JSON.stringify(id)})`);
+  const waitUntil = Date.now() + 20000;
+  while (!await d.ev(`scene.id===${JSON.stringify(id)} && started`)) {
+   if (Date.now() >= waitUntil) throw Error('Timed out entering floor '+id);
+   await d.sleep(50);
+  }
+  res.floors[id] = {
+   readyMs: Date.now() - transitionStart,
+   residentBytes: await d.ev('SCENE_ART.bytes'),
+   tileBytes: await d.ev('TILES.bytes')
   };
-  await d.ev(`goTo(${JSON.stringify(room)})`);
-  await d.sleep(2500);
  }
  res.prepared = await d.ev('typeof PREPARED_STATE==="undefined"?null:PREPARED_STATE');
  res.errors = d.errors;

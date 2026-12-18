@@ -115,7 +115,7 @@ registerScenicProp('carcass',{cat:'wilderness',name:'Animal remains',desc:'The p
   for(let i=0;i<18;i++)fill(L,circle(rr(-len/2,len/2),rr(-30,30),rr(.6,1.4)),'#e8dcc080')}});
 
 registerScenicProp('orbWeb',{cat:'wilderness',name:'Orb web',desc:'A great spider web of radial threads and a spiral catch line, faint and silvery, with a few wrapped husks.',
- source:'Generalised from web in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign spiderweb painter',
  params:{r:{def:70,range:[30,140],desc:'radius in units'},husks:{def:1,values:[0,1],desc:'wrapped prey in the web'}},n:4,box:200,turn:TAU,sizeBy:['r',70,80],foot:[140,140],
  place:'Across corridors, corners, between trees, over lair entrances. Use with a spider encounter, or as a warning. The canonical cobweb suits a corner.',
  make:(L,o)=>{const r=o.r||70,k=11+(R()*4|0),ang=Array.from({length:k},(_,i)=>i/k*TAU+rr(-.12,.12)),len=ang.map(()=>r*rr(.78,1.05));

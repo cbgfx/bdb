@@ -63,7 +63,7 @@ try{
  await d.ev(`goTo(${JSON.stringify(home)})`);
  if(baked){
   const ps=await d.ev('PREPARED_STATE');
-  d.check('baked runtime never invoked static procedural painters',ps.enabled&&ps.hits>0&&ps.paintCalls===0&&ps.spritePaintCalls===0&&ps.tilePaintCalls===0&&!ps.missing?.length&&!ps.errors?.length,JSON.stringify(ps));
+  d.check('baked runtime never invoked static procedural painters',ps.enabled&&ps.hits>0&&ps.paintCalls===0&&ps.spritePaintCalls===0&&ps.tilePaintCalls===0&&!ps.missing?.length&&!ps.errors?.length&&!ps.fallbacks.length&&!d.errors.some(e=>e.includes('BDB prepared artwork fallback for ')),JSON.stringify(ps));
  }
  const fps=await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>2000?r(Math.round(n/2)):requestAnimationFrame(f)})()})`),gpu=await d.ev(`(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})()`);
  console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.check('at least 40 fps',fps>=40,fps+' fps');

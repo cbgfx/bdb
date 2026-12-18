@@ -5,25 +5,29 @@ const ARTWORK_DISK = {
 };
 const PREPARED_STATE = {
  enabled:false, hits:0, tileHits:0, decodeMs:0, uploadMs:0,
- paintCalls:0, spritePaintCalls:0, tilePaintCalls:0, missing:[], errors:[]
+ paintCalls:0, spritePaintCalls:0, tilePaintCalls:0, missing:[], errors:[], fallbacks:[]
 };
 const preparedArtworkActive=()=>typeof PREPARED_ART!=='undefined'&&!!PREPARED_ART?.records;
-function reportPreparedFallback(kind,key,reason){
+function reportPreparedIssue(kind,key,reason){
  if(!preparedArtworkActive())return;
  const id=preparedRecordKey(key)||String(key);
- const bucket=kind==='decode'?PREPARED_STATE.errors:PREPARED_STATE.missing;
- if(bucket.length<64)bucket.push({kind,key:id,reason});
- console.warn(`BDB prepared artwork fallback (${kind}) for ${id}: ${reason}`);
+ const bucket=kind==='missing'?PREPARED_STATE.missing:kind==='fallback'?PREPARED_STATE.fallbacks:PREPARED_STATE.errors;
+ if(bucket.length>=64||bucket.some(issue=>issue.kind===kind&&issue.key===id))return;
+ bucket.push({kind,key:id,reason});
+ // Keep one console warning per fallback so acceptance can detect it across reloads.
+ if(kind==='fallback')console.warn(`BDB prepared artwork fallback for ${id}`);
+ queueMicrotask(drawDM);
 }
 function preparedRecordKey(key){
  try{const parts=JSON.parse(key);return Array.isArray(parts)&&parts.length>2?parts.slice(2).join('/'):null}catch{return null}
 }
-function preparedRecord(key){
- if(typeof PREPARED_ART==='undefined'||!PREPARED_ART?.records)return null;
- const rk=preparedRecordKey(key);
- return rk&&Object.hasOwn(PREPARED_ART.records,rk)?PREPARED_ART.records[rk]:null;
+function hasPreparedArtwork(key){
+ return preparedArtworkActive()&&Object.hasOwn(PREPARED_ART.records,preparedRecordKey(key));
 }
-function hasPreparedArtwork(key){return !!preparedRecord(key)}
+function reportPreparedFallback(key){
+ if(!hasPreparedArtwork(key))reportPreparedIssue('missing',key,'Missing artwork record');
+ reportPreparedIssue('fallback',key,'Using procedural artwork');
+}
 async function decodePreparedImage(src){
  const img=new Image();img.src=src;await img.decode();
  if(typeof createImageBitmap==='function'){
@@ -33,19 +37,61 @@ async function decodePreparedImage(src){
 }
 const nextPreparedTick=()=>new Promise(r=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>r()):setTimeout(r,0));
 const resolvePreparedUrl=v=>typeof v==='number'&&Array.isArray(PREPARED_ART?.blobs)?PREPARED_ART.blobs[v]:v;
+// Validate the envelope before asking the browser to decode the image payload.
+function validPreparedEncoding(src){
+ if(typeof src!=='string')return false;
+ const prefix=/^data:image\/(webp|png);base64,/.exec(src);
+ if(!prefix)return false;
+ const start=prefix[0].length,length=src.length-start;
+ if(length<16||length%4)return false;
+ try{
+  const header=atob(src.slice(start,start+16));
+  if(prefix[1]==='png')return header.startsWith('\x89PNG\r\n\x1a\n');
+  if(header.slice(0,4)!=='RIFF'||header.slice(8,12)!=='WEBP')return false;
+  const riffSize=header.charCodeAt(4)+header.charCodeAt(5)*256+header.charCodeAt(6)*65536+header.charCodeAt(7)*16777216;
+  const padding=src.endsWith('==')?2:src.endsWith('=')?1:0;
+  return riffSize+8===length/4*3-padding;
+ }catch{return false}
+}
 async function readPreparedArtwork(key,{yieldBetween=false}={}){
- const rec=preparedRecord(key);if(!rec)return null;
- PREPARED_STATE.enabled=true;
- const t=performance.now();
+ const id=preparedRecordKey(key),rec=PREPARED_ART.records[id];
+ const t=performance.now(),requiresMaterial=!id.startsWith('sprite/');
+ if(!rec||!Number.isInteger(rec.w)||rec.w<=0||!Number.isInteger(rec.h)||rec.h<=0||
+    (requiresMaterial&&rec.m==null)){
+  reportPreparedIssue('metadata',key,'Invalid artwork dimensions or missing material channel');
+  return null;
+ }
  const srcA=resolvePreparedUrl(rec.a),srcM=rec.m!=null?resolvePreparedUrl(rec.m):null;
+ if(!validPreparedEncoding(srcA)||(rec.m!=null&&!validPreparedEncoding(srcM))){
+  reportPreparedIssue('corrupt',key,'Invalid encoded image data or blob reference');
+  return null;
+ }
  let a,m=null;
  if(yieldBetween&&srcM){
-  a=await decodePreparedImage(srcA);
-  await nextPreparedTick();
-  m=await decodePreparedImage(srcM);
+  try{
+   a=await decodePreparedImage(srcA);
+   await nextPreparedTick();
+   m=await decodePreparedImage(srcM);
+  }catch(error){
+   releaseDecodedImage(a);
+   reportPreparedIssue('decode',key,error.message||'Image decode failed');
+   return null;
+  }
  }else{
-  [a,m]=await Promise.all([decodePreparedImage(srcA),srcM?decodePreparedImage(srcM):null]);
+  const [colour,material]=await Promise.allSettled([decodePreparedImage(srcA),srcM?decodePreparedImage(srcM):null]);
+  if(colour.status==='rejected'||material.status==='rejected'){
+   releaseDecodedImage(colour.value);releaseDecodedImage(material.value);
+   reportPreparedIssue('decode',key,'Image decoder rejected '+(colour.status==='rejected'?'colour':'material')+' data');
+   return null;
+  }
+  a=colour.value;m=material.value;
  }
+ if(a.width!==rec.w||a.height!==rec.h||(m&&(m.width!==rec.w||m.height!==rec.h))){
+  releaseDecodedImage(a);releaseDecodedImage(m);
+  reportPreparedIssue('metadata',key,'Decoded image dimensions disagree with record');
+  return null;
+ }
+ PREPARED_STATE.enabled=true;
  PREPARED_STATE.decodeMs+=performance.now()-t;
  PREPARED_STATE.hits++;
  if(preparedRecordKey(key)?.startsWith('tile/'))PREPARED_STATE.tileHits++;
@@ -79,10 +125,8 @@ async function decompressPixels(blob,w,h){
  return new ImageData(data,w,h);
 }
 async function readArtwork(key,opts){
- if(hasPreparedArtwork(key)){
-  try{return await readPreparedArtwork(key,opts)}
-  catch(err){reportPreparedFallback('decode',key,err?.message||'image decode failed');return null}
- }
+ if(hasPreparedArtwork(key))return readPreparedArtwork(key,opts);
+ if(preparedArtworkActive()&&(!preparedRecordKey(key)?.startsWith('tile/')||PREPARED_ART.tilesBaked))return null;
  try{
   const db=await artworkDisk();if(!db)return null;
   const record=await new Promise(resolve=>{

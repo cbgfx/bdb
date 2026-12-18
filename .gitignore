@@ -13,3 +13,10 @@ __pycache__/
 
 # Claude Code reads the skill through this junction to .agents/skills; the real files are tracked there
 /.claude/skills/beholden-dungeon-builder
+
+# Local adventures and imported maps or exports
+/dungeons/
+/adventure imports/
+
+# Gemini CLI reads the canonical skill through a local junction or symlink
+/.gemini/skills/beholden-dungeon-builder

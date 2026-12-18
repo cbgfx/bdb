@@ -14,8 +14,8 @@ Building blocks to combine. Avoid repeating a whole puzzle.
 | Rising hazard | an integer level in `S`, eased in `anim`, shown by the room | tidewell `S.flood` |
 | Reveal | paint the secret into the map; cover it with a sprite or effect | tidewell pool |
 | Move to another room | `goTo(id)` from a door hit | gallery |
-| Secret door | paint the wall unbroken (`occlude:false`), record occluders with the gap; `S.found` (DM) adds a faint seam sprite and the hit, `S.secret` slides a `wallSlab` sprite into the wall, clipped to the gap; list it in `doors()`, and opening it reveals the room behind. Never in `hits()` before it is found | hidden-shrine `nave` |
-| Weights on twin pulleys | loaded letters per side; ownership by placement order; gate eases to a pure `gateGoal(S)` | `adventure-patterns.md` (Dalamere) |
+| Secret door | paint the wall unbroken (`occlude:false`), record occluders with the gap; `S.found` (DM) adds a faint seam sprite and the hit, `S.secret` slides a `wallSlab` sprite into the wall, clipped to the gap; list it in `doors()`, and opening it reveals the room behind. Never in `hits()` before it is found | Seven-layer gauntlet library and crypt |
+| Weights on twin pulleys | loaded letters per side; ownership by placement order; gate eases to a pure `gateGoal(S)` | `adventure-patterns.md` |
 | Permanent change of a place | a second floor painted in advance, a saved flag, a redirect in the old floor's `enter` | `adventure-patterns.md` |
 
 ## Sketches for others (not yet built)

@@ -120,7 +120,7 @@ function pumpTiles(){
   loadDiskTile(k,diskKey,q,visible?onScreen:near1,visible);return;
  }
  if(TILES.sc.cfg.cacheArtwork!==false&&preparedArtworkActive()&&PREPARED_ART.tilesBaked){
-  reportPreparedFallback('tile',diskKey,'missing prepared detail tile');
+  reportPreparedFallback(diskKey);
  }
  PREPARED_STATE.tilePaintCalls++;
  const[ix,iy]=next,a=TILES.A/q,area=[ix*U-a,iy*U-a,U+2*a,U+2*a,q],start=performance.now();
@@ -153,8 +153,15 @@ TILES.diskMiss=new Set();
 function loadDiskTile(k,diskKey,q,keep,visible){
  const job={};TILES.loading=job;const t0=performance.now();
  readArtwork(diskKey).then(px=>{
-  if(TILES.loading!==job||document.hidden)return;
+  if(TILES.loading!==job||document.hidden){
+   if(px?.prepared){releaseDecodedImage(px.a);releaseDecodedImage(px.m)}
+   return;
+  }
   if(!px?.m||px.a.width!==TILES.T+2*TILES.A||px.a.height!==TILES.T+2*TILES.A){
+   if(px?.prepared){
+    reportPreparedIssue('metadata',diskKey,'Tile dimensions disagree with layout');
+    releaseDecodedImage(px.a);releaseDecodedImage(px.m);
+   }
    if(TILES.diskMiss.size>=1024)TILES.diskMiss.delete(TILES.diskMiss.values().next().value);
    TILES.diskMiss.add(k);return;
   }

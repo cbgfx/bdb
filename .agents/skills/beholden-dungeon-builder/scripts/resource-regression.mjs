@@ -5,16 +5,17 @@ import {fileURLToPath} from 'node:url';
 import {build} from './build.mjs';
 import {launch} from './browser.mjs';
 import {testArtifacts} from './test-artifacts.mjs';
+import {scaleFixture} from './fixtures/scale.mjs';
 
-const repo=fileURLToPath(new URL('../../../../',import.meta.url));
+const fixtures=fileURLToPath(new URL('./fixtures/',import.meta.url));
 const output=testArtifacts('resources');
 console.log('Artifacts:',output);
 const until=(d,condition)=>d.ev(`new Promise((resolve,reject)=>{
  const end=performance.now()+20000;
  (function poll(){if(${condition})resolve(true);else if(performance.now()>end)reject(Error('Timed out'));else setTimeout(poll,40)})();
 })`);
-async function fixture(name,run){
- const file=build(path.join(repo,'dungeons',name),path.join(output,name+'.html')).out;
+async function fixture(name,source,run){
+ const file=build(source,path.join(output,name+'.html')).out;
  const d=await launch(file,{shots:output,width:1280,height:720});
  try{
   await run(d);
@@ -23,7 +24,7 @@ async function fixture(name,run){
   console.log('PASS',name);
  }finally{await d.close()}
 }
-await fixture('sunken-shrine',async d=>{
+await fixture('sunken-shrine',path.join(fixtures,'sunken-shrine'),async d=>{
  await until(d,"SCENE_ART.entries.get('under')?.done");
  assert.equal(await d.ev("scene.id"),'ground');
  assert.equal(await d.ev("ARTWORK_REVISION.length"),64);
@@ -120,7 +121,7 @@ await fixture('sunken-shrine',async d=>{
  await until(d,"SCENE_ART.entries.get('ground')?.done");
  assert.equal(await d.ev('scene.id'),'under','a preparation hint does not navigate');
 });
-await fixture('failing-weave',async d=>{
+await fixture('tiled-scale',scaleFixture(35,output),async d=>{
  const geometry=await d.ev('[SIGHT.walls.length,TILES.plan.seeds.length,scene.rooms.length]');
  assert.ok(geometry[0]>0&&geometry[1]>0&&geometry[2]===35);
  await d.ev("Object.assign(view,{z:5,cx:1450,cy:1000});viewChanged()");
@@ -137,14 +138,14 @@ await fixture('failing-weave',async d=>{
   return ['a','m'].map(k=>painted[k].data.findIndex((v,i)=>v!==saved[k].data[i]));
  })()`);
  assert.deepEqual(same,[-1,-1],'persistent tile cache uses exact colour and material bytes');
- await d.shot('weave-detail');
+ await d.shot('scale-detail');
  await d.ev('save()');
  await until(d,'!ARTWORK_DISK.pending.size');
  await d.restartBrowser();
  assert.deepEqual(await d.ev('[SIGHT.walls.length,TILES.plan.seeds.length,scene.rooms.length]'),geometry);
  await until(d,'TILES.reused>0');
  assert.ok(await d.ev('ARTWORK_DISK.hits>=2&&TILES.bytes<=TILES.budget'));
- await d.shot('weave-after-restart');
+ await d.shot('scale-after-restart');
  const hidden=await d.ev(`(async()=>{
   const before=TILES.frame;
   Object.defineProperty(document,'hidden',{configurable:true,value:true});
@@ -155,5 +156,5 @@ await fixture('failing-weave',async d=>{
   }finally{delete document.hidden;renderingVisibilityChanged()}
  })()`);
  assert.ok(hidden,'hidden player stops painting');
- console.log('Restored Weave tiles',await d.ev('TILES.reused'),'disk hits',await d.ev('ARTWORK_DISK.hits'));
+ console.log('Restored scale tiles',await d.ev('TILES.reused'),'disk hits',await d.ev('ARTWORK_DISK.hits'));
 });

@@ -1,12 +1,12 @@
 # Building a large adventure
 
-Patterns and traps from multi-floor adventures (first written after Dalamere: four floors, two linked puzzles, a permanent collapse and a town). Read this before starting anything with more than one floor, a puzzle shared between rooms, or a place that changes for good. Puzzle basics are in `mechanics.md`; the API is in `engine-api.md`.
+Patterns and traps from multi-floor adventures. Read this before starting anything with more than one floor, a puzzle shared between rooms, or a place that changes for good. Puzzle basics are in `mechanics.md`; the API is in `engine-api.md`.
 
 Contents: Plan before painting · Permanent transformation · Shared and linked puzzle state · Drawing techniques · Settlements · DM controls and resets · Traps that cost a test cycle · Testing a long adventure
 
 ## Plan before painting
 Most lost time comes from decisions made late. Settle these on paper first:
-- **Floor sizes.** Size each floor to the design. Larger floors are tiled automatically and that is meant to be invisible: Dalamere's temple floors were measured both ways (1560 x 1260 painted whole, 1920 x 1260 tiled) and passed the same 126-check test at the same frame rate. Do not shrink or reshape a layout to stay untiled; see Large floors in `engine-api.md` for the few rules tiled paint code follows.
+- **Floor sizes.** Size each floor to the design. Larger floors are tiled automatically and that is meant to be invisible: Test floors were measured both ways (1560 x 1260 painted whole, 1920 x 1260 tiled) and passed the same 126-check test at the same frame rate. Do not shrink or reshape a layout to stay untiled; see Large floors in `engine-api.md` for the few rules tiled paint code follows.
 - **The 60-unit grid.** Put walls, door lines, tracks and puzzle positions on multiples of 60 (or 30) before writing code. Moving a wall later means moving its doors, occluders, room shapes and hits.
 - **Room shapes.** Each room's `shape` is what Reveal uncovers. Write shapes, door gaps and corridors as named rectangles at the top of `dungeon.js` and derive everything else from them.
 - **Mirrored halves.** Draw one half, then derive the other: `const mx=x=>FW-x`. A wall run must also be reversed, because walls keep the room on the right: `const mirrorRun=run=>run.map(([x,y])=>[FW-x,y]).reverse()`.
@@ -15,11 +15,11 @@ Most lost time comes from decisions made late. Settle these on paper first:
 ## Permanent transformation
 To change a place for good (a collapse, a flood, a merge) while keeping what the players did, make the changed place **a second floor painted in advance**, not a repaint of the first.
 
-1. Paint both versions as separate floors (`temple`, `merged`). Give the second its own rooms (`mSanctum`...) whose `draw` reads the first's state with `roomState()`. Solved stays solved because there is only one source of truth.
-2. Keep the change itself as a saved fact in the room that causes it: `S.collapsed=true;save()`, readable everywhere as `const collapsed=()=>!!roomState('sanctum').collapsed`.
-3. Play the transition in the old floor (shakes, bursts, surge), then move: `later(4000,()=>{arriving=true;goTo('mSanctum')})`. `arriving` is a plain variable, not state: it only tells the arrival room to play its flash once.
-4. **Redirect stale entrances.** In the old floor's first room, `enter(){ if(collapsed()&&!arriving){ later(30,()=>goTo(twin[ALL.room]||'mStart')); return } ... }`. Every way back (portal, stairs, DM floor buttons, a refresh, a restart) lands in the new version. Route doors with `goTo(collapsed()?'mOpposites':'opposites')` as well, so nobody sees the redirect.
-5. **Warm the next floor.** `prepareFloor('merged')` in the old floor's `enter` paints the second floor in the background, so the move after the transition is instant. Check it in the test: `d.ev("SCENE_ART.entries.has('merged')")`.
+1. Paint both versions as separate floors (`before`, `after`). Give the second its own rooms (`afterHall`) whose `draw` reads the first's state with `roomState()`. Solved stays solved because there is only one source of truth.
+2. Keep the change itself as a saved fact in the room that causes it: `S.collapsed=true;save()`, readable everywhere as `const collapsed=()=>!!roomState('triggerRoom').collapsed`.
+3. Play the transition in the old floor (shakes, bursts, surge), then move: `later(4000,()=>{arriving=true;goTo('afterHall')})`. `arriving` is a plain variable, not state: it only tells the arrival room to play its flash once.
+4. **Redirect stale entrances.** In the old floor's first room, `enter(){ if(collapsed()&&!arriving){ later(30,()=>goTo(twin[ALL.room]||'afterEntry')); return } ... }`. Every way back (portal, stairs, DM floor buttons, a refresh, a restart) lands in the new version. Route doors with `goTo(collapsed()?'afterEntry':'beforeEntry')` as well, so nobody sees the redirect.
+5. **Warm the next floor.** `prepareFloor('after')` in the old floor's `enter` paints the second floor in the background, so the move after the transition is instant. Check it in the test: `d.ev("SCENE_ART.entries.has('after')")`.
 6. Give the DM `restore` (clear the flag, go back) and `collapse` (skip the sequence) on both floors.
 
 The old floor stays in the file, unreachable to players, so restoring costs nothing.
@@ -67,5 +67,24 @@ A town reads as a town from above when it has: cobbled streets wider than two sq
 - Write rule checks first and exhaustively, in Node or `d.ev`: every combination of a 4-of-8 or 3-of-6 choice is a few hundred cases and catches more than playthroughs.
 - Then one playthrough in order, with each failure, a refresh in the middle of a judgement, a reset in the middle of a judgement, the overrides, a browser restart, backtracking through every entrance after a permanent change, and `d.idle()` on each settled floor.
 - Run `--isolated` while iterating; the non-isolated run writes the page and the test proof, so make it last.
-- Open every screenshot: each Dalamere floor needed two or three visual rounds (unreadable pelts, flat roofs, a faint doorway, overlapping tracks, a hedge-like path) that no check catches.
+- Open every screenshot: each floor in a previous adventure needed two or three visual rounds (unreadable pelts, flat roofs, a faint doorway, overlapping tracks, a hedge-like path) that no check catches.
 - **Gauntlet authoring traps (now enforced where possible):** use `sky.indoors` (never `inside`) and explicit `sky.windows`; extend interior floors 42 units beneath exterior window frames; paint 42-thick interior partitions *after* adjacent rooms' floors so planks never overwrite walls; use `hingeDoorLeaf` + `swingDoubleDoor` for hinged doors and `carvedStaircase` for readable `UP`/`DN` stairs; hide overhead chandeliers by default while keeping light emitters active; gate secret doors, walls, and hidden stairs behind 3 states (`undiscovered` / `discovered` / `opened`) with zero `hits()` before discovery; bump `stateVersion` whenever default `S` fields change; pass a CSS colour string and optional `clip: [cx, cy, r]` to `ripple()`.
+
+## Framework roadmap and acceptance gates
+
+The engine already composes a continuous floor from several logical rooms with a shared 60-unit grid, per-room state, stable authored IDs, cross-floor interactions, shared sight geometry and seven logical layers. The compiler packages an offline HTML file with prepared maps, chunks and sprites. IndexedDB caches reconstructible artwork by bundled-source revision. The cache and blob deduplication operate independently of dependency-aware builds. The DM window, local session storage, tile residency, hidden-tab suspension and staged scene preparation are the starting points for subsequent phases.
+
+Obtain approval before starting each successive phase. Use synthetic fixtures for public tests and keep campaign and release verification local.
+
+| Phase | Start from | Acceptance gate |
+| --- | --- | --- |
+| 1. Repository privacy | Canonical skill, visual golden, maintained examples and generated fixtures | Build and test from a source snapshot with no personal content or Git history. Verify private source and releases byte for byte and review reachable Git history before choosing a distribution method. |
+| 2. Room modules and incremental compilation | Existing room and floor IDs, room state, scale, visibility, tile keys and prepared artwork | Editing one room changes only dependent records. A shared-wall edit invalidates both sides, while unrelated bytes and compatible saves survive. Test adding and removing rooms, same-floor movement without a transition, and linked puzzles across floors. |
+| 3. Eight logical layers | Seven-layer compositor and prepared removable layers | Add the spell render slot and verify ordering, exposure of underlying baked terrain, zero static runtime painting and existing GPU budgets. |
+| 4. Gameplay materials | Canonical asset options and graphical material maps | Test inherited physical defaults, instance overrides and a composite object while preserving identical graphical material-map bytes. |
+| 5. Fireball Mode | Prepared variants, state, dynamic occlusion and DM controls | Damage, repair and optional bounded propagation affect eligible objects only. Test persistent restoration, a genuine opening for light and sight, and settled render cost. |
+| 6. Spell effects | Spell slot, physical materials, occlusion, lights and bounded reactions | Test grid-scaled areas, ruleset-gated effects, independent obscuration, save and reload, manual removal and expiration with no continuing render demand. |
+| 7. Evolving environments | Room modules, reusable assets and persisted damage or spell state | Add and upgrade facilities while keeping unrelated artwork, compatible state and camera-scale continuity. |
+| 8. AI access and distribution | Canonical skill, isolated source snapshots and offline build and test tools | Validate a conversational build and revision against the same private source, then open the artifact offline. Compare tool exposure options before adding infrastructure or accepting contributions. |
+
+Run the framework suite, relevant baked browser acceptance and visual inspection at each gate. Recheck frozen-release checksums and the playable fallback. For changes that affect rendering or resource use, collect cold startup, transition, frame pacing and residency measurements in Firefox on the Intel i7-6700T with HD Graphics 530 and 16 GB RAM. Development-desktop results verify functionality and provide a comparison point.

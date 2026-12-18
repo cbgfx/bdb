@@ -4,19 +4,18 @@ Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (mea
 
 ## Unreleased · 1.0 stabilization
 
-- **Build-time artwork compilation (default for production):** `scripts/build.mjs` compiles procedural painters into embedded prepared artwork (`PREPARED_ART`) by default via `scripts/bake.mjs`; pass `--unbaked` for fast unbaked development builds. Floor colour maps use WebP q90; material maps, opacity masks, and interactive sprites use verified lossless encoding (lossless WebP with automatic PNG fallback). Runtime static procedural painting is eliminated (`PREPARED_STATE.paintCalls === 0`). Background scene preparation staggers colour and material image decodes across animation frames (`yieldBetween`) to halve peak main-thread decode stalls on 3840×2160 floors.
-- **Canonical artwork library (257 assets):** Consolidated all accepted procedural assets into a single catalog (`library/manifest.json` + offline `library/gallery.html`), including 7 reusable promotions from Dalamere (`furPelt`, `marketStall`, `hippedRoof`, `conicalRoof`, `portalDoorway`, `arcaneFracture`, `astralVessel`). Optional `artwork.json` lists camelCase asset IDs or functional module IDs; legacy asset spellings resolve to the same canonical registrations.
-- **Dalamere production pass:** Replaced the miniature Astral Sea island with a street-level urban waterfront block, redesigned all six counterweights (`B < E < F < A < D < C`) for clear visual mass hierarchy without numbers, integrated validated `prepareFloor()` route hints, and staged the verified baked release candidate at `dungeons/dalamere/dalamere-rc-baked.html` while preserving `dungeons/dalamere/dalamere.html` untouched.
+- **Build-time artwork compilation (default for production):** `scripts/build.mjs` compiles procedural painters into embedded prepared artwork (`PREPARED_ART`) by default via `scripts/bake.mjs`; pass `--unbaked` for fast unbaked development builds. Floor and tile colour maps use WebP q85; material maps, opacity masks, and interactive sprites use verified lossless encoding (lossless WebP with automatic PNG fallback). Runtime static procedural painting is eliminated (`PREPARED_STATE.paintCalls === 0`). Background scene preparation staggers colour and material image decodes across animation frames (`yieldBetween`) to halve peak main-thread decode stalls on 3840×2160 floors.
+- **Canonical artwork library (257 assets):** Consolidated all accepted procedural assets into a single catalog (`library/manifest.json` + offline `library/gallery.html`), including 7 reusable asset promotions (`furPelt`, `marketStall`, `hippedRoof`, `conicalRoof`, `portalDoorway`, `arcaneFracture`, `astralVessel`). Optional `artwork.json` lists camelCase asset IDs or functional module IDs; legacy asset spellings resolve to the same canonical registrations.
 - Catalog parameters distinguish finite choices, positive scale values and bounded numeric ranges. Valid sizes reach the painter. Invalid input reports an authoring diagnostic and uses the documented default without changing the player UI.
 - Artwork persists in IndexedDB where available (used by unbaked builds and detail-tile caches). A bundled-source revision invalidates older artwork records. Reusable canvases, prepared scenes, detail tiles and persistent records have separate budgets. The engine prepares a neighboring floor during idle periods, pins the active floor, and suspends inactive rendering.
-- The DM sections accept `dmStatus`, `dmNotes` and `dmHandouts` as HTML strings or room callbacks. The Failing Weave supplies imported notes in their authored order. Shared code has no knowledge of its area IDs or note data.
+- The DM sections accept `dmStatus`, `dmNotes` and `dmHandouts` as HTML strings or room callbacks. Imported notes keep their authored order and area IDs stay in adventure data.
 - The master runner includes asset and resource regressions and retains complete logs. Isolated dungeon tests write auxiliary builds and screenshots to their own run directories. Explicit artifact cleanup preserves recent, latest and incomplete runs.
 
 ## 0.1.8 (2026-12-15)
 Entire Map
 - Entire Map in the DM window, on any floor of more than one room. It shows the whole current floor with the fog lifted, concealed rooms and secret passages included. Revealed rooms are bright with a solid green outline; concealed rooms are dimmed and hatched, with a dashed orange outline. Each is labelled.
 - Click a room on the Entire Map to reveal or conceal it; the player screen changes at once. Opening or using it never moves the player camera. It follows the floor chosen with the existing floor buttons and uses the existing artwork, room shapes and fog. It redraws only when what it shows changes.
-- Single-room dungeons have no Entire Map button (checked in every dungeon's standard tests). Acceptance test: `dungeons/hidden-shrine`.
+- Single-room dungeons have no Entire Map button (checked in every dungeon's standard tests).
 
 Corrections (independent code audit)
 - Fog covers a concealed room completely, including where it shares a wall with a revealed one. Objects in concealed rooms cannot be hovered or clicked.
@@ -32,7 +31,7 @@ Static-first rendering
 - A room declares `animating()` while something it authored is still moving; otherwise the page draws only when something changes. Decorative flames, glows, motes and ambient ripples (`atmosphere`) draw at about 30 frames per second, and only while in view. Interaction asks for a frame at once, expired particles stop waking the renderer, and a hidden player window stops drawing.
 - Clear weather is still, snow is stationary outdoor cover, and storms keep outdoor rain and lightning. Fog keeps its feathered reveal edges with a stationary veil.
 - Memory in this release: changing floors released the previous floor's artwork and transient buffers. Prepared scene residency in the unreleased engine supersedes that artwork lifetime. Effect masks share one empty material texture. The Entire Map stays at or below the player map's resolution.
-- Woodland Cottage, Hidden Shrine, Tidewell, Sunken Shrine, Shadow Temple R1 and the gallery all follow these rules. At rest each draws at about 30 frames per second instead of 60 and shades its floor only when its lighting changes. Their artwork, mechanics and puzzles are unchanged; torch light keeps its flicker through the shared bake, and slow pulses on puzzle lights (Tidewell and Sunken Shrine pools, Shadow Temple veil and seals) are steady.
+- The maintained examples and synthetic scenes follow these rules. At rest each draws at about 30 frames per second instead of 60 and shades its floor only when its lighting changes. Their artwork, mechanics and puzzles are unchanged; torch light keeps its flicker through the shared bake, and slow pulses on puzzle lights are steady.
 - Tidewell: a beam that has reached its end counts as at rest, so a well solved by the players no longer keeps drawing at full rate.
 - Standard tests, on every floor of every dungeon: each room that moves declares `animating()`; once settled, the page paints at most 36 times a second and does not shade the floor again. `d.idle()` checks the same after a solve. The skill's instructions, API reference and sample room teach these rules.
 - Golden regression: the rebuilt Shadow Temple's lit frame is compared using the golden page's own flickering light rig, since the example now bakes its torches. Map, sprites and engine lighting must still match exactly.
@@ -61,7 +60,6 @@ Map and adventure import
 - `scripts/trace-map.mjs` traces a battle-map image into a dungeon's geometry: cave outline, water, coloured floors and sand as smoothed loops in map units, and, from one seed point per area label, each area as whole squares for a room's `shape`, reaching into the rock around it. It writes an overlay of the result on the image for checking. The image itself never goes into the page.
 - `scripts/read-adventure.mjs` reads a Beholden adventure export into an authoring record: the notes by area and the adventure-wide notes, with encounters and treasure named only. Statistics, treasure values and combat stay in Beholden.
 - A dungeon's `data/` folder is built into the page as `DATA`; builds without one are unchanged.
-- `dungeons/failing-weave`: the first imported dungeon, Level 4 of the Failing Weave overlay, traced from its map. 35 rooms with fog and occlusion, the river and Memory-Lake, the 16A island, the 12B log over its crevasse, and fungi, crystals and webs from reusable artwork. The DM window holds each area's notes. DM controls exist only where the source sets them up: the hidden arch gates of 10 and 11C, the stated outcome of the boat check, and the finale at 16A. Objects the notes establish but the map does not draw are placed as scenery: two rafts with poles in 14 by the river, the damaged rowboat in 18's inlet, Klaabu's statue in 21A. Checked against QA-REVIEW.md sections 8 and 9 (49 checks); see its `ACCEPTANCE.md`.
 - `scale-benchmark.mjs --dungeon <folder>` measures a real dungeon.
 
 Test driver
@@ -77,16 +75,15 @@ Housekeeping
 - Rain and snow are drawn in the world, lit by the sun, moon and lightning, and fall only under open sky; with `sky.cover` they land on a roof while it is on. Rain wets and darkens the ground with a sheen; snow settles in drifts; both fade after. Clouds dim the sun and moon; indoor lighting is unchanged.
 - Thunderstorms: wind-driven rain and lightning flashes every few seconds that light the land and reach indoors through windows and open doors.
 - Optional `sky:{cover, weather}`. Dungeons without `sky` are unchanged; the golden regression still matches.
-- Acceptance test: `dungeons/woodland-cottage`; the Phase 6 cottage is frozen as `releases/woodland-cottage-v3.html`.
 - Day / Night is now one button, labelled with the current time.
 - Start-up: the map appears the moment it is painted, with no delay or fade. Every shader is compiled in parallel while the art is painted, instead of each one blocking the first frame that uses it.
-- Hidden Shrine: removed the DM buttons for doors the players open on the map; "Secret door found" stays.
+- Removed the DM buttons for doors the players open on the map; "Secret door found" stays.
 
 ## 0.1.6 (2026-12-14)
 - Everything comes back after closing the browser, with no Save or Load: rooms' state (doors, secret doors, puzzles), current room and floor, fog, the DM log, day or night, light levels, grid visibility, zoom and map position. Saved on every change under the dungeon's own key.
 - Reset Dungeon in every DM window: asks first (Yes / Cancel), then restores the authored state, including time of day, light, grid and view. Per-room and per-floor Reset stay.
 - Tests: `restartBrowser()` closes and restarts the real browser on the same profile; `open(file)` visits another dungeon in the same browser. Every dungeon's standard tests check that Reset Dungeon asks first.
-- Acceptance test: `dungeons/hidden-shrine`.
+-
 
 ## 0.1.5 (2026-12-14)
 - Day and night: floors or rooms under the open sky set `sky:{indoors,windows}`. One DM switch, Day / Night, for the whole dungeon, kept through a refresh.
@@ -96,21 +93,19 @@ Housekeeping
 - `lampLit(x,y)`: ordinary lamps out of doors go out by day and light at night. Hearths, magic and puzzle lights are unaffected.
 - `{sky:1}` on a sprite (roofs) takes the open sky and ignores wall shading beneath it.
 - Underground floors and dungeons without `sky` are unchanged; the golden regression still matches.
-- Acceptance test: `dungeons/woodland-cottage` now has day and night, the hearth light kept inside its walls, and fireflies only after dark. The approved original is frozen as `releases/woodland-cottage-v1.html`; this version is v2.
+- Day and night were tested on a cottage with indoor hearth light and outdoor fireflies after dark.
 
 ## 0.1.4 (2026-12-14)
 - Fog of war: floors with `fog:true` cover each unrevealed room with a dark, drifting veil. The DM window gives every room Reveal/Conceal, effective on the player screen at once and kept through a refresh. Clicks in the fog do nothing.
 - Light and sight occlusion: floors with `occlusion:true` stop light at walls and closed doors (one mask per light, redrawn only when a light or door moves). Rooms declare `doors()`; an open door lets light through, and opening it reveals the whole room beyond.
 - Secret doors: walls can be painted without blocking (`occlude:false`) and their blocking lines recorded with a gap (`occludeRun`), so a secret door is indistinguishable from the wall until the DM marks it found. New `wallSlab` for the sliding stone.
 - Floors without `fog` or `occlusion` are unchanged; the golden regression still matches.
-- Example of the Phase 4 acceptance test: `dungeons/hidden-shrine`.
 
 ## 0.1.3 (2026-12-14)
 - Ordinary indoor and outdoor places. New `library/countryside.js`: grass, forest floor, dirt paths, wattle fences, garden beds and crops, broadleaf and fir trees, ferns, flowers, stumps, logs; timber-framed cottage walls, windows with glowing glass, an open hearth with coals, a chimney, a thatched roof sprite that can be lifted, a dresser, woodpile, water butt and lantern.
 - New effect: `smoke`.
 - No title screen: the page opens straight onto the map (the title shows only while the map is painted). A DM button at the bottom left opens the DM window; Shift+D still works. Both button groups appear when the mouse moves.
 - Otherwise the engine, the DM window and the runtime are unchanged; the golden regression still matches.
-- Example of the Phase 3 acceptance test: `dungeons/woodland-cottage`.
 
 ## 0.1.2 (2026-12-14)
 - Floors: `floors:[...]` and `room.floor`. The rooms of a floor share one map and are painted, lit, drawn and played together; each keeps its own state, animation, artwork and hover. Underground floors have `level` below 0.

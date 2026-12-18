@@ -460,13 +460,16 @@ function drawDM(){
  section('r',rows.puzzles);
  section('notes',rows.notes);
  section('clues',rows.clues+($('clue').classList.contains('on')?btn('hideclue','Hide displayed clue'):''));
- section('l',ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');
+ const failures=[...PREPARED_STATE.missing,...PREPARED_STATE.errors,...PREPARED_STATE.fallbacks];
+ const artworkLog=failures.length?'<ul class="bdb-log bdb-scroll">'+failures.map(({kind,key,reason})=>'<li>'+dmEscape(kind+' | '+key+' | '+reason)+'</li>').join('')+'</ul>':'';
+ const logHtml=artworkLog+(ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');
+ section('l',logHtml);
  const resets=many?btn('resetfloor','Reset this floor',false,'danger')+scene.rooms.map(r=>btn(r.id+'>reset','Reset '+dmEscape(r.name||r.id),false,'danger')).join(''):btn('reset','Reset this room',false,'danger');
  if(CONFIRM)g('section-session').open=true;
  section('session',resets+(CONFIRM?'<p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p>'+btn('resetall:yes','Yes, reset the dungeon',false,'danger')+btn('resetall:no','Cancel'):btn('resetall','Reset Dungeon',false,'danger')));
  if(main.scrollTop!==scroll)main.scrollTop=scroll;
  if(g('room-visibility').scrollTop!==visibilityScroll)g('room-visibility').scrollTop=visibilityScroll;
- if(logScroll&&g('l').firstElementChild)g('l').firstElementChild.scrollTop=logScroll;
+ if(logScroll)g('l').querySelector('ol')?.scrollTo(0,logScroll);
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
@@ -530,27 +533,36 @@ function initDiag(){
 }
 
 /* ---- start -------------------------------------------------------------------------- */
+function registerLayerSprites(){
+ for(const sc of SCENES){
+  if(!sc.rooms.some(r=>r.layers))continue;
+  const [w,h]=sc.cfg.size||[W,H];
+  withSceneArt(sc,{w,h,walls:[]},false,()=>{
+   for(const r of sc.rooms){
+    if(!r.layers)continue;
+    setRoom(r);
+    // Inventory is evaluated in authored initial state, independently of a saved session.
+    S=r.state();
+    for(const kind of ['architecture','furniture','overhead']){
+     for(const item of layerItems(r,kind)){
+      if(item.make&&!item.sprite){
+       r.sprites||={};
+       r.sprites['layer:'+kind+':'+item.id]??=item.make;
+      }
+     }
+    }
+   }
+  });
+ }
+}
 function Dungeon(c){
  initDiag();
  CFG=c.rooms?c:{id:c.id,title:c.title,subtitle:c.subtitle,stateVersion:c.stateVersion,rooms:[{...c,id:'main',name:c.name||c.title}]};
- for(const r of CFG.rooms){
-  if(!r.layers)continue;
-  for(const kind of['architecture','furniture','overhead']){
-   const list=r.layers[kind];if(!Array.isArray(list))continue;
-   for(const item of list){
-    if(item.make&&!item.sprite){
-     r.sprites=r.sprites||{};
-     const key='layer:'+kind+':'+item.id;
-     if(!r.sprites[key])r.sprites[key]=item.make;
-    }
-   }
-  }
- }
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
   setTimeout(async()=>{try{
-   await loadArt(ASSETS);load();setupGL();
+   await loadArt(ASSETS);load();setupGL();registerLayerSprites();
    const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first,{startup:true});
    loadRoom(ALL.room,cached);P1=prog(PRE.P1);
    if(v){Object.assign(view,v);viewChanged()}ready=true;if(DIAG)DIAG.startupMs=Math.round((performance.now()-DIAG.bootAt)*10)/10;begin();requestFrame();wakeScenePreparation();

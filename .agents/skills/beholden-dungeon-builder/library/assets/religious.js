@@ -64,7 +64,7 @@ registerScenicProp('incenseBurner',{cat:'temple',name:'Incense burner',desc:'A p
 
 const STATUE={robed:'robed',warrior:'warrior',idol:'idol'};
 registerScenicProp('statue',{cat:'temple',name:'Statue',desc:'A stone figure on a square plinth, seen from above: a robed devotee holding an orb, an armoured warrior resting on a sword, or a squat, roughly hewn idol.',
- source:'The idol generalises the statue of Klaabu in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign statue painter',
  params:{figure:{def:'robed',values:Object.keys(STATUE),desc:'which figure'},stone:{def:'grey',values:['grey','marble','dark'],desc:'stone'}},
  n:3,box:150,shade:[14,22],foot:[100,100],gallery:[{figure:'warrior',stone:'marble'},{figure:'idol',stone:'dark'}],
  place:'Flanking a door or altar, in niches, at the centre of a court. The figure faces the bottom of the artwork: use rot to turn it. Blocks movement; 1 or 2 squares (scale).',

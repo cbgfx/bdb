@@ -442,7 +442,7 @@ Compact DM panel shell with sample dungeon data. Replace the sample values and c
 - **Legacy confirmation CSS.** `shared/styles/base.css` still declares `.confirmBackdrop`, `.confirmCard`, and `.btnDanger` for a 520 px card. No consumers were found for the confirmation selectors in this checkout. The live DM confirmation uses the 440 px ModalFrame path above.
 - **Surface variations.** Shared unthemed Panel, Player styles, compendium-specific variants, combat status treatments and the workspace editor provide their own defaults. The DM adapter and each live call site determine the correct result for that screen.
 - **Values with browser or instance scope.** Native checkbox, slider, tooltip and scrollbar geometry is browser-owned. Control heights follow font metrics and padding unless a component or caller sets a minimum or a fixed height. Shared switches, a generic DM toast/activity-log component and a default control-window watermark opacity were not established.
-- **Repository notices.** `NOTICE` identifies Beholden copyright © 2026 cbgfx and PolyForm Noncommercial 1.0.0 for original software. `THIRD_PARTY_NOTICES.md` and the application footer identify separate third-party notices and Game Icons credits.
+- **Asset provenance.** This design reference describes the separate Beholden application. See the [BDB README](README.md#third-party-material) for the materials and licensing decisions in this checkout.
 
 ## Appendix. Original Beholden PNG data URI
 

@@ -2672,7 +2672,7 @@ registerScenicProp('incenseBurner',{cat:'temple',name:'Incense burner',desc:'A p
 
 const STATUE={robed:'robed',warrior:'warrior',idol:'idol'};
 registerScenicProp('statue',{cat:'temple',name:'Statue',desc:'A stone figure on a square plinth, seen from above: a robed devotee holding an orb, an armoured warrior resting on a sword, or a squat, roughly hewn idol.',
- source:'The idol generalises the statue of Klaabu in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign statue painter',
  params:{figure:{def:'robed',values:Object.keys(STATUE),desc:'which figure'},stone:{def:'grey',values:['grey','marble','dark'],desc:'stone'}},
  n:3,box:150,shade:[14,22],foot:[100,100],gallery:[{figure:'warrior',stone:'marble'},{figure:'idol',stone:'dark'}],
  place:'Flanking a door or altar, in niches, at the centre of a court. The figure faces the bottom of the artwork: use rot to turn it. Blocks movement; 1 or 2 squares (scale).',
@@ -2810,7 +2810,7 @@ registerScenicProp('rimstonePool',{cat:'cavern',name:'Rimstone pools',desc:'Step
    ink(L,inner,1.6,'#0e161c');ink(L,smooth(ngon(15,r*.9,0,r*.72).map(([u,v])=>[x+u,y+v])),1,'#fff6e070',mat(200,180))}}});
 
 registerScenicProp('crystalCluster',{cat:'cavern',name:'Crystal cluster',desc:'Hexagonal crystals breaking from a rock seat; facets catch light, and the glowing version lights itself.',
- source:'Generalised from crystals in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign crystal painter',
  params:{color:{def:'azure',values:Object.keys(GEM),desc:'crystal colour'},glow:{def:0,values:[0,1],desc:'1: self-lit core (add a light, see glows)'}},
  n:6,box:130,turn:TAU,shade:[5,9],foot:[80,80],gallery:[{color:'amethyst',glow:1},{color:'emerald'},{color:'amber',glow:1}],
  glows:o=>o.glow?[[0,0,1,GEM[o.color||'azure'].map(v=>v/255)]]:[],
@@ -2945,7 +2945,7 @@ const CAPS={rust:{c:[156,74,48],spot:[232,214,184]},violet:{c:[118,84,92],spot:[
  glow:{c:[52,96,128],spot:[150,250,230],glow:200}};
 
 registerScenicProp('giantMushroom',{cat:'vegetation',name:'Giant mushroom',desc:'A towering fungus seen from above: a domed, spotted cap over a ring of gills, with young caps at its foot.',
- source:'Generalised from zurkh in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign cave vegetation painter',
  params:{cap:{def:'violet',values:Object.keys(CAPS),desc:'cap colouring; glow has luminous spots'},r:{def:60,range:[30,110],desc:'cap radius in units (scales the artwork, no new variants)'}},
  n:5,box:200,shade:[16,22],sizeBy:['r',60,70],foot:[140,140],
  glows:o=>o.cap==='glow'?[[0,0,1,[.4,1,.9]]]:[],
@@ -3164,7 +3164,7 @@ registerScenicProp('carcass',{cat:'wilderness',name:'Animal remains',desc:'The p
   for(let i=0;i<18;i++)fill(L,circle(rr(-len/2,len/2),rr(-30,30),rr(.6,1.4)),'#e8dcc080')}});
 
 registerScenicProp('orbWeb',{cat:'wilderness',name:'Orb web',desc:'A great spider web of radial threads and a spiral catch line, faint and silvery, with a few wrapped husks.',
- source:'Generalised from web in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign spiderweb painter',
  params:{r:{def:70,range:[30,140],desc:'radius in units'},husks:{def:1,values:[0,1],desc:'wrapped prey in the web'}},n:4,box:200,turn:TAU,sizeBy:['r',70,80],foot:[140,140],
  place:'Across corridors, corners, between trees, over lair entrances. Use with a spider encounter, or as a warning. The canonical cobweb suits a corner.',
  make:(L,o)=>{const r=o.r||70,k=11+(R()*4|0),ang=Array.from({length:k},(_,i)=>i/k*TAU+rr(-.12,.12)),len=ang.map(()=>r*rr(.78,1.05));

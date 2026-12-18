@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { build } from './build.mjs';
+import { build, bakeOptions, DEFAULT_COLOUR_QUALITY, validateColourQuality } from './build.mjs';
 import { launch } from './browser.mjs';
 
 const CRC_TABLE = new Uint32Array(256);
@@ -145,7 +145,8 @@ function finalizeLossless(item) {
  return { url: 'data:image/png;base64,' + pngBuf.toString('base64'), bytes: pngBuf.length, format: 'png-opt-9', exact: true };
 }
 
-export async function bake(dir, out, { quality = 0.85, bakeTiles = true, allLevels = false, quiet = false } = {}) {
+export async function bake(dir, out, { quality = DEFAULT_COLOUR_QUALITY, bakeTiles = true, allLevels = false, quiet = false } = {}) {
+ validateColourQuality(quality);
  dir = path.resolve(dir);
  const tStart = Date.now();
  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bdb-bake-'));
@@ -317,9 +318,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   console.error('Usage: node scripts/bake.mjs <dungeon-folder> [output.html] [--overview-only|--no-tiles] [--all-levels] [--quality=0.85]');
   process.exit(2);
  }
- const qArg = args.find(a => a.startsWith('--quality='));
- const quality = qArg ? Number(qArg.split('=')[1]) : 0.85;
- const bakeTiles = (args.includes('--no-tiles') || args.includes('--overview-only')) ? false : true;
- const allLevels = args.includes('--all-levels');
- await bake(positional[0], positional[1], { quality, bakeTiles, allLevels });
+ let options;
+ try { options = bakeOptions(args); } catch (error) { console.error(error.message); process.exit(2); }
+ await bake(positional[0], positional[1], options);
 }

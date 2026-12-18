@@ -1,5 +1,5 @@
 /* ============================================================================
-   THE SEVEN-LAYER GAUNTLET  (dungeons/seven-layer-gauntlet/dungeon.js)
+   THE SEVEN-LAYER GAUNTLET  (framework acceptance fixture)
    Final BDB 1.0 architectural acceptance fixture: a three-floor arcane manor
    exercising all seven logical layers (terrain, architecture, furniture,
    interactive, overhead, lighting/effects, fog) with 100% build-time baking.

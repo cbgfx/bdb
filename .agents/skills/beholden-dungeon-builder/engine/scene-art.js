@@ -16,7 +16,7 @@ function sceneArtLayout(sc){
 async function warmArtworkRead(sc,{startup=false}={}){
  if(sc.cfg.cacheArtwork===false)return null;
  let timer;
- const mapKey=sceneMapKey(sc),preparedMap=hasPreparedArtwork(mapKey);
+ const mapKey=sceneMapKey(sc),preparedMap=preparedArtworkActive();
  const read=async()=>{
   if(!preparedMap){
    artworkStorageReady=!!(await artworkDisk());
@@ -24,7 +24,7 @@ async function warmArtworkRead(sc,{startup=false}={}){
    if(!startup)await ARTWORK_DISK.pending.get(mapKey);
   }
   const map=await readArtwork(mapKey,{yieldBetween:!startup});
-  if(!map)return null;
+  if(!map&&!preparedArtworkActive())return null;
   const sprites=await Promise.all(sc.rooms.flatMap(r=>Object.keys(r.sprites||{}).map(async name=>{
    const key=sceneSpriteKey(sc,r,name);
    return [key,await readArtwork(key)];
@@ -87,7 +87,11 @@ function* buildSceneArtwork(sc,entry,cached){
    if(tiled)Object.assign(entry.plan,meta.plan);
    yield* uploadSceneMap(sc,entry,px.a,px.m,!!px.prepared);
   }else{
-   if(disk)reportPreparedFallback('map',key,px?'prepared map metadata or dimensions mismatch':'missing prepared map record');
+   if(px?.prepared){
+    reportPreparedIssue('metadata',key,'Map metadata or dimensions disagree with floor layout');
+    releaseDecodedImage(px.a);releaseDecodedImage(px.m);
+   }
+   if(disk)reportPreparedFallback(key);
    PREPARED_STATE.paintCalls++;
    if(tiled&&!stagedTilePaint(sc)){
     L=withSceneArt(sc,entry,true,()=>paintArea(0,0,w,h,q,true,0));
@@ -120,7 +124,7 @@ function* buildSceneArtwork(sc,entry,cached){
    for(const [name,factory] of Object.entries(r.sprites||{})){
     const k=sceneSpriteKey(sc,r,name),px=cached?.sprites?.get(k);
     const image=px?uploadArtwork(px):withSceneArt(sc,entry,false,()=>{
-     if(disk)reportPreparedFallback('sprite',k,'missing prepared sprite record');
+     if(disk)reportPreparedFallback(k);
      PREPARED_STATE.spritePaintCalls++;
      setRoom(r);reseed(40);const L=factory();
      if(disk&&!hasPreparedArtwork(k))snapshotArtwork(k,L,null);

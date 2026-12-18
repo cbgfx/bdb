@@ -6,7 +6,7 @@ const CAPS={rust:{c:[156,74,48],spot:[232,214,184]},violet:{c:[118,84,92],spot:[
  glow:{c:[52,96,128],spot:[150,250,230],glow:200}};
 
 registerScenicProp('giantMushroom',{cat:'vegetation',name:'Giant mushroom',desc:'A towering fungus seen from above: a domed, spotted cap over a ring of gills, with young caps at its foot.',
- source:'Generalised from zurkh in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign cave vegetation painter',
  params:{cap:{def:'violet',values:Object.keys(CAPS),desc:'cap colouring; glow has luminous spots'},r:{def:60,range:[30,110],desc:'cap radius in units (scales the artwork, no new variants)'}},
  n:5,box:200,shade:[16,22],sizeBy:['r',60,70],foot:[140,140],
  glows:o=>o.cap==='glow'?[[0,0,1,[.4,1,.9]]]:[],

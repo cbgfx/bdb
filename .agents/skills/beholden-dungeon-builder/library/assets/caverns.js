@@ -69,7 +69,7 @@ registerScenicProp('rimstonePool',{cat:'cavern',name:'Rimstone pools',desc:'Step
    ink(L,inner,1.6,'#0e161c');ink(L,smooth(ngon(15,r*.9,0,r*.72).map(([u,v])=>[x+u,y+v])),1,'#fff6e070',mat(200,180))}}});
 
 registerScenicProp('crystalCluster',{cat:'cavern',name:'Crystal cluster',desc:'Hexagonal crystals breaking from a rock seat; facets catch light, and the glowing version lights itself.',
- source:'Generalised from crystals in dungeons/failing-weave/library.js',
+ source:'Promoted from a campaign crystal painter',
  params:{color:{def:'azure',values:Object.keys(GEM),desc:'crystal colour'},glow:{def:0,values:[0,1],desc:'1: self-lit core (add a light, see glows)'}},
  n:6,box:130,turn:TAU,shade:[5,9],foot:[80,80],gallery:[{color:'amethyst',glow:1},{color:'emerald'},{color:'amber',glow:1}],
  glows:o=>o.glow?[[0,0,1,GEM[o.color||'azure'].map(v=>v/255)]]:[],
