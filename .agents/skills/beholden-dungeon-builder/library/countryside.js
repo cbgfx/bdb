@@ -198,6 +198,79 @@ function coals(w=80,h=50){return spriteLayer(w,h,L=>{for(let i=0;i<40;i++){const
 /* chimney stack seen from above: fieldstone with a dark flue. Draw it after a roof */
 function chimneyTop(w=74,h=80){return spriteLayer(w+30,h+30,L=>{const b=slab(-w/2,-h/2,w,h,1.4,6);dropShadow(L,b,10);let y=-h/2;while(y<h/2-1){let x=-w/2;const r=Math.min(rr(14,20),h/2-y);while(x<w/2-1){const l=Math.min(rr(16,26),w/2-x),q=[x,y,l-1,r-1];stone(L,slab(...q,1,4),...q,pick([[130,122,116],[116,110,108],[142,132,120]]),{top:238,ink:1.6,hatch:1});x+=l}y+=r}
  const f=box(-w*.22,-h*.24,w*.44,h*.48,4);fill(L,f,'#060404',mat(30));ink(L,f,6,'#1a1210',mat(170));ink(L,b,2.4)})}
+/* Reusable interactive Woodland Cottage hearth assembly: static masonry (PROPS.hearth),
+   animated coals, optional chimneyTop + smoke, dynamic firelight + window illumination,
+   and standardized DM contextual actions (Light / Extinguish). */
+function hearthAssembly(o={}){
+ const id=o.id||'fireplace',name=o.name||'Fireplace',x=o.x,y=o.y,rot=o.rot||0;
+ const w=o.w||150,d=o.d||70,pot=o.pot??false;
+ const stateKey=o.stateKey||'hearthOn',animKey=o.animKey||'hearthFire';
+ const hitR=o.hitR||58,radius=o.radius||520,intensity=o.intensity||2,fireColor=o.color||[1,.6,.3];
+ const windows=o.windows||[],chimney=o.chimney||null;
+ const ox=-Math.sin(rot),oy=Math.cos(rot);
+ const lit=(st=S)=>!!st[stateKey];
+ const level=(an=anim)=>an[animKey]??(lit()?.99:.12);
+ return{
+  id,name,x,y,rot,stateKey,animKey,
+  paint(L){place(L,'hearth',x,y,{rot,w,d,pot})},
+  sprites(){
+   const s={[id+'_coals']:()=>coals(Math.round(w*.56),Math.round(d*.74))};
+   if(chimney)s[id+'_chimney']=()=>chimneyTop(chimney.w||70,chimney.h||84);
+   return s;
+  },
+  enter(st=S,an=anim){an[animKey]=lit(st)?1:.12},
+  animating(st=S,an=anim){return Math.abs(level(an)-(lit(st)?1:.12))>.003},
+  update(t,dt,st=S,an=anim){an[animKey]=approach(level(an),lit(st)?1:.12,1.2,dt)},
+  toggle(st=S){
+   st[stateKey]=!st[stateKey];
+   if(st[stateKey])burst(x+ox*6,y+oy*6,'#ffb347',14,{from:10});
+   save();
+  },
+  hit(st=S){return{id,label:name,x:x+ox*10,y:y+oy*10,r:hitR,click:()=>this.toggle(st)}},
+  lights(t,{inside=1,st=S,an=anim}={}){
+   const lv=level(an),f=lv*.86*torch;if(f<=.02)return;
+   light(x+ox*36,y+oy*36,48,radius,fireColor,intensity*f*inside);
+   for(const win of windows){
+    const dist=win.dist??100;
+    light(win.x+Math.sin(win.rot)*dist,win.y-Math.cos(win.rot)*dist,30,190,[1,.7,.42],.9*f);
+   }
+  },
+  draw({an=anim}={}){
+   const lv=level(an);
+   put(id+'_coals',x,y,{rot,glow:.15+1.4*lv*.86,alpha:.3+.7*lv});
+   if(chimney){
+    put(id+'_chimney',chimney.x,chimney.y,{glow:.2,sky:1});
+    const smokeAmt=.6*clamp((lv-.25)/.75);
+    if(smokeAmt>.01&&chimney.smoke){
+     const[sa,sl,sw]=chimney.smoke,cx=chimney.x+Math.cos(sa)*sl/2,cy=chimney.y+Math.sin(sa)*sl/2;
+     effect('smoke',cx-sl/2,cy-sw/2,sl,sw,{rot:sa,amt:1,k:smokeAmt,c1:[.62,.58,.62]});
+    }
+   }
+  },
+  windowGlow(an=anim){
+   const lv=level(an),dim=.3+.7*(1-(skyOn()?SKY.d:0));
+   return{glow:.05+1.2*lv*.86*dim,alpha:.15+.85*lv*dim};
+  },
+  atmosphere(t,dt,{show=1,an=anim}={}){
+   const lv=level(an),fxX=x+ox*6,fxY=y+oy*6;
+   if(show>.05&&lv>.15)flame(fxX,fxY,1.7,t,dt,1.25*lv*show);
+   if(show>.05&&lv>.05)blob(fxX,fxY,60,'#ff7a2a',.35*lv*show);
+   for(const win of windows){
+    const dist=win.dist??70;
+    blob(win.x+Math.sin(win.rot)*dist,win.y-Math.cos(win.rot)*dist,70,'#ffb060',.16*lv*torch*(1-(skyOn()?SKY.d:0)));
+   }
+   if(lv>.5&&Math.random()<dt*2.2){
+    const sx=chimney?chimney.x:fxX,sy=chimney?chimney.y:fxY;
+    spark({x:sx+rr(-18,18),y:sy+rr(-6,6),vx:chimney?rr(20,45):rr(-12,12),vy:-18-R()*14,d:1.4,r:1.6,c:'#ffb347'});
+   }
+  },
+  dmObject(cmdName=id,st=S){
+   const on=lit(st);
+   return{id,name,x,y,kind:'hearth',status:on?'Lit':'Extinguished',tone:on?'good':'',material:'stone',
+    actions:[{cmd:cmdName,label:on?'Extinguish':'Light',active:on,primary:true}]};
+  }
+ };
+}
 
 /* thatched hipped roof seen from above, as a sprite: w x h is the roof itself; the sprite adds `pad` for its cast shadow.
    Lit planes face the sun (sun = 'west' default). Draw with draw(name, roofX-pad, roofY-pad, w+2*pad, h+2*pad, {alpha}) */

@@ -1195,7 +1195,7 @@
       "id": "hearth",
       "name": "Hearth",
       "category": "Architecture and construction",
-      "description": "Existing Beholden hearth artwork.",
+      "description": "Canonical Woodland Cottage stone hearth assembly: coursed flagstone apron, recessed ash fire bed, iron andirons, split logs, and optional kettle. Pair with coals() sprite, chimneyTop() overhead stack, and flame()/spark() effects.",
       "module": "countryside.js",
       "type": "legacy-prop",
       "generator": "PROPS.hearth",
