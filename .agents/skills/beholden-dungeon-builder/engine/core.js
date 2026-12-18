@@ -147,7 +147,7 @@ function frameRoom(r){
 }
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom);spellReset(scene.id);save()};
-function resetAll(){quiet();spellReset();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){quiet();spellReset();BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 /* Canonical seven-layer logical scene architecture. Immutable static layers may be composited
@@ -162,10 +162,10 @@ function drawSceneLayer(rs,kind){
   for(const item of layerItems(r,kind)){
    if(item.present===false||(typeof item.present==='function'&&!item.present()))continue;
    const x=typeof item.x==='function'?item.x():item.x,y=typeof item.y==='function'?item.y():item.y;
-   const sp=item.sprite||('layer:'+kind+':'+item.id);
+   const s=sceneSprite(r,item.sprite||('layer:'+kind+':'+item.id))||(item.fallback?sceneSprite(r,item.fallback):null);if(!s)continue;
    const opt={rot:typeof item.rot==='function'?item.rot():item.rot||0,glow:typeof item.glow==='function'?item.glow():item.glow||0,clip:item.clip,scale:item.scale};
-   if(item.w&&item.h)draw(sp,x-item.w/2,y-item.h/2,item.w,item.h,opt);
-   else put(sp,x,y,opt);
+   if(item.w&&item.h)draw(s,x-item.w/2,y-item.h/2,item.w,item.h,opt);
+   else put(s,x,y,opt);
   }
  });
 }
@@ -249,7 +249,7 @@ function frame(ms,clipToPlayer=false){
  const paintMap=TILES.on?()=>drawTiles(glow):()=>draw(IMG._map,0,0,FW,FH,{glow});
  if(sample&&!bake)paintMap();
  else drawFloor(TILES.on?TILES:IMG._map,glow,bake?key+'|'+sample.steady:key,clipped,bake,paintMap,[VIEWR[0],VIEWR[1],VIEWR[2]-VIEWR[0],VIEWR[3]-VIEWR[1]]);
- drawSceneLayer(rs,'architecture');
+ SCENE_ART.drawSeq++;drawSceneLayer(rs,'architecture');
  drawSceneLayer(rs,'furniture');
  each(r=>r.draw?.(t,dt));
  drawSceneLayer(rs,'overhead');
@@ -749,7 +749,37 @@ function openDM(){
  };
  drawDM();
 }
-const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
+/* Unified chronological undo stack across spells, environmental destruction, and visibility changes. */
+const BDB_UNDO=window.BDB_UNDO=(()=>{
+ const stack=[];let running=false;
+ return Object.freeze({
+  push(entry){
+   if(running||!entry||typeof entry.undo!=='function')return;
+   stack.push({kind:entry.kind||'action',id:entry.id??null,label:String(entry.label||'Action'),at:Date.now(),undo:entry.undo});
+   if(stack.length>64)stack.shift();
+  },
+  remove(kind,id){for(let i=stack.length-1;i>=0;i--)if(stack[i].kind===kind&&stack[i].id===id)stack.splice(i,1)},
+  peek(){return stack.length?stack[stack.length-1]:null},
+  list(){return stack.map(({kind,id,label,at})=>({kind,id,label,at}))},
+  clear(){stack.length=0},
+  undo(){
+   if(!stack.length)return null;
+   const entry=stack.pop();
+   running=true;
+   try{const result=entry.undo();drawDM();return{ok:true,kind:entry.kind,id:entry.id,label:entry.label,result}}
+   finally{running=false}
+  }
+ });
+})();
+if(typeof BDB_SPELLS==='object'){
+ BDB_SPELLS.subscribe(ch=>{
+  if(ch.cause==='place'||ch.cause==='remove'){
+   const rec=ch.after||ch.before;
+   BDB_UNDO.push({kind:'spell',id:rec?.id,label:(ch.cause==='place'?'Place ':'Remove ')+(rec?.label||rec?.id||'spell'),undo:()=>BDB_SPELLS.undo()});
+  }
+ });
+}
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,undo:()=>{ALL.seen[rid]=was;OVT=-1;save();return{room:rid,revealed:was}}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 const dmRendered=new WeakMap();
 function dmUpdate(node,html){
@@ -941,16 +971,17 @@ function drawDM(){
  hide(g('tab-spells'),!spellsHtml);
  if(spellsHtml)dmUpdate(g('spells-active'),spellsHtml);
 
- // Session Tab: persistence + resets (exclusively here) + activity log + diagnostic-only controls
+ // Session Tab: persistence + unified undo + resets (exclusively here) + activity log + diagnostic-only controls
  const saveRow='<div class="bdb-save-row"><span class="bdb-dot" aria-hidden="true"></span><span>Auto-saved locally</span></div>';
- const resetTarget=selectedRoom||room;
+ const lastUndo=BDB_UNDO.peek();
+ const undoRow=lastUndo?'<div class="bdb-btn-row">'+btn('undo','Undo: '+dmEscape(lastUndo.label))+'</div>':'';
  const resetBar='<div class="bdb-btn-row">'+
   (many&&selectedRoom?btn(selectedRoom.id+'>reset','Reset '+dmEscape(selectedRoom.name||selectedRoom.id),false,'danger'):'')+
   (many?btn('resetfloor','Reset floor',false,'danger'):btn('reset','Reset room',false,'danger'))+
   (CONFIRM?'':btn('resetall','Reset dungeon',false,'danger'))+
   '</div>';
  const confirmHtml=CONFIRM?'<div class="bdb-confirm-box"><p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p><div class="bdb-btn-row">'+btn('resetall:yes','Yes, reset dungeon',false,'bdb-danger')+btn('resetall:no','Cancel')+'</div></div>':'';
- dmUpdate(g('session'),'<div class="bdb-group">'+saveRow+resetBar+confirmHtml+'</div>');
+ dmUpdate(g('session'),'<div class="bdb-group">'+saveRow+undoRow+resetBar+confirmHtml+'</div>');
  const failures=[...PREPARED_STATE.missing,...PREPARED_STATE.errors,...PREPARED_STATE.fallbacks];
  const artworkLog=failures.length?'<ul class="bdb-log bdb-scroll">'+failures.map(({kind,key,reason})=>'<li>'+dmEscape(kind+' | '+key+' | '+reason)+'</li>').join('')+'</ul>':'';
  const logHtml=artworkLog+(ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');

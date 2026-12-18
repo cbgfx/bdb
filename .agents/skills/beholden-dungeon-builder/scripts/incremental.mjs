@@ -157,7 +157,7 @@ export async function bakeAdventure(bundle,out,{quality,bakeTiles,allLevels,quie
     const sprite=await cached(id,digest([base,'sprite',f.layout.w,f.layout.h,sp.code,sp.data]),async()=>{
      const encoded=await evaluate(`(async()=>{
       const {sc,entry}=window.__bdbFloor(${JSON.stringify(f.id)}),r=sc.rooms.find(r=>r.id===${JSON.stringify(sp.room)});
-      const L=withSceneArt(sc,entry,false,()=>{setRoom(r);reseed(40);return r.sprites[${JSON.stringify(sp.id)}]()});
+      const L=withSceneArt(sc,entry,false,()=>{setRoom(r);reseed(40);return (r.sprites?.[${JSON.stringify(sp.id)}]||r.lazySprites[${JSON.stringify(sp.id)}])()});
       const a=await window.__bdbEncodeLossless(L.a.canvas),m=L.m?await window.__bdbEncodeLossless(L.m.canvas):null;
       window.__bdbOutput=JSON.stringify({w:a.w,h:a.h,a,m});
       L.a.canvas.width=0;if(L.m)L.m.canvas.width=0;

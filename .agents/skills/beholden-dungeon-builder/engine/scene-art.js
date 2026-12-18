@@ -1,7 +1,9 @@
 /* Prepared floor artwork is independent of the scene lifecycle and player camera. */
 const SCENE_ART={
  entries:new Map(),bytes:0,budget:144*1048576,limit:2,shadow:null,
- pending:null,idle:0,frame:0,queued:null,prepared:0,hits:0,evicted:0,inputAt:-Infinity
+ pending:null,idle:0,frame:0,queued:null,prepared:0,hits:0,evicted:0,inputAt:-Infinity,
+ // lazy sprites (room.lazySprites): resident only while shown or recently requested
+ lazyBudget:32*1048576,lazyIdleMs:20000,drawSeq:0,lazyLoads:0,lazyEvicted:0,lazySweep:0
 };
 for(const event of ['pointerdown','wheel','keydown']){
  addEventListener(event,()=>{SCENE_ART.inputAt=performance.now()},{capture:true,passive:true});
@@ -55,7 +57,7 @@ function makeSceneEntry(sc){
  const plan=layout.tiled?{seeds:[],next:[],i:0,record:false}:null;
  if(!SCENE_ART.shadow)SCENE_ART.shadow=sprite(paintShadow());
  const shared={_map:null,_shadow:SCENE_ART.shadow};
- return {...layout,plan,shared,walls:[],images:{},bytes:0,baseMs:0,map:null,done:false};
+ return {...layout,plan,shared,walls:[],images:{},lazy:new Map(),bytes:0,baseMs:0,map:null,done:false};
 }
 function retainSceneSprite(entry,s){
  const bytes=s.w*s.h*(s.m===ZERO?4:8);
@@ -141,6 +143,7 @@ function* buildSceneArtwork(sc,entry,cached){
  }
 }
 function freeSceneEntry(entry){
+ for(const rec of entry.lazy?.values()||[])rec.dead=true;
  if(entry.map)freeSprite(entry.map);
  for(const pictures of Object.values(entry.images))for(const s of Object.values(pictures))freeSprite(s);
  SCENE_ART.bytes-=entry.bytes;
@@ -234,4 +237,66 @@ function wakeScenePreparation(){
   if(document.hidden)return;
   SCENE_ART.idle=typeof requestIdleCallback==='function'?requestIdleCallback(run):setTimeout(run,0);
  });
+}
+/* ---- lazy sprites -------------------------------------------------------------------
+   room.lazySprites = {name: factory} are prepared like room.sprites (baked at build time,
+   or painted once and kept in the origin cache on an unbaked build) but decoded and uploaded
+   only when drawn through a layer item or requested via prepareSprites(). */
+const lazyKey=(r,name)=>r.id+'\n'+name;
+function lazyEntry(){const e=scene&&SCENE_ART.entries.get(scene.id);return e?.done?e:null}
+function loadLazySprite(sc,entry,r,name){
+ const id=lazyKey(r,name),rec={s:null,bytes:0,used:performance.now(),seen:-1,dead:false,promise:null};
+ entry.lazy.set(id,rec);SCENE_ART.lazyLoads++;
+ const k=sceneSpriteKey(sc,r,name),disk=sc.cfg.cacheArtwork!==false;
+ rec.promise=(async()=>{
+  const px=disk||hasPreparedArtwork(k)?await readArtwork(k):null;
+  if(rec.dead){if(px?.prepared){releaseDecodedImage(px.a);releaseDecodedImage(px.m)}return null}
+  const image=px?uploadArtwork(px):withSceneArt(sc,entry,false,()=>{
+   if(disk)reportPreparedFallback(k);
+   PREPARED_STATE.spritePaintCalls++;
+   setRoom(r);reseed(40);const L=r.lazySprites[name]();
+   if(disk&&!hasPreparedArtwork(k))snapshotArtwork(k,L,null);
+   return sprite(L);
+  });
+  rec.s=retainSceneSprite(entry,image);rec.bytes=image.w*image.h*(image.m===ZERO?4:8);rec.used=performance.now();
+  entry.images[r.id][name]=rec.s;
+  trimLazySprites(entry);scheduleLazySweep();
+  if(sc===scene)requestFrame();
+  return rec.s;
+ })().catch(e=>{entry.lazy.delete(id);console.warn('BDB lazy sprite '+name+' failed',e);return null});
+ return rec;
+}
+function sceneSprite(r,name){
+ if(!r.lazySprites||!Object.hasOwn(r.lazySprites,name))return IMG[name]||null;
+ const entry=lazyEntry();if(!entry)return null;
+ const rec=entry.lazy.get(lazyKey(r,name))||loadLazySprite(scene,entry,r,name);
+ rec.seen=SCENE_ART.drawSeq;rec.used=performance.now();
+ return rec.s;
+}
+function prepareSprites(roomId,names){
+ const r=scene?.rooms.find(x=>x.id===roomId),entry=lazyEntry();if(!r||!entry)return Promise.resolve([]);
+ return Promise.all(names.filter(n=>r.lazySprites&&Object.hasOwn(r.lazySprites,n)).map(n=>{
+  const rec=entry.lazy.get(lazyKey(r,n))||loadLazySprite(scene,entry,r,n);rec.used=performance.now();return rec.promise;
+ }));
+}
+function dropLazySprite(entry,id,rec){
+ entry.lazy.delete(id);rec.dead=true;if(!rec.s)return;
+ const [roomId,name]=id.split('\n');delete entry.images[roomId]?.[name];
+ freeSprite(rec.s);entry.bytes-=rec.bytes;SCENE_ART.bytes-=rec.bytes;SCENE_ART.lazyEvicted++;
+}
+function trimLazySprites(entry,idleOnly=false){
+ const shown=entry===lazyEntry()?SCENE_ART.drawSeq:Infinity,now=performance.now();
+ const idle=[...entry.lazy].filter(([,rec])=>rec.s&&rec.seen<shown).sort((a,b)=>a[1].used-b[1].used);
+ let bytes=[...entry.lazy.values()].reduce((n,rec)=>n+rec.bytes,0);
+ for(const [id,rec] of idle){
+  if(now-rec.used>SCENE_ART.lazyIdleMs||!idleOnly&&bytes>SCENE_ART.lazyBudget){bytes-=rec.bytes;dropLazySprite(entry,id,rec)}
+ }
+}
+function scheduleLazySweep(){
+ if(SCENE_ART.lazySweep)return;
+ SCENE_ART.lazySweep=setTimeout(()=>{
+  SCENE_ART.lazySweep=0;let any=false;
+  for(const entry of SCENE_ART.entries.values()){trimLazySprites(entry,true);if([...entry.lazy.values()].some(r=>r.s))any=true}
+  if(any)scheduleLazySweep();
+ },SCENE_ART.lazyIdleMs/2);
 }

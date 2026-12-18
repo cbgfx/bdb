@@ -53,16 +53,17 @@ export function captureBuild(dir,adventure=readAdventure(dir)){
  const engine=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('spells.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js')];
  if(adventure)engine.push(e('modular-art.js'));
  engine.push(`const ASSETS=${JSON.stringify(assets)};`);
+ const envEngine=[`const CANONICAL_MATERIALS=${rd(path.join(ROOT,'library','materials.json'))};\nconst CANONICAL_ASSET_MATERIALS=${rd(path.join(ROOT,'library','asset-materials.json'))};`,e('env.js')];
  const artworkLib=[...artworkSources(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),opt('library.js')];
- return {dir,adventure,code,engine,artworkLib,data:dataJs(dir),version,shell:e('shell.html'),
+ return {dir,adventure,code,engine,envEngine,artworkLib,data:dataJs(dir),version,shell:e('shell.html'),
   css:opt('dungeon.css'),dmCss:e('dm.css').replace(/^\uFEFF/,''),mark:fs.readFileSync(path.join(ROOT,'engine','dm-mark.png')).toString('base64')};
 }
 export function build(dir,out,{write=true,prepared=null,compiler=false,bundle=captureBuild(dir)}={}){
- const {adventure,engine,artworkLib,data,version,code}=bundle;
+ const {adventure,engine,envEngine,artworkLib,data,version,code}=bundle;
  const source=adventure?adventureSource(adventure,compiler):code;
  const title=adventure?.cfg.title||(code.match(/title\s*:\s*(['"`])(.*?)\1/)||[])[2]||path.basename(bundle.dir);
  const sources=[...engine,`const PREPARED_ART=${prepared?JSON.stringify(prepared):'null'};`,
-  compiler?'const BDB_COMPILER=true;':data,...artworkLib,source];
+  ...(compiler?['const BDB_COMPILER=true;']:[]),...(data?[data]:[]),...envEngine,...artworkLib,source];
  const revision=crypto.createHash('sha256').update(JSON.stringify(sources)).digest('hex');
  const js=[`/* Built with Beholden Dungeon Builder ${version} */`,`const ARTWORK_REVISION=${JSON.stringify(revision)};`,...sources].join('\n').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');

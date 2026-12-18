@@ -51,7 +51,8 @@ function sightFrame(){
  }
  // a door that has just opened reveals the room beyond it; doors already open when the map loads do not
  const was=SIGHT.open;SIGHT.open=new Set(ports.map(d=>d.id));if(!was||!fogOn())return;let changed=false;
- for(const d of ports){if(was.has(d.id))continue;const[a,b]=[d.a,d.b],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/l,(b[0]-a[0])/l],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+ // an opening that reports reveal:false reveals through its owner (e.g. an environmental transaction that undo can reverse)
+ for(const d of ports){if(was.has(d.id)||d.reveal===false)continue;const[a,b]=[d.a,d.b],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/l,(b[0]-a[0])/l],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const side=s=>scene.rooms.find(r=>inRects(shapeOf(r),m[0]+n[0]*s*34,m[1]+n[1]*s*34)),p=side(1),q=side(-1);
   for(const[x,y]of[[p,q],[q,p]])if(x&&y&&revealed(y)&&!revealed(x)){ALL.seen[x.id]=true;changed=true}}
  if(changed)save();

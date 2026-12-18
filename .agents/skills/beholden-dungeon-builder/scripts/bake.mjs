@@ -68,7 +68,11 @@ export async function bake(dir, out, { quality = DEFAULT_COLOUR_QUALITY, bakeTil
      fw: entry.w, fh: entry.h,
      meta: { q: entry.q, walls: entry.walls, plan: entry.plan },
      aBytes: a.bytes, aFmt: a.format,
-     sprites: sc.rooms.flatMap(r => Object.keys(r.sprites || {}).map(name => [r.id, name]))
+     sprites: sc.rooms.flatMap(r => {
+      const names = [...Object.keys(r.sprites || {}), ...Object.keys(r.lazySprites || {})];
+      if (new Set(names).size !== names.length) throw new Error('Room ' + r.id + ' names a sprite in both sprites and lazySprites');
+      return names.map(name => [r.id, name]);
+     })
     };
     L.a.canvas.width = L.m.canvas.width = 0;
     window.__bdbEntry = entry;
@@ -88,7 +92,7 @@ export async function bake(dir, out, { quality = DEFAULT_COLOUR_QUALITY, bakeTil
    for (const [roomId, spriteName] of mapInfo.sprites) {
     await d.ev(`(async () => {
      const sc = sceneOf(${JSON.stringify(floorId)}), r = sc.rooms.find(x => x.id === ${JSON.stringify(roomId)});
-     const S = withSceneArt(sc, window.__bdbEntry, false, () => { setRoom(r); reseed(40); return r.sprites[${JSON.stringify(spriteName)}](); });
+     const S = withSceneArt(sc, window.__bdbEntry, false, () => { setRoom(r); reseed(40); return (r.sprites?.[${JSON.stringify(spriteName)}] || r.lazySprites[${JSON.stringify(spriteName)}])(); });
      const a = await window.__bdbEncodeLossless(S.a.canvas);
      const m = S.m ? await window.__bdbEncodeLossless(S.m.canvas) : null;
      window.__bdbRow = JSON.stringify({ w: S.a.canvas.width, h: S.a.canvas.height, a, m });

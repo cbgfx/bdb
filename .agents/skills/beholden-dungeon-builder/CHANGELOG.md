@@ -4,6 +4,8 @@ Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (mea
 
 ## Unreleased · 1.0 stabilization
 
+- **Environmental destruction & physical materials (`engine/env.js`):** Integrated the canonical 37-material registry (`library/materials.json`) and 257 asset defaults (`library/asset-materials.json`, gated by `scripts/check-materials.mjs`), build-time lazy damage-state sprites (`room.lazySprites` and modular `lazy: true` sprites with bounded GPU residency and idle eviction), explicit `componentMasks` for composite fireproof materials, unreachable-state pruning, `indestructible`/`warded`/`puzzle` protections, `BDB_SPELLS` integration (`ENV.previewSpell`/`applySpell`), `DM_ACTIONS` context menu actions, and unified chronological `BDB_UNDO` across spells, destruction, linked state, and room visibility.
+
 - The eight-layer compositor adds floor-scoped spell geometry, reversible placement and timed or persistent effects. The layer draws into the existing scene buffer and shares the existing lighting and occlusion infrastructure. The DM targeting preview uses the existing map overview.
 
 - Modular adventures use a lightweight floor and connection index, per-room logic, notes, and bounded artwork files. Incremental baking reuses unchanged fixed chunks and sprites while packaging the existing continuous scene as one offline page. Monolithic sources retain their existing build path.

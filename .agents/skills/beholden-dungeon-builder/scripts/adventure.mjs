@@ -88,7 +88,7 @@ export function readAdventure(dir) {
   const floor=work.get(r.floor),folder=path.join(dir,'rooms',r.id);
   floor.parts.push(...artwork(r,folder,'room/'+r.id));
   for (const sp of index(r.sprites??[],'sprite').values()) {
-   floor.sprites.push({room:r.id,id:sp.id,code:source(folder,sp.file,'.js'),data:providedData(sp,folder)??null});
+   floor.sprites.push({room:r.id,id:sp.id,lazy:sp.lazy===true,code:source(folder,sp.file,'.js'),data:providedData(sp,folder)??null});
   }
  }
  for (const c of connections.values()) {
@@ -132,10 +132,11 @@ export function adventureSource(adventure, compiler) {
   return `{...${JSON.stringify(meta)},reuse:${f.reuse},artLayout:${JSON.stringify(f.layout)},paint:modularPainter([${parts}])}`;
  });
  const roomSource=logic.map(({room,links,notes,code})=>{
-  const sprites=floors.find(f=>f.id===room.floor).sprites.filter(sp=>sp.room===room.id)
-   .map(sp=>`${JSON.stringify(sp.id)}:()=>${artPainter(sp.code,'data')}(${JSON.stringify(sp.data)})`);
+  const roomSprites=floors.find(f=>f.id===room.floor).sprites.filter(sp=>sp.room===room.id);
+  const fmt=list=>list.map(sp=>`${JSON.stringify(sp.id)}:()=>${artPainter(sp.code,'data')}(${JSON.stringify(sp.data)})`);
+  const sprites=fmt(roomSprites.filter(sp=>!sp.lazy)),lazySprites=fmt(roomSprites.filter(sp=>sp.lazy));
   const hooks=compiler?'{}':`${painter(code,'meta, links')}(${JSON.stringify(room)},${JSON.stringify(links)})`;
-  return `modularRoom(${JSON.stringify(room)},${hooks},{${sprites}},${JSON.stringify(compiler?null:notes)})`;
+  return `modularRoom(${JSON.stringify(room)},${hooks},{${sprites}},${JSON.stringify(compiler?null:notes)},{${lazySprites}})`;
  });
  const config=JSON.stringify(without(cfg,['floors','rooms','connections']));
  return `Dungeon({...${config},floors:[${floorSource.join(',\n')}],rooms:[${roomSource.join(',\n')}]});`;

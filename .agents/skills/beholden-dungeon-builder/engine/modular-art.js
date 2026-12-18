@@ -25,11 +25,11 @@ function modularPainter(parts){
   }
  };
 }
-function modularRoom(meta,hooks,sprites,notes){
- for(const key of ['id','floor','area','shape','paint','sprites']){
+function modularRoom(meta,hooks,sprites,notes,lazySprites={}){
+ for(const key of ['id','floor','area','shape','paint','sprites','lazySprites']){
   if(Object.hasOwn(hooks,key))throw Error('Room '+meta.id+' declares '+key+' in adventure.json or its artwork files');
  }
- return {state:()=>({}),...hooks,...meta,sprites,...(notes===null?{}:{dmNotes:notes}),modular:true};
+ return {state:()=>({}),...hooks,...meta,sprites,...(Object.keys(lazySprites).length?{lazySprites}:{}),...(notes===null?{}:{dmNotes:notes}),modular:true};
 }
 
 /* Merge independent object defaults by stable authored ID, including newly added objects. */
