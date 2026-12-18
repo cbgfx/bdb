@@ -7,7 +7,7 @@ export default async d => {
  const settle = () => d.sleep(1900);
 
  // 0. Initial state & seven-layer model
- d.check('three floors with seven canonical logical layers', await d.ev(`SCENES.length===3&&SCENE_LAYERS.length===7&&fogOn()&&occOn()&&skyOn()`));
+ d.check('legacy authored layers load in the eight-layer scene', await d.ev(`SCENES.length===3&&SCENE_LAYERS.length===8&&SCENE_LAYERS[5]==="spells"&&fogOn()&&occOn()&&skyOn()`));
  d.check('starts on Courtyard with manor rooms concealed by fog', await vis(300, 540) && !(await vis(930, 690)) && !(await vis(930, 210)));
  await d.shot('01-courtyard-day');
 

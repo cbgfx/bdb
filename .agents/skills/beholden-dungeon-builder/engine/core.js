@@ -46,7 +46,7 @@ function save(){
  requestFrame();
 }
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){const initial=r.state(),saved=a?.rooms?.[r.id];ALL.rooms[r.id]=r.modular?mergeModularState(initial,saved):Object.assign(initial,saved);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){const initial=r.state(),saved=a?.rooms?.[r.id];ALL.rooms[r.id]=r.modular?mergeModularState(initial,saved):Object.assign(initial,saved);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}spellLoad(a?.spells)}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -102,8 +102,8 @@ function loadRoom(id,cached){
  const previous=scene;
  releaseFloorCache();releaseTiles();
  for(const k in IMGS)delete IMGS[k];
- scene=sc;[FW,FH]=sc.cfg.size||[W,H];if(!occOn())releaseOcc();if(!skyOn())releaseSkyMask();
- ALL.room=first.id;SIGHT.walls=prepared.walls;SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}
+ scene=sc;[FW,FH]=sc.cfg.size||[W,H];spellActivate(sc.id);if(!lightOcclusionOn())releaseOcc();if(!skyOn())releaseSkyMask();
+ ALL.room=first.id;SIGHT.walls=SIGHT.baseSegs=SIGHT.segs=prepared.walls;SIGHT.key=null;SIGHT.fogKey=null;SIGHT.open=null;OCC.keys=[];OCC.polys.clear();SKY.key='';SKY.d=ALL.night?0:1;if(skyOn()){skyFrame(60);SKY.flashT=9;SKY.next=1.2}
  if(prepared.plan)startTiles(sc,prepared.map,prepared.plan,prepared.q,prepared.baseMs);
  Object.assign(IMGS,prepared.images);
  if(previous?.cfg.cacheArtwork===false&&previous!==sc)dropSceneArtwork(previous.id);
@@ -119,9 +119,9 @@ function loadRoom(id,cached){
 function focusRoom(r){setRoom(r);ALL.room=r.id;drawDM();save()}
 /* goTo(room or floor id): another floor (or a separate room) appears at once, whole; on the same floor only the current room changes */
 let goSeq=0;
-function goTo(id){
+function goTo(id,onReady){
  const sc=sceneOf(id),r=CFG.rooms.find(x=>x.id===id);if(!sc)return;
- if(sc===scene){if(r)focusRoom(r);return}
+ if(sc===scene){if(r)focusRoom(r);onReady?.();return}
  const seq=++goSeq,diagStart=DIAG?performance.now():0,diagFrom=scene?.id||null;
  const readyEntry=SCENE_ART.entries.has(sc.id)||(SCENE_ART.pending?.sc===sc&&SCENE_ART.pending.steps);
  const finishDiag=()=>{if(DIAG)requestAnimationFrame(()=>{DIAG.transitions.push({from:diagFrom,to:sc.id,prepared:!!readyEntry,ms:Math.round((performance.now()-diagStart)*10)/10});if(DIAG.transitions.length>64)DIAG.transitions.shift()})};
@@ -129,19 +129,30 @@ function goTo(id){
   cancelScenePreparation();
   warmArtworkRead(sc).then(cached=>{
    if(seq!==goSeq)return;
-   loadRoom(id,cached);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();finishDiag();
+   loadRoom(id,cached);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();onReady?.();finishDiag();
   });
   return;
  }
- loadRoom(id);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();finishDiag()}
+ loadRoom(id);Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();onReady?.();finishDiag()}
+function frameRoom(r){
+ if(!r)return;
+ const rects=shapeOf(r);
+ if(!rects?.length){fitMap();return}
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const[x,y,w,h]of rects){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)}
+ const rw=Math.max(120,x1-x0),rh=Math.max(120,y1-y0),pad=1.22;
+ view.z=Math.max(1,Math.min(4,Math.min(FW/(rw*pad),FH/(rh*pad))));
+ view.cx=(x0+x1)/2;view.cy=(y0+y1)/2;
+ viewChanged();
+}
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
-const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom)};
-function resetAll(){quiet();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
+const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom);spellReset(scene.id);save()};
+function resetAll(){quiet();spellReset();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 /* Canonical seven-layer logical scene architecture. Immutable static layers may be composited
    at build time, while independently addressable objects keep their own prepared sprites & state. */
-const SCENE_LAYERS=Object.freeze(['terrain','architecture','furniture','interactive','overhead','lighting','fog']);
+const SCENE_LAYERS=Object.freeze(['terrain','architecture','furniture','interactive','overhead','spells','lighting','fog']);
 function layerItems(r,kind){
  const list=r.layers?.[kind];
  return typeof list==='function'?list():(list||[]);
@@ -192,6 +203,7 @@ function requestFrame(dirty=true){
 function renderingVisibilityChanged(){
  if(frameId){frameWindow.cancelAnimationFrame(frameId);frameId=0;frameWindow=null}
  if(document.hidden)cancelTilePaint();
+ else if(SPELL_EFFECTS.size)spellExpire();
  wakeScenePreparation();
  requestFrame();
 }
@@ -202,11 +214,13 @@ function frame(ms,clipToPlayer=false){
  // a baked floor's lights() follow a moving mechanism live, then join the bake, unpulsed, once it settles
  const cue=sampledFloor&&clipToPlayer&&rs.some(r=>r.lights&&inRoom(r,()=>r.animating()));
  each(r=>{if(!r.animating||r.animating())r.update?.(t,dt);if(!sampledFloor||!clipToPlayer){r.environmentLights?.(t);r.lights?.(t)}});
+ if(!sampledFloor||!clipToPlayer)spellLights();
  sightFrame();skyFrame(dt);
  let lit=environmentalSample;
  if(sampledFloor&&clipToPlayer){
   if(cue||!lit||lit.geometry!==SIGHT.ver||lit.torch!==torch||lit.view!==camKey){
    each(r=>r.environmentLights?.(t));steadyLights=true;try{each(r=>r.lights?.(t))}finally{steadyLights=false}
+   spellLights();
    lit={geometry:SIGHT.ver,torch,view:camKey,positions:LPa.slice(),colours:LCa.slice(),radii:LRa.slice(),steady:steadySlots.slice()};
    environmentalSample=cue?null:lit;
   }else{
@@ -218,12 +232,18 @@ function frame(ms,clipToPlayer=false){
  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(TILES.on)gl.clear(gl.COLOR_BUFFER_BIT);
  const flash=Math.max(...rs.map(r=>ANIMS[r.id]?.flash||0));
  const ambient=.78+.22*torch+flash*1.2,colour=typeof c.ambient==='function'?inRoom(room,()=>c.ambient(t)):c.ambient||[.43,.4,.52];
- const glow=FRAMEGLOW=(c.mapGlow??1.1)*Math.max(.25,torch),key=floorLightKey(ambient,colour,glow)+(TILES.on?'|'+camKey+'|'+TILES.ver:'');
- const sample=sampledFloor&&clipToPlayer&&lit.colours.length?lit:null;
+ const glow=FRAMEGLOW=(c.mapGlow??1.1)*Math.max(.25,torch);
+ let sample=sampledFloor&&clipToPlayer&&lit.colours.length?lit:null;
+ // Pulse and occlusion use the same selected light slots when spells add emitters on a crowded floor.
+ if(sample&&LRa.length>NL){
+  steadySlots=sample.steady;trimLights();
+  sample={colours:LCa,steady:steadySlots};
+ }
+ const key=floorLightKey(ambient,colour,glow)+(TILES.on?'|'+camKey+'|'+TILES.ver:'');
  const pulse=sample ? .5+.3*Math.sin(t*9)+.15*Math.sin(t*18.3)+.05*Math.sin(t*4.1) : null;
  const activeColours=sample?pulseColours(sample,.87+.26*pulse):null;
  if(activeColours)LCa=activeColours;
- beginLit(ambient,colour,occOn());
+ beginLit(ambient,colour,lightOcclusionOn());
  const clipped=clipToPlayer&&!overviewNeedsFrame(t)&&clipPlayerPass();
  const bake=sample&&flash===0&&!cue?{sample,pulse,activeColours}:null;
  const paintMap=TILES.on?()=>drawTiles(glow):()=>draw(IMG._map,0,0,FW,FH,{glow});
@@ -234,6 +254,7 @@ function frame(ms,clipToPlayer=false){
  each(r=>r.draw?.(t,dt));
  drawSceneLayer(rs,'overhead');
  each(r=>r.drawOverhead?.(t,dt));
+ drawSpells();
  drawWeather(t);
  if(clipped)gl.disable(gl.SCISSOR_TEST);
  const paintFx=parts.length||rings.length||rs.some(r=>r.fx||atmospheric(r));
@@ -299,14 +320,14 @@ function begin(){if(started||!ready)return;started=true;$('title').classList.add
    With both click and drag, a movement under 14 units counts as a click. */
 const pt=e=>{if(TILES.on)return[view.cx+(e.clientX-innerWidth/2)/scale,view.cy+(e.clientY-innerHeight/2)/scale];const b=$('hit').getBoundingClientRect();return[(e.clientX-b.left)/b.width*FW,(e.clientY-b.top)/b.height*FH]};
 /* every room of the floor, later rooms on top. Each object remembers its room, and its code runs as that room. */
-const hitVisible=o=>(!fogOn()||revealed(o.room))&&visibleAt(o.x,o.y,o.room);
+const hitVisible=o=>(!fogOn()||revealed(o.room))&&visibleAt(o.x,o.y,o.room)&&!spellObscuresPoint(o.x,o.y);
 const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(Boolean).map(o=>(o.room=r,o)).filter(hitVisible)));
 function find(x,y){
  const hits=allHits();
  for(let i=hits.length-1;i>=0;i--){
   const o=hits[i];
   const inside=o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2;
-  if(inside&&visibleAt(x,y,o.room))return o;
+  if(inside&&visibleAt(x,y,o.room)&&!spellObscuresPoint(x,y))return o;
  }
  return null;
 }
@@ -326,95 +347,451 @@ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)retur
 addEventListener('resize',()=>{resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
-   room.dm() supplies legacy content and btn() actions. Structured authoring may also
-   use dmStatus, dmNotes and dmHandouts (strings or room callbacks returning strings). */
-let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows;
+   Operational tabbed Beholden DM presentation layer:
+   Map | Environment | Adventure | Interactions | Spells (reserved) | Session.
+   Unified searchable Location selector (grouped by floor + Entire Floor) sets shared
+   room context across all tabs and frames the room on the player map without changing fog.
+   Structured room authoring: dmObjects, dmStatus, dmNotes, dmHandouts, dmEnvironment,
+   dmSpells, dmDiagnostics. */
+let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows,dmFogQuery='',dmLocQuery='',dmLocOpen=false,dmLocRoom=null,dmActiveTab='map',dmPrefs={},dmTabScroll={},dmObjIndex=new Map(),dmCtx=null;
+const DM_ACTIONS={
+ providers:[],
+ register(fn){
+  if(typeof fn!=='function')return()=>{};
+  this.providers.push(fn);
+  return()=>{const i=this.providers.indexOf(fn);if(i>=0)this.providers.splice(i,1)};
+ },
+ resolve(target){
+  const out=[];
+  for(const fn of this.providers){
+   try{
+    const list=fn(target);
+    if(Array.isArray(list))for(const it of list)if(it&&it.label)out.push(it);
+   }catch(err){console.warn('DM_ACTIONS provider error:',err)}
+  }
+  return out;
+ }
+};
 const btn=(c,t,on=false,k='')=>'<button type="button" data-c="'+(DMROOM?DMROOM+'>':'')+c+'" class="bdb-button bdb-ghost '+(on?'on ':'')+k+'">'+t+'</button>';
 const dmEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dmPrefsKey=()=>'bdb-dm:sections:'+CFG.id;
+const dmPrefsKey=()=>'bdb-dm:ui:'+CFG.id;
 const dmWhere=f=>(f.name||CFG.title)+(f.where===undefined?(f.level<0?' (underground)':''):(f.where?' ('+f.where+')':''));
-const dmSections=[
- ['status','Dungeon status',true],['floors','Floor selection',true],['display','Player display',true],
- ['environment','Environment',false],['map','Entire Map and room visibility',true],
- ['objects','Interactive objects',false],['r','Puzzles and mechanisms',true],
- ['notes','Adventure notes',true],['clues','Clues and handouts',false],
- ['l','DM log',true],['session','Session management',false]
+const dmIcon=(d,s=14)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const dmIcons={
+ map:dmIcon('<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>'),
+ environment:dmIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'),
+ adventure:dmIcon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
+ interactions:dmIcon('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'),
+ spells:dmIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'),
+ session:dmIcon('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>'),
+ loc:dmIcon('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',13),
+ light:dmIcon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4"/>',13)
+};
+const dmTabs=[
+ ['map','Map'],
+ ['environment','Environment'],
+ ['adventure','Adventure'],
+ ['interactions','Interactions'],
+ ['spells','Spells'],
+ ['session','Session']
 ];
+const dmSubHtml=(id,title,body,open,meta='')=>'<details class="bdb-sub" id="section-'+id+'"'+(open?' open':'')+'><summary><span>'+title+'</span>'+(meta?'<span class="bdb-sub-meta" id="'+id+'-meta">'+meta+'</span>':'')+'<span class="bdb-caret" aria-hidden="true"></span></summary><div class="bdb-sub-body" id="'+id+'">'+body+'</div></details>';
+function dmSavePrefs(){try{localStorage.setItem(dmPrefsKey(),JSON.stringify(dmPrefs))}catch{}}
+function dmSelectTab(d,id){
+ const main=d.querySelector('main');
+ if(main&&dmActiveTab)dmTabScroll[dmActiveTab]=main.scrollTop;
+ const panel=d.getElementById('panel-'+id);
+ const tabBtn=d.querySelector('.bdb-tabs [data-tab="'+id+'"]');
+ if(!panel||!tabBtn||tabBtn.hidden)id='map';
+ dmActiveTab=id;dmPrefs.tab=id;dmSavePrefs();
+ for(const [tid] of dmTabs){
+  const b=d.querySelector('.bdb-tabs [data-tab="'+tid+'"]'),p=d.getElementById('panel-'+tid);
+  if(b)b.setAttribute('aria-selected',tid===id?'true':'false');
+  if(p)p.hidden=tid!==id;
+ }
+ if(main)main.scrollTop=dmTabScroll[id]||0;
+ if(id==='map'&&OV){OVT=-1;requestFrame()}
+}
+function dmApplyFogFilter(d){
+ const fq=dmFogQuery.trim().toLowerCase();
+ for(const row of d.querySelectorAll('#room-visibility [data-room-label]'))row.hidden=!!fq&&!row.dataset.roomLabel.includes(fq);
+}
+function dmApplyLocFilter(d){
+ const q=dmLocQuery.trim().toLowerCase();
+ for(const grp of d.querySelectorAll('#dm-loc-list .bdb-loc-group')){
+  let any=false;
+  for(const it of grp.querySelectorAll('.bdb-loc-item')){
+   const match=!q||it.dataset.locSearch.includes(q);
+   it.hidden=!match;if(match)any=true;
+  }
+  grp.hidden=!any;
+ }
+}
+function dmSetLocOpen(d,open){
+ dmLocOpen=open;
+ const menu=d.getElementById('dm-loc-menu'),trig=d.getElementById('dm-loc-trigger');
+ if(menu)menu.hidden=!open;
+ if(trig)trig.setAttribute('aria-expanded',open?'true':'false');
+ if(open){
+  dmLocQuery='';
+  const inp=d.getElementById('dm-loc-search');
+  if(inp){inp.value='';dmApplyLocFilter(d);inp.focus()}
+ }
+}
+function dmCloseContextMenu(d,restoreFocus=false){
+ if(!dmCtx)return;
+ const menu=d.getElementById('dm-ctx-menu'),opener=dmCtx.opener;
+ if(menu){menu.hidden=true;menu.innerHTML=''}
+ if(opener?.classList?.contains('bdb-kebab'))opener.setAttribute('aria-expanded','false');
+ dmCtx=null;
+ if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
+}
+function dmRunMenuItem(d,item,target){
+ dmCloseContextMenu(d,false);
+ if(!item||item.disabled)return;
+ if(typeof item.run==='function'){item.run(target);drawDM();return}
+ if(item.hit){
+  const r=target?.room||scene.rooms.find(x=>x.id===item.room);
+  if(r){
+   const o=inRoom(r,()=>(r.hits?.()||[]).find(x=>x&&String(x.id)===String(item.hit)));
+   if(o?.click&&hitVisible({...o,room:r}))runHit({...o,room:r},o.click,o.x,o.y);
+  }
+  drawDM();return;
+ }
+ if(item.cmd)command(item.cmd);
+}
+function dmOpenContextMenu(d,title,status,target,baseItems,x,y,opener=null){
+ dmCloseContextMenu(d,false);
+ if(dmLocOpen)dmSetLocOpen(d,false);
+ const extra=DM_ACTIONS.resolve(target);
+ const items=[...baseItems,...extra].filter(Boolean);
+ if(!items.length)return;
+ const menu=d.getElementById('dm-ctx-menu');if(!menu)return;
+ dmCtx={items,target,opener};
+ if(opener?.classList?.contains('bdb-kebab'))opener.setAttribute('aria-expanded','true');
+ let html='<div class="bdb-ctx-head"><span class="bdb-ctx-title">'+dmEscape(title)+'</span>'+(status?'<span class="bdb-obj-status">'+dmEscape(status)+'</span>':'')+'</div>';
+ let lastGroup='';
+ items.forEach((it,idx)=>{
+  const grp=it.group||'';
+  if(grp&&grp!==lastGroup){
+   if(idx>0)html+='<div class="bdb-ctx-sep" role="separator"></div>';
+   html+='<div class="bdb-ctx-group">'+dmEscape(grp)+'</div>';
+   lastGroup=grp;
+  }else if(it.separator&&idx>0)html+='<div class="bdb-ctx-sep" role="separator"></div>';
+  const cls='bdb-ctx-item'+(it.active?' active':'')+(it.danger?' danger':'');
+  html+='<button type="button" role="menuitem" class="'+cls+'" data-ctx-idx="'+idx+'"'+(it.cmd?' data-c="'+dmEscape(it.cmd)+'"':'')+(it.disabled?' disabled':'')+'><span>'+dmEscape(it.label)+'</span>'+(it.active?'<span class="bdb-ctx-check" aria-hidden="true">\u2713</span>':'')+'</button>';
+ });
+ menu.innerHTML=html;
+ menu.hidden=false;
+ const w=menu.offsetWidth,h=menu.offsetHeight,vw=DM.innerWidth,vh=DM.innerHeight;
+ const left=Math.max(8,Math.min(x,vw-w-8)),top=Math.max(8,Math.min(y,vh-h-8));
+ menu.style.left=left+'px';menu.style.top=top+'px';
+ const first=menu.querySelector('.bdb-ctx-item:not(:disabled)');
+ first?.focus({preventScroll:true});
+}
+function dmObjectActions(r,item){
+ const prefix=scene.rooms.length>1?r.id+'>':'';
+ return (item.actions||[]).filter(Boolean).map(a=>({
+  ...a,
+  room:r.id,
+  cmd:a.cmd?(a.cmd.includes('>')?a.cmd:prefix+a.cmd):undefined
+ }));
+}
+function dmOpenObjectMenu(d,roomId,objId,x,y,opener=null){
+ const rec=dmObjIndex.get(roomId+':'+objId);if(!rec)return;
+ const{r,item}=rec;
+ const actions=dmObjectActions(r,item);
+ const target={kind:'object',id:String(item.id||objId),room:r,scene,object:item,state:ALL.rooms[r.id]};
+ dmOpenContextMenu(d,item.name,item.status||'',target,actions,x,y,opener);
+}
+function dmOpenRoomMenu(d,r,x,y,opener=null){
+ if(!r)return;
+ const many=scene.rooms.length>1,seen=revealed(r);
+ const items=[];
+ if(fogOn())items.push({label:seen?'Conceal room':'Reveal room',cmd:(many?r.id+'>fog':'fog'),active:seen});
+ items.push({label:'Focus & frame on map',run:()=>{dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}});
+ const rec=dmRows?.byRoom?.get(r.id);
+ if(rec?.objects||rec?.puzzles)items.push({label:'Inspect interactions',run:()=>{dmLocRoom=r.id;dmSelectTab(d,'interactions');drawDM()}});
+ if(rec?.notes||rec?.status||rec?.clues)items.push({label:'View adventure notes',run:()=>{dmLocRoom=r.id;dmSelectTab(d,'adventure');drawDM()}});
+ items.push({label:'Reset room',cmd:many?r.id+'>reset':'reset',danger:true,separator:true});
+ const target={kind:'room',id:r.id,room:r,scene,revealed:seen,state:ALL.rooms[r.id]};
+ dmOpenContextMenu(d,r.name||r.id,fogOn()?(seen?'Revealed':'Concealed'):'',target,items,x,y,opener);
+}
+function dmRenderObjectRow(r,item,idx){
+ const objId=String(item.id||('obj'+idx));
+ dmObjIndex.set(r.id+':'+objId,{r,item});
+ const tone=item.tone?' '+item.tone:'';
+ const statusText=item.condition?item.condition+(item.status&&item.status!==item.condition?' · '+item.status:''):item.status;
+ const metaParts=[];
+ if(item.material)metaParts.push(item.material);
+ if(Array.isArray(item.effects)&&item.effects.length)metaParts.push(item.effects.join(', '));
+ const actions=dmObjectActions(r,item);
+ const primary=actions.find(a=>a.primary)||(actions.length===1?actions[0]:null);
+ const hasMenu=actions.length>1||(actions.length===1&&!primary)||DM_ACTIONS.providers.length>0;
+ const primaryBtn=primary?(primary.hit
+  ?'<button type="button" class="bdb-button bdb-ghost'+(primary.active?' on':'')+'" data-c="@object" data-room="'+dmEscape(r.id)+'" data-object="'+dmEscape(primary.hit)+'">'+dmEscape(primary.label)+'</button>'
+  :'<button type="button" class="bdb-button bdb-ghost'+(primary.active?' on':'')+(primary.danger?' danger':'')+'" data-c="'+dmEscape(primary.cmd)+'">'+dmEscape(primary.label)+'</button>')
+  :'';
+ const kebabBtn=hasMenu?'<button type="button" class="bdb-kebab" data-kebab-room="'+dmEscape(r.id)+'" data-kebab-obj="'+dmEscape(objId)+'" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for '+dmEscape(item.name)+'" title="More actions">\u22ef</button>':'';
+ const allCmds=actions.map(a=>a.cmd).filter(Boolean).join(' ');
+ return '<div class="bdb-obj-row" data-ctx-room="'+dmEscape(r.id)+'" data-ctx-obj="'+dmEscape(objId)+'"'+(allCmds?' data-ctx-cmds="'+dmEscape(allCmds)+'"':'')+'>'+
+  '<div class="bdb-obj-main"><span class="bdb-obj-name">'+dmEscape(item.name)+'</span>'+
+  (statusText?'<span class="bdb-obj-status'+tone+'">'+dmEscape(statusText)+'</span>':'')+
+  (metaParts.length?'<span class="bdb-obj-meta">'+dmEscape(metaParts.join(' · '))+'</span>':'')+
+  '</div>'+
+  (primaryBtn||kebabBtn?'<div class="bdb-obj-actions">'+primaryBtn+kebabBtn+'</div>':'')+
+  '</div>';
+}
+function dmHitToObject(r,o){
+ const rawLabel=o.label||String(o.id).replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase());
+ const key=(rawLabel+' '+o.id).toLowerCase();
+ if(o.status)return{name:rawLabel,status:o.status,tone:o.tone||'',actions:[]};
+ const enabled=o.click&&hitVisible({...o,room:r});
+ if(!enabled){
+  const st=o.drag?'Drag on map':!o.click?'Inspect':/lock/.test(key)?'Locked':'Hidden';
+  return{name:rawLabel,status:st,tone:st==='Hidden'||st==='Locked'?'warn':'',actions:[]};
+ }
+ let verb=o.action;
+ if(!verb){
+  if(/secret|hidden|bookshelf|passage|crypt|hatch/.test(key))verb='Discover';
+  else if(/door|gate|portcullis|chest|lid/.test(key))verb=/open/.test(key)?'Close':/clos|shut/.test(key)?'Open':'Open / Close';
+  else if(/lever|switch/.test(key))verb='Pull';
+  else if(/valve|wheel|dial|pillar/.test(key))verb='Turn';
+  else if(/hearth|torch|brazier|candle|lantern|fire|cauldron/.test(key))verb='Toggle';
+  else if(/clue|plaque|inscription|note|book|scroll|sign/.test(key))verb='Inspect';
+  else verb='Use';
+ }
+ return{name:rawLabel,status:o.state||'',tone:o.tone||'',actions:[{hit:String(o.id),label:verb}]};
+}
 function openDM(){
  if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
- DM=window.open('','_blank','popup,width=900,height=940');
+ DM=window.open('','_blank','popup,width=680,height=860');
  if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
  const d=DM.document;d.title='DM Screen: '+CFG.title;d.head.innerHTML='<style>'+$('dmcss').textContent+'</style>';
  d.body.className='bdb-dm';
- let prefs={};try{prefs=JSON.parse(localStorage.getItem(dmPrefsKey()))||{}}catch{}
- OV=false;OVH=null;dmRowsKey='';
- d.body.innerHTML='<header class="bdb-header"><span class="bdb-badge">DM</span><div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><div class="bdb-meta" id="dm-floor"></div></div><img class="bdb-watermark" src="'+$('dmmark').textContent.trim()+'" alt="" width="44" height="44"></header><main class="bdb-stack bdb-scroll">'+dmSections.map(([id,title,open])=>{
-  let content='';
-  if(id==='display')content='<label><span id="tl">Light level</span><input id="torch" type="range" min="0" max="1.3" step=".05"></label><div id="display-actions"></div>';
-  if(id==='map')content='<div id="ovb"></div><div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div><div id="room-visibility"></div>';
-  return '<details class="bdb-panel" id="section-'+id+'"'+((prefs[id]??open)?' open':'')+'><summary class="bdb-section">'+title+'<span class="bdb-caret" aria-hidden="true"></span></summary><div class="bdb-panel-body" id="'+(id==='display'?'p':id)+'">'+content+'</div></details>';
- }).join('')+'</main>';
- for(const [id] of dmSections){
-  const section=d.getElementById('section-'+id);
-  section.addEventListener('toggle',()=>{
-   prefs[id]=section.open;
-   try{localStorage.setItem(dmPrefsKey(),JSON.stringify(prefs))}catch{}
-   if(id==='map'&&section.open&&OV){OVT=-1;requestFrame()}
-  });
+ dmPrefs={};try{dmPrefs=JSON.parse(localStorage.getItem(dmPrefsKey()))||{}}catch{}
+ const isOpen=(id,def)=>dmPrefs[id]??def;
+ OV=ovOn();OVH=null;dmRowsKey='';dmFogQuery='';dmLocQuery='';dmLocOpen=false;dmLocRoom=null;dmTabScroll={};dmActiveTab=dmPrefs.tab||'map';
+ const mark=$('dmmark').textContent.trim();
+ const multiLoc=CFG.rooms.length>1;
+ const locHtml=multiLoc
+  ?'<div class="bdb-loc-picker" id="dm-loc-picker">'+
+    '<button type="button" class="bdb-loc-trigger" id="dm-loc-trigger" aria-haspopup="listbox" aria-expanded="false">'+dmIcons.loc+'<span class="bdb-loc-trigger-label" id="dm-loc-label"></span><span class="bdb-loc-chev" aria-hidden="true">\u25be</span></button>'+
+    '<div class="bdb-loc-menu" id="dm-loc-menu" hidden><input id="dm-loc-search" class="bdb-field bdb-filter" type="search" placeholder="Search floors &amp; rooms\u2026"><div class="bdb-loc-list" id="dm-loc-list" role="listbox"></div></div>'+
+   '</div>'
+  :'';
+ const panels={
+  map:
+   '<div class="bdb-toolbar"><span id="display-actions" class="bdb-btn-row"></span><span id="ovb" class="bdb-btn-row"></span></div>'+
+   '<div id="ov" hidden><canvas id="ovc"></canvas><p id="ovk"></p></div>'+
+   dmSubHtml('fog','Room visibility','<div id="fog-filter-wrap"></div><div id="room-visibility"></div>',isOpen('fog',true),' '),
+  environment:'<div id="environment"></div>',
+  adventure:
+   '<div id="adv-ctx" class="bdb-ctx-banner" hidden></div>'+
+   '<div id="section-status" hidden><div id="status"></div></div>'+
+   '<div id="section-notes" hidden><div id="notes"></div></div>'+
+   dmSubHtml('clues','Handouts &amp; clues','',isOpen('clues',true)),
+  interactions:
+   '<div id="int-ctx" class="bdb-ctx-banner" hidden></div>'+
+   '<div id="section-objects" hidden><div id="objects"></div></div>'+
+   '<div id="section-r" hidden><div id="r"></div></div>',
+  spells:
+   '<div id="spells"><div id="spells-picker"></div><div id="spells-active"></div></div>',
+  session:
+   '<div id="session"></div>'+
+   dmSubHtml('l','Activity log','',isOpen('l',true))+
+   dmSubHtml('diag','Diagnostics','',isOpen('diag',true))
+ };
+ d.body.innerHTML=
+  '<header class="bdb-header">'+
+   '<div class="bdb-brand"><div class="bdb-brand-tile"><img src="'+mark+'" alt="" width="17" height="17"></div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><span class="bdb-badge">DM</span></div>'+
+   '<div class="bdb-header-controls">'+locHtml+
+    '<label class="bdb-light-ctl" for="torch" title="Light level"><span class="bdb-ctl-icon">'+dmIcons.light+'</span><input id="torch" type="range" min="0" max="1.3" step=".05" aria-label="Light level"><span id="tl-val">100%</span></label>'+
+   '</div>'+
+  '</header>'+
+  '<nav class="bdb-tabs" role="tablist" aria-label="DM sections">'+
+   dmTabs.map(([id,title])=>'<button type="button" class="bdb-tab" role="tab" id="tab-'+id+'" data-tab="'+id+'" aria-controls="panel-'+id+'" aria-selected="'+(id===dmActiveTab?'true':'false')+'">'+dmIcons[id]+'<span>'+title+'</span></button>').join('')+
+  '</nav>'+
+  '<main class="bdb-scroll">'+
+   dmTabs.map(([id])=>'<section class="bdb-tabpanel" role="tabpanel" id="panel-'+id+'" aria-labelledby="tab-'+id+'"'+(id!==dmActiveTab?' hidden':'')+'>'+panels[id]+'</section>').join('')+
+  '</main>'+
+  '<div id="dm-ctx-menu" class="bdb-ctx-menu" role="menu" hidden></div>'+
+  '<img class="bdb-watermark" src="'+mark+'" alt="" width="44" height="44">';
+ for(const id of ['fog','clues','l','diag']){
+  const el=d.getElementById('section-'+id);if(!el)continue;
+  el.addEventListener('toggle',()=>{dmPrefs[id]=el.open;dmSavePrefs()});
  }
  const oc=d.getElementById('ovc');
  const hoverOverview=id=>{if(OVH!==id){OVH=id;OVT=-1;requestFrame()}};
  oc.onmousemove=e=>{const r=ovRoom(e,oc);hoverOverview(r?.id??null);oc.style.cursor=r&&fogOn()?'pointer':'default'};oc.onmouseleave=()=>hoverOverview(null);
- DM.addEventListener('resize',()=>{OVT=-1;requestFrame()});
- d.addEventListener('visibilitychange',()=>{OVT=-1;renderingVisibilityChanged()});
+ DM.addEventListener('resize',()=>{dmCloseContextMenu(d);OVT=-1;requestFrame()});
+ DM.addEventListener('blur',()=>dmCloseContextMenu(d));
+ d.querySelector('main').addEventListener('scroll',()=>dmCloseContextMenu(d),{passive:true});
+ d.addEventListener('visibilitychange',()=>{dmCloseContextMenu(d);OVT=-1;renderingVisibilityChanged()});
  oc.onclick=e=>{const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog');OVT=-1}};
- d.body.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;
-  if(b.dataset.c==='@object'){const r=scene.rooms.find(r=>r.id===b.dataset.room);
+ let ovRightDown=null;
+ oc.onpointerdown=e=>{if(e.button===2)ovRightDown={x:e.clientX,y:e.clientY}};
+ oc.oncontextmenu=e=>{
+  e.preventDefault();
+  if(ovRightDown&&Math.hypot(e.clientX-ovRightDown.x,e.clientY-ovRightDown.y)>6){ovRightDown=null;return}
+  ovRightDown=null;
+  const b=oc.getBoundingClientRect(),mx=(e.clientX-b.left)/b.width*FW,my=(e.clientY-b.top)/b.height*FH;
+  // Check addressable environmental objects near click first (dmObjects with x/y or hits), then room
+  let bestObj=null,bestDist=52;
+  for(const [key,{r,item}] of dmObjIndex){
+   if(!scene.rooms.includes(r)||typeof item.x!=='number'||typeof item.y!=='number')continue;
+   const dist=Math.hypot(mx-item.x,my-item.y);
+   if(dist<bestDist){bestDist=dist;bestObj={kind:'dm',r,id:key.slice(r.id.length+1)}}
+  }
+  for(const r of scene.rooms){
+   const hits=inRoom(r,()=>(r.hits?.()||[]).filter(Boolean));
+   for(const o of hits){
+    const dist=Math.hypot(mx-o.x,my-o.y);
+    if(dist<bestDist){bestDist=dist;bestObj={kind:'hit',r,o}}
+   }
+  }
+  if(bestObj){
+   if(bestObj.kind==='dm'){dmOpenObjectMenu(d,bestObj.r.id,bestObj.id,e.clientX,e.clientY);return}
+   const key=bestObj.r.id+':'+bestObj.o.id;
+   if(dmObjIndex.has(key)){dmOpenObjectMenu(d,bestObj.r.id,String(bestObj.o.id),e.clientX,e.clientY);return}
+   const item=dmHitToObject(bestObj.r,bestObj.o);
+   const target={kind:'object',id:String(bestObj.o.id),room:bestObj.r,scene,object:item,state:ALL.rooms[bestObj.r.id]};
+   dmOpenContextMenu(d,item.name,item.status||'',target,dmObjectActions(bestObj.r,item),e.clientX,e.clientY);
+   return;
+  }
+  const r=ovRoom(e,oc);
+  if(r)dmOpenRoomMenu(d,r,e.clientX,e.clientY);
+ };
+ d.body.addEventListener('contextmenu',e=>{
+  const row=e.target.closest('.bdb-obj-row[data-ctx-room]');
+  if(row){e.preventDefault();dmOpenObjectMenu(d,row.dataset.ctxRoom,row.dataset.ctxObj,e.clientX,e.clientY,row.querySelector('.bdb-kebab'));return}
+  const spellEl=e.target.closest('[data-spell-id]');
+  if(spellEl){
+   e.preventDefault();
+   const sid=spellEl.dataset.spellId,title=spellEl.dataset.spellName||sid,st=spellEl.dataset.spellStatus||'Active';
+   dmOpenContextMenu(d,title,st,{kind:'spell',id:sid,room,scene,element:spellEl},[],e.clientX,e.clientY,spellEl.querySelector('.bdb-kebab'));
+  }
+ });
+ d.addEventListener('keydown',e=>{
+  if(dmCtx){
+   const menu=d.getElementById('dm-ctx-menu');
+   const items=[...menu.querySelectorAll('.bdb-ctx-item:not(:disabled)')];
+   const i=items.indexOf(d.activeElement);
+   if(e.key==='Escape'){e.preventDefault();dmCloseContextMenu(d,true);return}
+   if(e.key==='ArrowDown'){e.preventDefault();items[(i+1+items.length)%items.length]?.focus();return}
+   if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length]?.focus();return}
+   if(e.key==='Home'){e.preventDefault();items[0]?.focus();return}
+   if(e.key==='End'){e.preventDefault();items[items.length-1]?.focus();return}
+   if(e.key==='Enter'||e.key===' '){if(i>=0){e.preventDefault();items[i].click()}return}
+   if(e.key==='Tab'){dmCloseContextMenu(d,false)}
+  }
+  if(e.key==='Escape'&&dmLocOpen){dmSetLocOpen(d,false);d.getElementById('dm-loc-trigger')?.focus()}
+  if(e.key==='Enter'&&d.activeElement?.id==='dm-loc-search'){
+   const first=d.querySelector('#dm-loc-list .bdb-loc-item:not([hidden])');
+   if(first)first.click();
+  }
+ });
+ d.body.onclick=e=>{
+  const ctxBtn=e.target.closest('[data-ctx-idx]');
+  if(ctxBtn&&dmCtx){
+   const it=dmCtx.items[+ctxBtn.dataset.ctxIdx];
+   dmRunMenuItem(d,it,dmCtx.target);
+   return;
+  }
+  const kebab=e.target.closest('[data-kebab-room]');
+  if(kebab){
+   const already=dmCtx&&dmCtx.opener===kebab;
+   if(already){dmCloseContextMenu(d,true);return}
+   const rect=kebab.getBoundingClientRect();
+   dmOpenObjectMenu(d,kebab.dataset.kebabRoom,kebab.dataset.kebabObj,rect.right,rect.bottom+4,kebab);
+   return;
+  }
+  if(dmCtx&&!e.target.closest('#dm-ctx-menu'))dmCloseContextMenu(d,false);
+  if(e.target.closest('#dm-loc-trigger')){dmSetLocOpen(d,!dmLocOpen);return}
+  const locItem=e.target.closest('[data-loc]');
+  if(locItem){
+   const val=locItem.dataset.loc;
+   dmSetLocOpen(d,false);
+   if(val.startsWith('floor:')){
+    const idx=+val.slice(6);
+    dmLocRoom=null;
+    if(SCENES[idx]&&SCENES[idx]!==scene)goTo(SCENES[idx].id,()=>fitMap());
+    else fitMap();
+    drawDM();
+   }else if(val.startsWith('room:')){
+    const rid=val.slice(5),target=CFG.rooms.find(r=>r.id===rid);
+    if(target){
+     dmLocRoom=rid;
+     goTo(rid,()=>frameRoom(target));
+     drawDM();
+    }
+   }
+   return;
+  }
+  if(dmLocOpen&&!e.target.closest('#dm-loc-picker'))dmSetLocOpen(d,false);
+  const tab=e.target.closest('[data-tab]');
+  if(tab){dmSelectTab(d,tab.dataset.tab);return}
+  const b=e.target.closest('[data-c]');if(!b)return;
+  if(b.dataset.c==='@object'){
+   const r=scene.rooms.find(r=>r.id===b.dataset.room);
    if(r){const o=inRoom(r,()=>(r.hits?.()||[]).find(o=>o&&String(o.id)===b.dataset.object));
     if(o?.click&&hitVisible({...o,room:r}))runHit({...o,room:r},o.click,o.x,o.y)}
    drawDM();
   }else command(b.dataset.c);
  };
- d.body.oninput=e=>{if(e.target.id==='torch'){LIGHT[scene.id]=torch=+e.target.value;storeSoon();OVT=-1;requestFrame()}};
+ d.body.oninput=e=>{
+  if(e.target.id==='torch'){
+   LIGHT[scene.id]=torch=+e.target.value;
+   const v=d.getElementById('tl-val');if(v)v.textContent=Math.round(torch*100)+'%';
+   storeSoon();OVT=-1;requestFrame();
+  }else if(e.target.id==='fog-filter'){dmFogQuery=e.target.value;dmApplyFogFilter(d)}
+  else if(e.target.id==='dm-loc-search'){dmLocQuery=e.target.value;dmApplyLocFilter(d)}
+ };
  drawDM();
 }
-const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>goTo(SCENES[i].id),resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>goTo(CFG.rooms[i].id)};
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){ALL.seen[room.id]=!ALL.seen[room.id];save()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 const dmRendered=new WeakMap();
 function dmUpdate(node,html){
- if(dmRendered.get(node)===html)return;
+ if(!node||dmRendered.get(node)===html)return;
  const d=node.ownerDocument,active=d.activeElement,focused=node.contains(active);
  const controls=()=>[...node.querySelectorAll('button,input,select,textarea,a[href],summary')];
  const identity=e=>JSON.stringify([e.id,e.dataset.c,e.dataset.room,e.dataset.object,e.getAttribute('name'),e.tagName,e.matches('summary')?e.textContent:null]);
  const focusIndex=focused?controls().indexOf(active):-1;
- const opened=new Map([...node.querySelectorAll('details')].map(e=>[e.querySelector('summary')?.textContent,e.open]));
+ const opened=new Map([...node.querySelectorAll('details')].map(e=>[e.dataset.key||e.querySelector('summary')?.textContent,e.open]));
  node.innerHTML=html;dmRendered.set(node,html);
- for(const e of node.querySelectorAll('details')){const title=e.querySelector('summary')?.textContent;if(opened.has(title))e.open=opened.get(title)}
+ for(const e of node.querySelectorAll('details')){const key=e.dataset.key||e.querySelector('summary')?.textContent;if(opened.has(key))e.open=opened.get(key)}
  if(focusIndex>=0){
   const next=controls(),match=next.find(e=>identity(e)===identity(active)&&!e.disabled);
   (match||next[focusIndex]||node.closest('details')?.querySelector('summary'))?.focus({preventScroll:true});
  }
 }
-const dmGroup=(r,html)=>html?'<article>'+(!scene.solo&&scene.rooms.length>1?'<h3>'+dmEscape(r.name||r.id)+'</h3>':'')+html+'</article>':'';
 const dmPlainText=value=>String(value??'').replace(/\s+/g,' ').trim();
 function dmAuthored(d,r){
- const result={status:'',puzzles:'',notes:'',clues:''};
+ const result={status:'',env:'',puzzles:'',notes:'',clues:'',spells:'',diag:''};
  const content=(field,key)=>{const value=typeof r[field]==='function'?r[field]():r[field];if(value)result[key]+=value};
- content('dmStatus','status');content('dmNotes','notes');content('dmHandouts','clues');
+ content('dmStatus','status');content('dmEnvironment','env');content('dmNotes','notes');content('dmHandouts','clues');content('dmSpells','spells');content('dmDiagnostics','diag');
  const legacy=r.dm?.();
  if(legacy){
   const t=d.createElement('template');t.innerHTML=legacy;
-  let group='puzzles',leading=true;
+  let group='puzzles',leading=true,pendingHeading='',envFollow=false;
+  const flushHeading=()=>{if(pendingHeading){result[group]+=pendingHeading;pendingHeading=''}};
   for(const node of t.content.childNodes){
    if(!node.textContent.trim()&&!node.querySelector?.('img'))continue;
    const tag=node.nodeName;
    const text=dmPlainText(node.textContent);
    const title=/^H[1-6]$/.test(tag);
-   if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false}
+   if(title){group=/clue|handout|inscription/i.test(text)?'clues':'puzzles';leading=false;envFollow=false;pendingHeading=node.outerHTML;continue}
    const clue=node.matches?.('[data-c]')&&/(?:^|>)(?:clue|handout)(?::|$)/i.test(node.dataset.c);
+   const envBtn=node.matches?.('[data-c]')&&/(?:^|>)(?:roof|roofs|canopy|canopies)(?::|$)/i.test(node.dataset.c);
    const status=leading&&tag==='DIV'&&!node.querySelector('[data-c]')&&
     (node.querySelector('b,.ok,.no')||/^[^:]{1,32}: .{1,80}$/.test(text));
-   result[clue?'clues':status?'status':group]+=node.outerHTML??dmEscape(text);
+   if(envBtn){pendingHeading='';envFollow=true;result.env+=node.outerHTML;leading=false;continue}
+   if(envFollow&&tag==='DIV'&&!node.querySelector('[data-c]')){result.env+=node.outerHTML;envFollow=false;leading=false;continue}
+   envFollow=false;
+   if(clue){flushHeading();result.clues+=node.outerHTML}
+   else if(status){result.status+=node.outerHTML}
+   else{flushHeading();result[group]+=node.outerHTML??dmEscape(text)}
    leading=false;
   }
  }
@@ -429,59 +806,169 @@ function dmAuthored(d,r){
 }
 function drawDM(){
  if(!DM||DM.closed||!room)return;
- const d=DM.document,g=id=>d.getElementById(id);if(!g('r'))return;
- const main=d.querySelector('main'),scroll=main.scrollTop,visibilityScroll=g('room-visibility').scrollTop,logScroll=g('l').querySelector('ol')?.scrollTop;
- const hide=(node,value)=>{if(node.hidden!==value)node.hidden=value};
- const section=(id,html)=>{hide(g('section-'+id),!html);dmUpdate(g(id),html)};
- const floors=!!CFG.floors,many=scene.rooms.length>1;
- const subtitle=floors?(scene.cfg.name===CFG.title&&CFG.subtitle?CFG.subtitle:dmWhere(scene.cfg)):CFG.rooms.length>1?room.name||room.id:CFG.subtitle||'';
- if(g('dm-floor').textContent!==subtitle)g('dm-floor').textContent=subtitle;
- section('floors',SCENES.length>1?(floors?SCENES.map((s,i)=>btn('floor:'+i,dmEscape(dmWhere(s.cfg)),s===scene)):CFG.rooms.map((r,i)=>btn('room:'+i,dmEscape(r.name||r.id),r===room))).join(''):'');
- dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid'));
- const lightLabel=floors&&SCENES.length>1?'Light on '+scene.cfg.name:'Light level';
- if(g('tl').textContent!==lightLabel)g('tl').textContent=lightLabel;
+ const d=DM.document,g=id=>d.getElementById(id);if(!g('panel-map'))return;
+ const main=d.querySelector('main'),scroll=main.scrollTop,visScroll=g('room-visibility')?.scrollTop||0,logScroll=g('l')?.querySelector('ol')?.scrollTop||0;
+ const hide=(node,value)=>{if(node&&node.hidden!==value)node.hidden=value};
+ const many=scene.rooms.length>1;
+
+ // Validate shared location context against current floor
+ if(dmLocRoom&&!scene.rooms.some(r=>r.id===dmLocRoom))dmLocRoom=null;
+ const selectedRoom=dmLocRoom?scene.rooms.find(r=>r.id===dmLocRoom):null;
+
+ // Unified Location selector (only when dungeon has >1 room)
+ if(CFG.rooms.length>1&&g('dm-loc-label')){
+  const floorTitle=scene.cfg.name||CFG.title;
+  const locText=selectedRoom?(SCENES.length>1?floorTitle+' \u00b7 '+(selectedRoom.name||selectedRoom.id):(selectedRoom.name||selectedRoom.id)):(SCENES.length>1?floorTitle+' \u00b7 Entire Floor':'Entire Floor');
+  if(g('dm-loc-label').textContent!==locText)g('dm-loc-label').textContent=locText;
+  const listHtml=SCENES.map((sc,si)=>{
+   const fName=dmWhere(sc.cfg);
+   const isFloorSel=sc===scene&&!selectedRoom;
+   const head=SCENES.length>1?'<div class="bdb-loc-head">'+dmEscape(fName)+'</div>':'';
+   const allOpt='<button type="button" class="bdb-loc-item floor-all" role="option" data-loc="floor:'+si+'" data-loc-search="'+dmEscape(('entire floor '+fName).toLowerCase())+'" aria-selected="'+(isFloorSel?'true':'false')+'"><span>Entire Floor</span>'+(sc.rooms.length>1?'<span class="bdb-loc-tag">'+sc.rooms.length+' rooms</span>':'')+'</button>';
+   const roomOpts=sc.rooms.map(r=>{
+    const rName=r.name||r.id,sel=selectedRoom?.id===r.id,seen=revealed(r);
+    return '<button type="button" class="bdb-loc-item" role="option" data-loc="room:'+dmEscape(r.id)+'" data-loc-search="'+dmEscape((rName+' '+fName).toLowerCase())+'" aria-selected="'+(sel?'true':'false')+'"><span class="bdb-loc-dot'+(seen?' seen':'')+'"></span><span>'+dmEscape(rName)+'</span></button>';
+   }).join('');
+   return '<div class="bdb-loc-group">'+head+allOpt+roomOpts+'</div>';
+  }).join('');
+  dmUpdate(g('dm-loc-list'),listHtml);
+  dmApplyLocFilter(d);
+ }
+
+ // Header Light level
  if(d.activeElement!==g('torch')&&+g('torch').value!==torch)g('torch').value=torch;
- section('environment',anySky()?btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night)+'<br>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k)).join(''):'');
- hide(g('section-map'),!(ovOn()||fogOn()));
- dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Close Entire Map':'Entire Map',OV):'');
+ const lv=Math.round(torch*100)+'%';if(g('tl-val').textContent!==lv)g('tl-val').textContent=lv;
+
+ // Map Tab: toolbar + Entire Map + compact Room Visibility rows
+ dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid',gridOn));
+ dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Hide overview':'Show overview',OV):'');
  hide(g('ov'),!(OV&&ovOn()));
- const legend=fogOn()?'Solid outline: revealed. Dashed outline: concealed. Click a room to reveal or conceal it.':'Players can see every room on this floor.';
+ const legend=fogOn()?'Click a room on the map to reveal or conceal it.':'All rooms on this floor are visible.';
  if(g('ovk').textContent!==legend)g('ovk').textContent=legend;
- dmUpdate(g('room-visibility'),fogOn()?scene.rooms.map(r=>btn(many?r.id+'>fog':'fog',dmEscape(r.name||r.id)+' · '+(revealed(r)?'Revealed':'Concealed'),revealed(r))).join(''):'');
- const rowsKey=JSON.stringify([scene.id,room.id,ALL.rooms,ALL.seen,ALL.night,ALL.weather,torch]);
+ hide(g('section-fog'),!fogOn());
+ const needFogFilter=fogOn()&&scene.rooms.length>6;
+ dmUpdate(g('fog-filter-wrap'),needFogFilter?'<input id="fog-filter" class="bdb-field bdb-filter" type="search" placeholder="Filter rooms\u2026">':'');
+ if(needFogFilter&&g('fog-filter')&&g('fog-filter').value!==dmFogQuery)g('fog-filter').value=dmFogQuery;
+ if(fogOn()){
+  const revCount=scene.rooms.filter(r=>revealed(r)).length;
+  const fc=revCount+' / '+scene.rooms.length+' revealed';
+  if(g('fog-meta').textContent!==fc)g('fog-meta').textContent=fc;
+ }
+ dmUpdate(g('room-visibility'),fogOn()?scene.rooms.map(r=>{
+  const label=dmEscape(r.name||r.id),on=revealed(r);
+  return '<div class="bdb-vis-row" data-room-label="'+label.toLowerCase()+'"><span class="bdb-vis-name" title="'+label+'">'+label+'</span><button type="button" data-c="'+(many?r.id+'>fog':'fog')+'" class="bdb-vis-btn'+(on?' on':'')+'">'+(on?'Revealed':'Concealed')+'</button></div>';
+ }).join(''):'');
+
+ // Collect room-authored content once per state change
+ const rowsKey=JSON.stringify([scene.id,room.id,ALL.rooms,ALL.seen,ALL.night,ALL.weather,torch,!!DIAG]);
  if(rowsKey!==dmRowsKey){
-  const rows={status:'',objects:'',puzzles:'',notes:'',clues:''};
+  const byRoom=new Map(),spellParts=[],diagParts=[];
   for(const r of scene.rooms)inRoom(r,()=>{
    DMROOM=many?r.id:null;
-  try{
-   const authored=dmAuthored(d,r);
-   for(const k of Object.keys(authored))rows[k]+=dmGroup(r,authored[k]);
-   const objects=(r.hits?.()||[]).filter(Boolean).map(o=>{
-    const label=dmEscape(o.label||String(o.id).replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase()));
-    const enabled=o.click&&hitVisible({...o,room:r});
-    return '<div class="object"><span>'+label+'</span>'+(enabled?'<button type="button" class="bdb-button bdb-ghost" data-c="@object" data-room="'+dmEscape(r.id)+'" data-object="'+dmEscape(o.id)+'">Activate</button>':'<small>'+(o.drag?'Drag on player display':o.click?'Concealed':'Selectable')+'</small>')+'</div>';
-   }).join('');
-   rows.objects+=dmGroup(r,objects);
-  }finally{DMROOM=null}
+   try{
+    const a=dmAuthored(d,r);
+    const authoredObjs=typeof r.dmObjects==='function'?r.dmObjects():(Array.isArray(r.dmObjects)?r.dmObjects:[]);
+    const claimedHits=new Set();
+    for(const item of authoredObjs){
+     if(item?.id)claimedHits.add(String(item.id));
+     if(item?.hitId)claimedHits.add(String(item.hitId));
+     if(Array.isArray(item?.hitIds))for(const h of item.hitIds)claimedHits.add(String(h));
+    }
+    const extraHits=(r.hits?.()||[]).filter(o=>o&&!claimedHits.has(String(o.id))).map(o=>dmHitToObject(r,o));
+    const allObjs=[...authoredObjs.filter(Boolean),...extraHits];
+    const objects=allObjs.length?'<div class="bdb-group"><div class="bdb-obj-list">'+allObjs.map((item,idx)=>dmRenderObjectRow(r,item,idx)).join('')+'</div></div>':'';
+    byRoom.set(r.id,{r,status:a.status,env:a.env,notes:a.notes,clues:a.clues,puzzles:a.puzzles,objects});
+    if(a.spells)spellParts.push(a.spells);
+    if(DIAG&&a.diag)diagParts.push(many?'<div class="bdb-group"><div class="bdb-group-title">'+dmEscape(r.name||r.id)+'</div><div class="bdb-room-pane">'+a.diag+'</div></div>':'<div class="bdb-room-pane">'+a.diag+'</div>');
+   }finally{DMROOM=null}
   });
-  dmRows=rows;dmRowsKey=rowsKey;
+  dmRows={byRoom,spells:spellParts.join(''),diag:diagParts.join('')};
+  dmRowsKey=rowsKey;
  }
- const rows=dmRows;
- section('status',rows.status);
- section('objects',rows.objects);
- section('r',rows.puzzles);
- section('notes',rows.notes);
- section('clues',rows.clues+($('clue').classList.contains('on')?btn('hideclue','Hide displayed clue'):''));
+ const ext=CFG.dmExtensions||{};
+ const extVal=k=>typeof ext[k]==='function'?ext[k]():(ext[k]||'');
+
+ // Resolve active room context for tabs
+ const advRooms=[...dmRows.byRoom.values()].filter(x=>x.status||x.notes||x.clues);
+ const intRooms=[...dmRows.byRoom.values()].filter(x=>x.puzzles||x.objects);
+ const advSel=selectedRoom?selectedRoom.id:(advRooms.some(x=>x.r.id===room.id)?room.id:(advRooms[0]?.r.id??room.id));
+ const intSel=selectedRoom?selectedRoom.id:(intRooms.some(x=>x.r.id===room.id)?room.id:(intRooms[0]?.r.id??room.id));
+
+ // Environment Tab: Sky + relevant room/floor overhead controls
+ const skyHtml=anySky()?'<div class="bdb-group"><div class="bdb-env-row"><span class="bdb-env-label">Time</span>'+btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night,ALL.night?'bdb-env-on':'')+'</div>'+
+  '<div class="bdb-env-row"><span class="bdb-env-label">Weather</span>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k,ALL.weather===k?'bdb-env-on':'')).join('')+'</div></div>':'';
+ const envRooms=[...dmRows.byRoom.values()].filter(x=>x.env);
+ const envItems=envRooms.map(x=>{
+  const hideRoom=!!selectedRoom&&x.r.id!==selectedRoom.id&&envRooms.some(y=>y.r.id===selectedRoom.id);
+  return '<div class="bdb-group" data-room-pane="'+dmEscape(x.r.id)+'"'+(hideRoom?' hidden':'')+'><div class="bdb-group-title">'+dmEscape(many?(x.r.name||x.r.id):'Overhead & roof')+'</div><div>'+x.env+'</div></div>';
+ }).join('');
+ const envHtml=(skyHtml+envItems+extVal('environment')).trim();
+ hide(g('tab-environment'),!envHtml);
+ dmUpdate(g('environment'),envHtml);
+
+ // Adventure Tab: shared room context (status, notes, handouts)
+ const clueOn=$('clue').classList.contains('on');
+ const hasAdv=advRooms.length>0||clueOn;
+ hide(g('tab-adventure'),!hasAdv);
+ const advCur=dmRows.byRoom.get(advSel)||{r:room,status:'',notes:'',clues:''};
+ hide(g('adv-ctx'),!many);
+ if(many&&g('adv-ctx'))g('adv-ctx').textContent=advCur.r.name||advCur.r.id;
+ const advStatusHtml=advRooms.filter(x=>x.status).map(x=>'<div class="bdb-status-bar" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.status+'</div>').join('');
+ hide(g('section-status'),!advCur.status);
+ dmUpdate(g('status'),advStatusHtml);
+ const advNotesHtml=advRooms.filter(x=>x.notes).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.notes+'</div>').join('');
+ hide(g('section-notes'),!advCur.notes);
+ dmUpdate(g('notes'),advNotesHtml);
+ const advCluesHtml=advRooms.filter(x=>x.clues).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.clues+'</div>').join('')+(clueOn?'<div>'+btn('hideclue','Hide displayed clue')+'</div>':'');
+ hide(g('section-clues'),!(advCur.clues||clueOn));
+ dmUpdate(g('clues'),advCluesHtml);
+
+ // Interactions Tab: standardized objects first, then bespoke puzzles/mechanisms
+ const hasInt=intRooms.length>0;
+ hide(g('tab-interactions'),!hasInt);
+ const intCur=dmRows.byRoom.get(intSel)||{r:room,puzzles:'',objects:''};
+ hide(g('int-ctx'),!many);
+ if(many&&g('int-ctx'))g('int-ctx').textContent=intCur.r.name||intCur.r.id;
+ const intObjHtml=intRooms.filter(x=>x.objects).map(x=>'<div data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==intSel?' hidden':'')+'>'+x.objects+'</div>').join('');
+ hide(g('section-objects'),!intCur.objects);
+ dmUpdate(g('objects'),intObjHtml);
+ const intPuzHtml=intRooms.filter(x=>x.puzzles).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==intSel?' hidden':'')+'>'+x.puzzles+'</div>').join('');
+ hide(g('section-r'),!intCur.puzzles);
+ dmUpdate(g('r'),intPuzHtml);
+
+ // Spells Tab (reserved for upcoming spell-effect system; hidden until functional)
+ const spellsHtml=(dmRows.spells+extVal('spells')).trim();
+ hide(g('tab-spells'),!spellsHtml);
+ if(spellsHtml)dmUpdate(g('spells-active'),spellsHtml);
+
+ // Session Tab: persistence + resets (exclusively here) + activity log + diagnostic-only controls
+ const saveRow='<div class="bdb-save-row"><span class="bdb-dot" aria-hidden="true"></span><span>Auto-saved locally</span></div>';
+ const resetTarget=selectedRoom||room;
+ const resetBar='<div class="bdb-btn-row">'+
+  (many&&selectedRoom?btn(selectedRoom.id+'>reset','Reset '+dmEscape(selectedRoom.name||selectedRoom.id),false,'danger'):'')+
+  (many?btn('resetfloor','Reset floor',false,'danger'):btn('reset','Reset room',false,'danger'))+
+  (CONFIRM?'':btn('resetall','Reset dungeon',false,'danger'))+
+  '</div>';
+ const confirmHtml=CONFIRM?'<div class="bdb-confirm-box"><p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p><div class="bdb-btn-row">'+btn('resetall:yes','Yes, reset dungeon',false,'bdb-danger')+btn('resetall:no','Cancel')+'</div></div>':'';
+ dmUpdate(g('session'),'<div class="bdb-group">'+saveRow+resetBar+confirmHtml+'</div>');
  const failures=[...PREPARED_STATE.missing,...PREPARED_STATE.errors,...PREPARED_STATE.fallbacks];
  const artworkLog=failures.length?'<ul class="bdb-log bdb-scroll">'+failures.map(({kind,key,reason})=>'<li>'+dmEscape(kind+' | '+key+' | '+reason)+'</li>').join('')+'</ul>':'';
  const logHtml=artworkLog+(ALL.log.length?'<ol class="bdb-log bdb-scroll">'+ALL.log.map(l=>'<li><time>'+dmEscape(l.at)+'</time><span>'+l.html+'</span></li>').join('')+'</ol>':'');
- section('l',logHtml);
- const resets=many?btn('resetfloor','Reset this floor',false,'danger')+scene.rooms.map(r=>btn(r.id+'>reset','Reset '+dmEscape(r.name||r.id),false,'danger')).join(''):btn('reset','Reset this room',false,'danger');
- if(CONFIRM)g('section-session').open=true;
- section('session',resets+(CONFIRM?'<p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p>'+btn('resetall:yes','Yes, reset the dungeon',false,'danger')+btn('resetall:no','Cancel'):btn('resetall','Reset Dungeon',false,'danger')));
+ hide(g('section-l'),!logHtml);
+ dmUpdate(g('l'),logHtml);
+ hide(g('section-diag'),!dmRows.diag);
+ dmUpdate(g('diag'),dmRows.diag);
+
+ // Ensure active tab is visible; switch to session if confirmation was triggered
+ if(CONFIRM&&dmActiveTab!=='session')dmSelectTab(d,'session');
+ else if(g('tab-'+dmActiveTab)?.hidden)dmSelectTab(d,'map');
+ else for(const [tid] of dmTabs){const p=g('panel-'+tid);if(p)p.hidden=tid!==dmActiveTab}
+ dmApplyFogFilter(d);
+
+ // Restore scroll positions
  if(main.scrollTop!==scroll)main.scrollTop=scroll;
- if(g('room-visibility').scrollTop!==visibilityScroll)g('room-visibility').scrollTop=visibilityScroll;
- if(logScroll)g('l').querySelector('ol')?.scrollTo(0,logScroll);
+ if(g('room-visibility')&&g('room-visibility').scrollTop!==visScroll)g('room-visibility').scrollTop=visScroll;
+ if(logScroll)g('l')?.querySelector('ol')?.scrollTo(0,logScroll);
 }
 addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.closed)DM.close()});
 
@@ -489,7 +976,7 @@ addEventListener('pagehide',()=>{clearTimeout(storeT);if(ALL)store();if(DM&&!DM.
    Clicking a room reveals or conceals it. The overview is a snapshot of changes to the floor, not another
    animation loop. Shown only when the current floor has more than one room. */
 let OV=false,OVH=null,OVT=-1,OVGeometry=-1,OVSky=-1,OVState='';
-const ovOn=()=>!!scene&&scene.rooms.length>1;
+const ovOn=()=>!!scene&&(scene.rooms.length>1||spellTargetFloor===scene.id);
 const overviewState=()=>JSON.stringify([scene.id,torch,ALL.night,ALL.weather,scene.rooms.map(r=>[ALL.seen[r.id],ALL.rooms[r.id]])]);
 const ovRoom=(e,c)=>{const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*FW,y=(e.clientY-b.top)/b.height*FH;return scene.rooms.find(r=>inRects(shapeOf(r),x,y))};
 function drawOverview(t){
@@ -510,10 +997,11 @@ function drawOverview(t){
   const[a,b,w]=r.area||sh[0],fs=Math.round(15*d);x.font=`bold ${fs}px Georgia,serif`;x.textAlign='center';x.lineJoin='round';x.lineWidth=4*strokeScale;x.strokeStyle='#0a0710';
   const lines=[r.name||r.id,...(fog?[hid?'concealed':'revealed']:[])];lines.forEach((s,i)=>{const px=(a+w/2)*k,py=b*k+fs*(1.4+i*1.15);x.fillStyle=i?col:'#f4e6c8';x.strokeText(s,px,py);x.fillText(s,px,py)});
  }
+ drawSpellPreview(x,k);
 }
 const overviewSky=()=>skyOn()?Math.round(SKY.d*32):0;
 function overviewNeedsFrame(t){
- return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&DM.document.getElementById('section-map')?.open&&
+ return OV&&DM&&!DM.closed&&!DM.document.hidden&&ovOn()&&!DM.document.getElementById('panel-map')?.hidden&&
   (OVT<0||((OVGeometry!==SIGHT.ver||OVSky!==overviewSky())&&(t-OVT>=.07||t<OVT)));
 }
 const OVO=document.createElement('canvas');

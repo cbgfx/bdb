@@ -194,6 +194,31 @@ Dungeon({id:'keep',title:'...',subtitle:'...',rooms:[
 ```
 Each room has its own `S`. `goTo('crypt')` shows it at once. The DM window gains room buttons and a whole-dungeon reset. Read another room's state through `roomState('hall')`. Let players click the opened door itself to move on.
 
+## Spell effects
+
+`window.BDB_SPELLS` owns independent floor-space effects. An authored adventure uses the same API as a DM controller. Floor IDs come from `SCENES`, or the solo room ID on a legacy single-room floor. Coordinates are world units at 60 units per 5 ft. Placement does not depend on the current room or tile.
+
+```js
+BDB_SPELLS.place({
+ id: 'east-hall-ward',
+ floor: 'ground',
+ label: 'Ward',
+ shape: {kind: 'circle', center: [540, 200], radius: 120},
+ fill: [.45, .36, .9, .25],
+ persistent: true,
+ durationMs: 60000,
+ blocks: {sight: true, movement: false, light: false},
+ interaction: 'ward'
+});
+```
+
+- Shapes accept a circle or an ordered convex polygon (`{kind:'polygon',points:[[x,y],...]}`). Circles use shared polygon geometry for rendering and queries. Define a thin polygon for a barrier. Coordinates, colour components and duration must be finite. Names of D&D spells carry no implicit rules.
+- `fill` is a straight RGBA tint from 0 to 1. Optional `attenuation` multiplies the composited area's brightness from 0 to 1 before applying its tint. Overlapping areas composite in placement order. An optional `light: {position:[x,y],height,radius,colour:[r,g,b],strength}` adds a steady emitter through normal light culling and the material shader. Attenuation is a local presentation modifier. Ruleset-specific suppression of particular light classes belongs to the later spell library.
+- `blocks.light` contributes solid edges to light and sky occlusion. `blocks.sight` affects `clearLine()` and obscures player hit detection inside its area, independently of exploration fog. Choose the desired visual opacity with `fill`. `blocks.movement` is consumed by `BDB_SPELLS.blocksMovement(floor, from, to)`; BDB has no token movement controller. `at(floor,x,y)` returns detached effect records at a point.
+- `place(record)` inserts or replaces a stable ID, including repositioning and edits. `remove(id)` removes it. Both return the prior and resulting records with a cause. `undo()` reverses the latest applicable placement, replacement or removal during this session. It skips stale operations and expired records. `list(floor)` returns detached records. Use `list()` for every floor. `durationMs` becomes an absolute `expiresAt` timestamp. Omit both for manual removal. A record persists across restart only with `persistent:true`; a stored deadline still expires while the browser is closed. Floor reset clears its floor-owned effects, room reset preserves them, and dungeon reset clears all effects.
+- **Material and destruction integration.** `subscribe(listener)` returns an unsubscribe callback. Changes carry `{before, after, cause}`, with causes `place`, `remove`, `expire`, `undo` and `reset`. Optional `interaction` is an authored event tag. Use the record's floor and geometry to query eligible objects in the physical material and destruction systems. Those systems own material lookup, consequences, permissions and reversal of their changes. Loading saved records does not replay gameplay events.
+- **DM integration.** Use the existing Spells panel and its selector extension to choose a template and enter targeting. From the DM window call `opener.BDB_SPELLS.targeting(true)`, activate its Map tab, and use `overviewPoint(clientX,clientY)` to convert a pointer over the overview to `{floor,x,y}`. `preview({floor,shape})` draws exclusively on the DM overview. Targeting enables the overview on a single-room floor while active. The DM controller owns pointer handling, search, confirmation and cancellation. Call `place()` only on confirmation, and `targeting(false)` on exit to clear the preview. Preview geometry has no gameplay effects and never persists.
+
 ## Modular adventures
 
 Prefer `adventure.json` for new work. The index holds the dungeon ID, title, optional `stateVersion`, `floors`, `rooms` and `connections`. Each floor has an ID, size in 60-unit grid multiples, optional existing floor settings such as `ambient` and `occlusion`, and its floor-wide artwork entries. The room index contains only pairs of `id` and `floor`. Connections name their two room IDs and may carry shared geometry or other data. Look up the room and its incident connections in the index before opening any neighboring sources.

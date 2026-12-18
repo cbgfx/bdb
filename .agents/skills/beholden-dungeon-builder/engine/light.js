@@ -45,7 +45,7 @@ float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+17.;a*
 void main(){vec3 c=vec3(0.);float a=0.;${b}float mk=texture2D(A,uv).a;gl_FragColor=vec4(c*amt*mk,a*min(amt,1.)*mk);}`;
 
 /* shaders are started early (progStart) and collected later (prog), so the GPU compiles them while the art is painted */
-function progStart(fs){const p=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);sh.push(o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);return{p,sh}}
+function progStart(fs,vs=VS){const p=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);sh.push(o)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);return{p,sh}}
 function prog(fs){const{p,sh}=typeof fs==='string'?progStart(fs):fs;if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const o of sh)if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));throw Error(gl.getProgramInfoLog(p))}const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}return{p,u}}
 function tex(c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
 /* upload a painted layer, then free its canvases */
@@ -143,7 +143,7 @@ let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false,steadyLights=false;   /
 /* on a tiled floor only lights that reach the view are kept (LIGHTCULL) */
 function light(x,y,z,r,c,k=1,steady=false){if(k<=.01||r<1)return;const v=LIGHTCULL;if(v&&(x+r<v[0]||x-r>v[2]||y+r<v[1]||y-r>v[3]))return;if(LRa.length>=NL&&!TILES.on){if(!overBudget){overBudget=true;console.warn('More than '+NL+' lights; extras ignored')}return}LPa.push(x,y,z);LCa.push(c[0]*k,c[1]*k,c[2]*k);LRa.push(r);steadySlots.push(steady||steadyLights)}
 function floorLightKey(ambient,colour,glow){
- return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,occOn()?SIGHT.ver:null,
+ return JSON.stringify([ambient,colour,glow,LPa,LCa,LRa,lightOcclusionOn()?SIGHT.ver:null,
   skyOn()?[SKY.key,SKY.wet,SKY.cover,...skyLight()]:null]);
 }
 /* a tiled floor may hold more lights than the shader takes: keep those that reach rooms the players can see, nearest the middle of the view first */
@@ -151,6 +151,6 @@ function trimLights(){
  const n=LRa.length;if(n<=NL)return;const cx=(VIEWR[0]+VIEWR[2])/2,cy=(VIEWR[1]+VIEWR[3])/2,seen=fogOn()?scene.rooms.filter(revealed).flatMap(shapeOf):null;
  const score=i=>{const x=LPa[i*3],y=LPa[i*3+1],r=LRa[i];return(!seen||seen.some(([a,b,w,h])=>x+r>=a&&x-r<=a+w&&y+r>=b&&y-r<=b+h)?0:1e9)+Math.hypot(x-cx,y-cy)};
  const keep=[...Array(n).keys()].sort((a,b)=>score(a)-score(b)).slice(0,NL).sort((a,b)=>a-b);
- LPa=keep.flatMap(i=>LPa.slice(i*3,i*3+3));LCa=keep.flatMap(i=>LCa.slice(i*3,i*3+3));LRa=keep.map(i=>LRa[i]);
+ LPa=keep.flatMap(i=>LPa.slice(i*3,i*3+3));LCa=keep.flatMap(i=>LCa.slice(i*3,i*3+3));LRa=keep.map(i=>LRa[i]);steadySlots=keep.map(i=>steadySlots[i]);
 }
 function beginLit(amb,ambc,occ=false){const u=P1.u;trimLights();while(LRa.length<NL){LPa.push(0,0,0);LCa.push(0,0,0);LRa.push(0)}if(occ)occUpdate(LPa,LRa);gl.useProgram(P1.p);bind(2,occ?OCC.tex:WHITE);gl.uniform1i(u.OC,2);gl.uniform1f(u.occ,occ?1:0);gl.uniform4f(u.ocr,OCC.region[0],OCC.region[1],1/OCC.region[2],1/OCC.region[3]);gl.uniform2f(u.fsz,1/FW,1/FH);gl.uniform1i(u.A,0);gl.uniform1i(u.M,1);gl.uniform1f(u.amb,amb);gl.uniform3f(u.ambc,...ambc);skyBind(u);gl.uniform3fv(u.LP,LPa);gl.uniform3fv(u.LC,LCa);gl.uniform1fv(u.LR,LRa);LPa=[];LCa=[];LRa=[];steadySlots=[]}

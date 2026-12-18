@@ -4,6 +4,8 @@ Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (mea
 
 ## Unreleased · 1.0 stabilization
 
+- The eight-layer compositor adds floor-scoped spell geometry, reversible placement and timed or persistent effects. The layer draws into the existing scene buffer and shares the existing lighting and occlusion infrastructure. The DM targeting preview uses the existing map overview.
+
 - Modular adventures use a lightweight floor and connection index, per-room logic, notes, and bounded artwork files. Incremental baking reuses unchanged fixed chunks and sprites while packaging the existing continuous scene as one offline page. Monolithic sources retain their existing build path.
 
 - **Build-time artwork compilation (default for production):** `scripts/build.mjs` compiles procedural painters into embedded prepared artwork (`PREPARED_ART`) by default via `scripts/bake.mjs`; pass `--unbaked` for fast unbaked development builds. Floor and tile colour maps use WebP q85; material maps, opacity masks, and interactive sprites use verified lossless encoding (lossless WebP with automatic PNG fallback). Runtime static procedural painting is eliminated (`PREPARED_STATE.paintCalls === 0`). Background scene preparation staggers colour and material image decodes across animation frames (`yieldBetween`) to halve peak main-thread decode stalls on 3840×2160 floors.

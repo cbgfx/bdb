@@ -225,9 +225,9 @@ function overviewPixels(cw,ch,t){
  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT);
  const px=new Uint8Array(cw*ch*4);
  try{CAM=[0,0,2/FW,2/FH];gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,0);   // the masks cover only the player's view
-  draw(TILES.base,0,0,FW,FH,{glow:FRAMEGLOW});for(const r of scene.rooms)inRoom(r,()=>r.draw?.(t,0));
+  draw(TILES.base,0,0,FW,FH,{glow:FRAMEGLOW});for(const r of scene.rooms)inRoom(r,()=>r.draw?.(t,0));drawSpells(true);
   gl.readPixels(0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,px)}
- finally{CAM=was;gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,occOn()?1:0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(scissor)gl.enable(gl.SCISSOR_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tx)}
+ finally{CAM=was;gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,lightOcclusionOn()?1:0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(scissor)gl.enable(gl.SCISSOR_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tx)}
  if(OVI.width!==cw||OVI.height!==ch){OVI.width=cw;OVI.height=ch}
  const x=OVI.getContext('2d'),img=x.createImageData(cw,ch),row=cw*4;
  for(let y=0;y<ch;y++){img.data.set(px.subarray((ch-1-y)*row,(ch-y)*row),y*row)}for(let i=3;i<img.data.length;i+=4)img.data[i]=255;

@@ -50,7 +50,7 @@ export function captureBuild(dir,adventure=readAdventure(dir)){
  const lib=fs.readdirSync(path.join(ROOT,'library')).filter(f=>f.endsWith('.js')).sort().map(f=>rd(path.join(ROOT,'library',f)));
  const e=f=>rd(path.join(ROOT,'engine',f)),version=rd(path.join(ROOT,'VERSION')).trim();
  const artwork=opt('artwork.json');
- const engine=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js')];
+ const engine=[e('paint.js'),e('reuse.js'),e('art.js'),...lib,e('light.js'),e('fx.js'),e('spells.js'),e('sight.js'),e('sky.js'),e('resources.js'),e('tiles.js'),e('scene-art.js'),e('core.js')];
  if(adventure)engine.push(e('modular-art.js'));
  engine.push(`const ASSETS=${JSON.stringify(assets)};`);
  const artworkLib=[...artworkSources(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),opt('library.js')];

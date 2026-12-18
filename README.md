@@ -5,7 +5,7 @@ Beholden Dungeon Builder compiles authored D&D encounters, puzzle rooms, and mul
 ## Architecture
 
 - **Complete build-time procedural artwork compiler:** Procedural painters (`paint()`, `room.sprites`, and `room.layers`) generate static floor surfaces, the selected detail tile level for large maps, lossless material maps, and interactive sprite variants once during adventure construction (`scripts/bake.mjs`, invoked by default from `scripts/build.mjs`).
-- **Seven-layer logical scene model (`SCENE_LAYERS`):** Separates `0. terrain`, `1. architecture`, `2. furniture`, `3. interactive`, `4. overhead`, `5. lighting`, and `6. fog`. Immutable layers are composited at build time to preserve GPU memory budgets, while independently addressable walls, furniture, interactive objects, and overhead roofs keep their own prepared lossless sprites, logical identities, and dynamic occlusion over continuous underlying terrain.
+- **Eight-layer logical scene model (`SCENE_LAYERS`):** Separates `0. terrain`, `1. architecture`, `2. furniture`, `3. interactive`, `4. overhead`, `5. spells`, `6. lighting`, and `7. fog`. Immutable layers are composited at build time to preserve GPU memory budgets, while independently addressable walls, furniture, interactive objects, and overhead roofs keep their own prepared lossless sprites, logical identities, and dynamic occlusion over continuous underlying terrain.
 - **Prepared runtime compositor:** Production builds embed prepared artwork (`PREPARED_ART`) using WebP q85 for colour maps/tiles and verified lossless WebP/PNG for material maps, opacity masks, and sprites. Runtime static procedural painting is eliminated (`paintCalls === 0`, `spritePaintCalls === 0`, `tilePaintCalls === 0`).
 - **Development modes:** Pass `--overview-only` (partial tiled bake) or `--unbaked` to `scripts/build.mjs` during local iteration. Use `--all-levels` to bake every detail zoom level. Both build and bake accept `--quality=<number>` for WebP colour, from 0 to 1, with `0.85` as the default.
 
@@ -50,8 +50,9 @@ node .agents/skills/beholden-dungeon-builder/scripts/all.mjs
 - **Golden visual regression:** `scripts/regression.mjs`
 - **Canonical artwork catalog (257 assets):** `scripts/asset-regression.mjs`
 - **Resource & tile residency:** `scripts/resource-regression.mjs`
-- **Seven-layer baked acceptance:** `scripts/test.mjs scripts/fixtures/seven-layer-gauntlet --baked` from the canonical skill directory.
+- **Legacy authored layers in the baked compositor:** `scripts/test.mjs scripts/fixtures/seven-layer-gauntlet --baked` from the canonical skill directory.
 - **Prepared artwork and compiler options:** `scripts/prepared-art-regression.mjs`
+- **Spell layer integration:** `scripts/spell-regression.mjs`
 - **Modular compilation and timings:** `scripts/incremental-regression.mjs`
 - **Firefox verification:** `scripts/firefox-check.mjs <page.html> <outDir>`
 

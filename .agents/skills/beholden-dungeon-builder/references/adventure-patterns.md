@@ -56,6 +56,14 @@ A town reads as a town from above when it has: cobbled streets wider than two sq
 | crash in `meadow` on `tone[2]` | needs three tones | `tone:[a,b,c]` |
 | `Identifier 'KEY' has already been declared` | reserved name | check Reserved names in `engine-api.md` before naming constants |
 | `No DM button room>cmd` | single-room floor has no prefix | `d.dm('cmd')` |
+
+## DM window authoring conventions
+
+- **Unified location context:** Multi-room dungeons expose a single searchable Location selector in the DM header (rooms grouped by floor plus `Entire Floor` per floor). Selecting a room switches floors if needed, frames the room on the player map without changing fog, and updates the active room across `Adventure`, `Interactions`, `Environment`, and `Session`. Do not add duplicate per-tab room selectors or floor buttons; single-room dungeons omit the selector.
+- **Standardized object rows & DM context menus (`dmObjects`, `DM_ACTIONS`):** Return `{ id, hitId|hitIds, name, x, y, status, tone, material, condition, effects, actions }` from `room.dmObjects()` so every object renders as `Name — Status — Primary Action / ⋯`. Keep at most one `primary` direct action button on the row (e.g. `Open` / `Close`, `Extinguish` / `Light`, `Discover`); secondary actions (`Move`, `Rotate`, `Remove`, `Colour`, `Intensity`) open via right-click or the discreet `⋯` button, and right-clicking rooms or objects with `(x, y)` on the DM Map Overview opens the same Beholden context menu (distinguishing stationary right-click from right-drag). Cross-system features (spells, environmental destruction) register dynamic actions via `DM_ACTIONS.register(target => [...])` rather than hardcoding DM buttons. DM-only context menus and secret names must never appear on the player display.
+- **Canonical asset & architectural assembly reuse:** Always search `find-asset.mjs` before writing custom artwork. Prefer visually approved canonical assets and complete architectural assemblies (such as `hearthAssembly()` combining `PROPS.hearth`, `coals()`, `chimneyTop()`, smoke, firelight, window glow, and Light/Extinguish contextual actions) over simplified bespoke substitutes. Promote superior dungeon-specific artwork into the canonical library rather than duplicating inferior versions, preserving build-time baking and independently animated fire/lighting/particle effects.
+- **Bespoke puzzles (`dm`):** Use `dm()` only for genuinely custom puzzle layouts (e.g. alignment tables). Never duplicate objects already declared in `dmObjects()`.
+- **Environment & diagnostics:** Put roof/canopy/overhead toggles in `dmEnvironment()`. Put stress-test or layer-isolation controls in `dmDiagnostics()` so they appear only in diagnostic mode (`?diag=1` or `localStorage.bdb_diag='1'`). Keep all resets in the `Session` tab.
 | hits vanish after a DM Reset | Reset re-fogs | `resetPuzzle` that keeps the reveal |
 | a sprite looks stretched | `draw` stretches | `put` with `rot`, or a sprite drawn at the angle |
 | a ghost sprite becomes a box | blend mode fills transparency | `source-atop` |
@@ -72,7 +80,7 @@ A town reads as a town from above when it has: cobbled streets wider than two sq
 
 ## Framework roadmap and acceptance gates
 
-The engine already composes a continuous floor from several logical rooms with a shared 60-unit grid, per-room state, stable authored IDs, cross-floor interactions, shared sight geometry and seven logical layers. The compiler packages an offline HTML file with prepared maps, chunks and sprites. IndexedDB caches reconstructible artwork by bundled-source revision. The cache and blob deduplication operate independently of dependency-aware builds. The DM window, local session storage, tile residency, hidden-tab suspension and staged scene preparation are the starting points for subsequent phases.
+The engine already composes a continuous floor from several logical rooms with a shared 60-unit grid, per-room state, stable authored IDs, cross-floor interactions, shared sight geometry and eight logical layers. The compiler packages an offline HTML file with prepared maps, chunks and sprites. IndexedDB caches reconstructible artwork by bundled-source revision. The cache and blob deduplication operate independently of dependency-aware builds. The DM window, local session storage, tile residency, hidden-tab suspension and staged scene preparation are the starting points for subsequent phases.
 
 Obtain approval before starting each successive phase. Use synthetic fixtures for public tests and keep campaign and release verification local.
 
@@ -80,7 +88,7 @@ Obtain approval before starting each successive phase. Use synthetic fixtures fo
 | --- | --- | --- |
 | 1. Repository privacy | Canonical skill, visual golden, maintained examples and generated fixtures | Build and test from a source snapshot with no personal content or Git history. Verify private source and releases byte for byte and review reachable Git history before choosing a distribution method. |
 | 2. Room modules and incremental compilation | Existing room and floor IDs, room state, scale, visibility, tile keys and prepared artwork | Editing one room changes only dependent records. A shared-wall edit invalidates both sides, while unrelated bytes and compatible saves survive. Test adding and removing rooms, same-floor movement without a transition, and linked puzzles across floors. |
-| 3. Eight logical layers | Seven-layer compositor and prepared removable layers | Add the spell render slot and verify ordering, exposure of underlying baked terrain, zero static runtime painting and existing GPU budgets. |
+| 3. Eight logical layers | Prepared removable layers and existing world-space lighting | Verify spell ordering and cross-room geometry, zero static runtime painting, persistent and expiring effects, and existing GPU budgets. |
 | 4. Gameplay materials | Canonical asset options and graphical material maps | Test inherited physical defaults, instance overrides and a composite object while preserving identical graphical material-map bytes. |
 | 5. Fireball Mode | Prepared variants, state, dynamic occlusion and DM controls | Damage, repair and optional bounded propagation affect eligible objects only. Test persistent restoration, a genuine opening for light and sight, and settled render cost. |
 | 6. Spell effects | Spell slot, physical materials, occlusion, lights and bounded reactions | Test grid-scaled areas, ruleset-gated effects, independent obscuration, save and reload, manual removal and expiration with no continuing render demand. |
