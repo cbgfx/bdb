@@ -147,7 +147,7 @@ function frameRoom(r){
 }
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom);spellReset(scene.id);save()};
-function resetAll(){quiet();spellReset();BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){dmMapMode=false;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);quiet();spellReset();BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 /* Canonical seven-layer logical scene architecture. Immutable static layers may be composited
@@ -297,7 +297,7 @@ function resize(force){
  st.transform=tiled?'none':`translate(${innerWidth/2-view.cx*scale}px,${innerHeight/2-view.cy*scale}px) scale(${scale})`;st.width=(tiled?innerWidth:FW)+'px';st.height=(tiled?innerHeight:FH)+'px';document.documentElement.style.setProperty('--fit',Math.min(innerWidth/W,innerHeight/H));
  const n=$('gl').width!==w||$('gl').height!==h;if(n){for(const id of['gl','fx','grid']){$(id).width=w;$(id).height=h}const f=$('fog');f.width=tiled?w:FW/2;f.height=tiled?h:FH/2;SIGHT.drawn=null;if(tiled)tileBudget()}
  GRIDKEY='';if(room&&!tiled&&(n||force===true))drawGrid();if(n||force===true)requestFrame()}
-const viewChanged=()=>{resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM();requestFrame()};
+const viewChanged=()=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);resize();ALL.view={z:view.z,cx:view.cx,cy:view.cy};storeSoon();drawDM();requestFrame()};
 /* zoom by factor f around a point of the window (default: its centre) */
 function zoomAt(f,px=innerWidth/2,py=innerHeight/2){const x=view.cx+(px-innerWidth/2)/scale,y=view.cy+(py-innerHeight/2)/scale;view.z=clamp(view.z*f,1,zoomMax());const s=fit*view.z;view.cx=x-(px-innerWidth/2)/s;view.cy=y-(py-innerHeight/2)/s;viewChanged()}
 const pan=(dx,dy)=>{view.cx+=dx/scale;view.cy+=dy/scale;viewChanged()};          // in window pixels
@@ -334,17 +334,18 @@ function find(x,y){
 const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a))}};
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
-let panning=null;
-hit.onpointerdown=e=>{if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY;return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
-hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
-hit.oncontextmenu=e=>e.preventDefault();
-addEventListener('wheel',e=>{if(!started)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
-hit.onpointercancel=()=>{panning=null;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
+let panning=null,lastRightDragMoved=false;
+hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(e.button===1)hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
+hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){if(!panning.moved&&Math.hypot(e.clientX-panning.x0,e.clientY-panning.y0)>5){panning.moved=true;hit.style.cursor='move'}if(panning.moved){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY}return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){lastRightDragMoved=!!panning.moved;panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
+hit.oncontextmenu=e=>{e.preventDefault();const moved=lastRightDragMoved;lastRightDragMoved=false;if(!ready||moved||!dmMapMode||!DM||DM.closed)return;const[wx,wy]=pt(e);dmOpenWorldContextMenu(document,wx,wy,e.clientX,e.clientY)};
+addEventListener('wheel',e=>{if(!started)return;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+hit.onpointercancel=()=>{panning=null;lastRightDragMoved=false;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
 $('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
 let idle;addEventListener('pointermove',()=>{for(const t of['tools','dmtool'])$(t).classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{for(const t of['tools','dmtool'])$(t).classList.remove('on')},2200)});
+document.addEventListener('keydown',e=>{if(dmCtx?.doc===document){const menu=document.getElementById('dm-ctx-menu');if(menu&&!menu.hidden){const items=[...menu.querySelectorAll('.bdb-ctx-item:not(:disabled)')],i=items.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();dmCloseContextMenu(document,false);return}if(e.key==='ArrowDown'){e.preventDefault();items[(i+1+items.length)%items.length]?.focus();return}if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length]?.focus();return}if(e.key==='Home'){e.preventDefault();items[0]?.focus();return}if(e.key==='End'){e.preventDefault();items[items.length-1]?.focus();return}if(e.key==='Enter'||e.key===' '){if(i>=0){e.preventDefault();items[i].click()}return}}}});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='i'&&e.shiftKey&&DIAG){const r=BDB_DIAG.report();console.log('BDB_DIAG',JSON.stringify(r,null,2));say('Diagnostics logged to console')}else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
-addEventListener('resize',()=>{resize();requestFrame()});
+addEventListener('resize',()=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);resize();requestFrame()});
 
 /* ---- DM window --------------------------------------------------------------------
    Operational tabbed Beholden DM presentation layer:
@@ -353,7 +354,7 @@ addEventListener('resize',()=>{resize();requestFrame()});
    room context across all tabs and frames the room on the player map without changing fog.
    Structured room authoring: dmObjects, dmStatus, dmNotes, dmHandouts, dmEnvironment,
    dmSpells, dmDiagnostics. */
-let DM=null,DMROOM=null,CONFIRM=false,dmRowsKey='',dmRows,dmFogQuery='',dmLocQuery='',dmLocOpen=false,dmLocRoom=null,dmActiveTab='map',dmPrefs={},dmTabScroll={},dmObjIndex=new Map(),dmCtx=null;
+let DM=null,DMROOM=null,CONFIRM=false,dmMapMode=false,dmRowsKey='',dmRows,dmFogQuery='',dmLocQuery='',dmLocOpen=false,dmLocRoom=null,dmActiveTab='map',dmPrefs={},dmTabScroll={},dmObjIndex=new Map(),dmCtx=null;
 const DM_ACTIONS={
  providers:[],
  register(fn){
@@ -438,9 +439,42 @@ function dmSetLocOpen(d,open){
   if(inp){inp.value='';dmApplyLocFilter(d);inp.focus()}
  }
 }
+function dmEnsureMenuHost(d){
+ let menu=d.getElementById('dm-ctx-menu');
+ if(menu)return menu;
+ if(d===document){
+  if(!d.getElementById('bdb-map-ctx-css')){
+   const st=d.createElement('style');st.id='bdb-map-ctx-css';
+   st.textContent=
+    '#dm-ctx-menu.bdb-ctx{position:fixed;z-index:20;min-width:190px;max-width:280px;padding:4px;border-radius:8px;background:#141a24;border:1px solid #2b3545;box-shadow:0 12px 32px rgba(0,0,0,.62);font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;color:#e6eaf2}'+
+    '#dm-ctx-menu .bdb-ctx-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px 6px;border-bottom:1px solid #232c3a;margin-bottom:4px}'+
+    '#dm-ctx-menu .bdb-ctx-title{font-weight:600;color:#f3f6fb;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '#dm-ctx-menu .bdb-obj-status{font-size:11px;padding:1px 6px;border-radius:999px;background:#1e2736;color:#b8c3d6;border:1px solid #2e3b50;white-space:nowrap}'+
+    '#dm-ctx-menu .bdb-ctx-group{padding:4px 8px 2px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8090a8}'+
+    '#dm-ctx-menu .bdb-ctx-sep{height:1px;background:#232c3a;margin:4px 2px}'+
+    '#dm-ctx-menu .bdb-ctx-item{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:6px 8px;border:0;border-radius:5px;background:transparent;color:#dde3ee;font:inherit;cursor:pointer}'+
+    '#dm-ctx-menu .bdb-ctx-item:hover:not(:disabled),#dm-ctx-menu .bdb-ctx-item:focus-visible:not(:disabled){background:#223047;color:#fff;outline:none}'+
+    '#dm-ctx-menu .bdb-ctx-item.active{color:#f3cb6c}'+
+    '#dm-ctx-menu .bdb-ctx-item.danger{color:#f28b82}'+
+    '#dm-ctx-menu .bdb-ctx-item.danger:hover:not(:disabled),#dm-ctx-menu .bdb-ctx-item.danger:focus-visible:not(:disabled){background:#3a1d22;color:#ffb4ad}'+
+    '#dm-ctx-menu .bdb-ctx-item:disabled{opacity:.48;cursor:default}'+
+    '#dm-ctx-menu .bdb-ctx-check{color:#f3cb6c;font-weight:700}';
+   d.head.appendChild(st);
+  }
+  menu=d.createElement('div');
+  menu.id='dm-ctx-menu';menu.className='bdb-ctx';menu.setAttribute('role','menu');menu.hidden=true;
+  menu.addEventListener('click',e=>{
+   const btn=e.target.closest('[data-ctx-idx]');
+   if(btn&&dmCtx&&dmCtx.doc===d)dmRunMenuItem(d,dmCtx.items[+btn.dataset.ctxIdx],dmCtx.target);
+  });
+  d.body.appendChild(menu);
+ }
+ return menu;
+}
 function dmCloseContextMenu(d,restoreFocus=false){
  if(!dmCtx)return;
- const menu=d.getElementById('dm-ctx-menu'),opener=dmCtx.opener;
+ const targetDoc=d||dmCtx.doc;
+ const menu=targetDoc?.getElementById?.('dm-ctx-menu'),opener=dmCtx.opener;
  if(menu){menu.hidden=true;menu.innerHTML=''}
  if(opener?.classList?.contains('bdb-kebab'))opener.setAttribute('aria-expanded','false');
  dmCtx=null;
@@ -461,13 +495,13 @@ function dmRunMenuItem(d,item,target){
  if(item.cmd)command(item.cmd);
 }
 function dmOpenContextMenu(d,title,status,target,baseItems,x,y,opener=null){
- dmCloseContextMenu(d,false);
- if(dmLocOpen)dmSetLocOpen(d,false);
+ dmCloseContextMenu(dmCtx?.doc||d,false);
+ if(dmLocOpen&&DM&&!DM.closed)dmSetLocOpen(DM.document,false);
  const extra=DM_ACTIONS.resolve(target);
  const items=[...baseItems,...extra].filter(Boolean);
  if(!items.length)return;
- const menu=d.getElementById('dm-ctx-menu');if(!menu)return;
- dmCtx={items,target,opener};
+ const menu=dmEnsureMenuHost(d);if(!menu)return;
+ dmCtx={doc:d,items,target,opener};
  if(opener?.classList?.contains('bdb-kebab'))opener.setAttribute('aria-expanded','true');
  let html='<div class="bdb-ctx-head"><span class="bdb-ctx-title">'+dmEscape(title)+'</span>'+(status?'<span class="bdb-obj-status">'+dmEscape(status)+'</span>':'')+'</div>';
  let lastGroup='';
@@ -483,11 +517,73 @@ function dmOpenContextMenu(d,title,status,target,baseItems,x,y,opener=null){
  });
  menu.innerHTML=html;
  menu.hidden=false;
- const w=menu.offsetWidth,h=menu.offsetHeight,vw=DM.innerWidth,vh=DM.innerHeight;
+ const win=d.defaultView||window;
+ const w=menu.offsetWidth,h=menu.offsetHeight,vw=win.innerWidth,vh=win.innerHeight;
  const left=Math.max(8,Math.min(x,vw-w-8)),top=Math.max(8,Math.min(y,vh-h-8));
  menu.style.left=left+'px';menu.style.top=top+'px';
  const first=menu.querySelector('.bdb-ctx-item:not(:disabled)');
  first?.focus({preventScroll:true});
+}
+function dmRefreshFloorObjIndex(){
+ if(!scene)return;
+ for(const r of scene.rooms)inRoom(r,()=>{
+  const list=typeof r.dmObjects==='function'?r.dmObjects():(Array.isArray(r.dmObjects)?r.dmObjects:[]);
+  list.forEach((item,idx)=>{if(item)dmObjIndex.set(r.id+':'+String(item.id||('obj'+idx)),{r,item})});
+ });
+}
+function dmHitBoxScore(wx,wy,x,y,w,h,rot=0,r=null){
+ if(typeof x!=='number'||typeof y!=='number')return null;
+ if(typeof r==='number'&&r>0){
+  const rad=Math.max(r,26),d=Math.hypot(wx-x,wy-y);
+  return d<=rad?{area:Math.PI*rad*rad,dist:d}:null;
+ }
+ const hw=Math.max((w||0)/2,26),hh=Math.max((h||0)/2,26);
+ const dx=wx-x,dy=wy-y,c=Math.cos(-(rot||0)),s=Math.sin(-(rot||0));
+ const lx=dx*c-dy*s,ly=dx*s+dy*c;
+ if(Math.abs(lx)<=hw&&Math.abs(ly)<=hh)return{area:4*hw*hh,dist:Math.hypot(dx,dy)};
+ return null;
+}
+function dmFindObjectAt(wx,wy){
+ dmRefreshFloorObjIndex();
+ let best=null;
+ const consider=(score,cand)=>{
+  if(!score)return;
+  if(!best||score.area<best.score.area-1||(Math.abs(score.area-best.score.area)<=1&&score.dist<best.score.dist))best={score,cand};
+ };
+ for(const [key,{r,item}] of dmObjIndex){
+  if(!scene.rooms.includes(r))continue;
+  const w=Array.isArray(item.size)?item.size[0]:item.w,h=Array.isArray(item.size)?item.size[1]:item.h;
+  consider(dmHitBoxScore(wx,wy,item.x,item.y,w,h,item.rot||0,item.r),{kind:'dm',r,id:key.slice(r.id.length+1)});
+ }
+ for(const r of scene.rooms){
+  const hits=inRoom(r,()=>(r.hits?.()||[]).filter(Boolean));
+  for(const o of hits){
+   consider(dmHitBoxScore(wx,wy,o.x,o.y,o.w,o.h,o.rot||0,o.r),{kind:'hit',r,o});
+  }
+ }
+ return best?.cand||null;
+}
+function dmOpenWorldContextMenu(d,wx,wy,cx,cy){
+ const found=dmFindObjectAt(wx,wy);
+ if(found){
+  if(found.kind==='dm'){dmOpenObjectMenu(d,found.r.id,found.id,cx,cy);return true}
+  const key=found.r.id+':'+found.o.id;
+  if(dmObjIndex.has(key)){dmOpenObjectMenu(d,found.r.id,String(found.o.id),cx,cy);return true}
+  const item=dmHitToObject(found.r,found.o);
+  const target={kind:'object',id:String(found.o.id),room:found.r,scene,object:item,state:ALL.rooms[found.r.id]};
+  dmOpenContextMenu(d,item.name,item.status||'',target,dmObjectActions(found.r,item),cx,cy);
+  return true;
+ }
+ if(typeof BDB_SPELLS==='object'){
+  const sp=BDB_SPELLS.at(scene.id,wx,wy).at(-1);
+  if(sp){
+   dmOpenContextMenu(d,sp.label||sp.id,'Active',{kind:'spell',id:sp.id,room,scene,spell:sp},[],cx,cy);
+   return true;
+  }
+ }
+ const r=scene.rooms.find(x=>inRects(shapeOf(x),wx,wy));
+ if(r){dmOpenRoomMenu(d,r,cx,cy);return true}
+ return false;
 }
 function dmObjectActions(r,item){
  const prefix=scene.rooms.length>1?r.id+'>':'';
@@ -511,8 +607,8 @@ function dmOpenRoomMenu(d,r,x,y,opener=null){
  if(fogOn())items.push({label:seen?'Conceal room':'Reveal room',cmd:(many?r.id+'>fog':'fog'),active:seen});
  items.push({label:'Focus & frame on map',run:()=>{dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}});
  const rec=dmRows?.byRoom?.get(r.id);
- if(rec?.objects||rec?.puzzles)items.push({label:'Inspect interactions',run:()=>{dmLocRoom=r.id;dmSelectTab(d,'interactions');drawDM()}});
- if(rec?.notes||rec?.status||rec?.clues)items.push({label:'View adventure notes',run:()=>{dmLocRoom=r.id;dmSelectTab(d,'adventure');drawDM()}});
+ if(rec?.objects||rec?.puzzles)items.push({label:'Inspect interactions',run:()=>{dmLocRoom=r.id;if(DM&&!DM.closed)dmSelectTab(DM.document,'interactions');drawDM()}});
+ if(rec?.notes||rec?.status||rec?.clues)items.push({label:'View adventure notes',run:()=>{dmLocRoom=r.id;if(DM&&!DM.closed)dmSelectTab(DM.document,'adventure');drawDM()}});
  items.push({label:'Reset room',cmd:many?r.id+'>reset':'reset',danger:true,separator:true});
  const target={kind:'room',id:r.id,room:r,scene,revealed:seen,state:ALL.rooms[r.id]};
  dmOpenContextMenu(d,r.name||r.id,fogOn()?(seen?'Revealed':'Concealed'):'',target,items,x,y,opener);
@@ -636,32 +732,9 @@ function openDM(){
   if(ovRightDown&&Math.hypot(e.clientX-ovRightDown.x,e.clientY-ovRightDown.y)>6){ovRightDown=null;return}
   ovRightDown=null;
   const b=oc.getBoundingClientRect(),mx=(e.clientX-b.left)/b.width*FW,my=(e.clientY-b.top)/b.height*FH;
-  // Check addressable environmental objects near click first (dmObjects with x/y or hits), then room
-  let bestObj=null,bestDist=52;
-  for(const [key,{r,item}] of dmObjIndex){
-   if(!scene.rooms.includes(r)||typeof item.x!=='number'||typeof item.y!=='number')continue;
-   const dist=Math.hypot(mx-item.x,my-item.y);
-   if(dist<bestDist){bestDist=dist;bestObj={kind:'dm',r,id:key.slice(r.id.length+1)}}
-  }
-  for(const r of scene.rooms){
-   const hits=inRoom(r,()=>(r.hits?.()||[]).filter(Boolean));
-   for(const o of hits){
-    const dist=Math.hypot(mx-o.x,my-o.y);
-    if(dist<bestDist){bestDist=dist;bestObj={kind:'hit',r,o}}
-   }
-  }
-  if(bestObj){
-   if(bestObj.kind==='dm'){dmOpenObjectMenu(d,bestObj.r.id,bestObj.id,e.clientX,e.clientY);return}
-   const key=bestObj.r.id+':'+bestObj.o.id;
-   if(dmObjIndex.has(key)){dmOpenObjectMenu(d,bestObj.r.id,String(bestObj.o.id),e.clientX,e.clientY);return}
-   const item=dmHitToObject(bestObj.r,bestObj.o);
-   const target={kind:'object',id:String(bestObj.o.id),room:bestObj.r,scene,object:item,state:ALL.rooms[bestObj.r.id]};
-   dmOpenContextMenu(d,item.name,item.status||'',target,dmObjectActions(bestObj.r,item),e.clientX,e.clientY);
-   return;
-  }
-  const r=ovRoom(e,oc);
-  if(r)dmOpenRoomMenu(d,r,e.clientX,e.clientY);
+  dmOpenWorldContextMenu(d,mx,my,e.clientX,e.clientY);
  };
+ DM.addEventListener('beforeunload',()=>{dmMapMode=false;if(dmCtx?.doc===document)dmCloseContextMenu(document,false)});
  d.body.addEventListener('contextmenu',e=>{
   const row=e.target.closest('.bdb-obj-row[data-ctx-room]');
   if(row){e.preventDefault();dmOpenObjectMenu(d,row.dataset.ctxRoom,row.dataset.ctxObj,e.clientX,e.clientY,row.querySelector('.bdb-kebab'));return}
@@ -779,7 +852,7 @@ if(typeof BDB_SPELLS==='object'){
   }
  });
 }
-const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,undo:()=>{ALL.seen[rid]=was;OVT=-1;save();return{room:rid,revealed:was}}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},dmmapmode(){dmMapMode=!dmMapMode;if(!dmMapMode&&dmCtx?.doc===document)dmCloseContextMenu(document,false)},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,undo:()=>{ALL.seen[rid]=was;OVT=-1;save();return{room:rid,revealed:was}}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 const dmRendered=new WeakMap();
 function dmUpdate(node,html){
@@ -870,7 +943,7 @@ function drawDM(){
  const lv=Math.round(torch*100)+'%';if(g('tl-val').textContent!==lv)g('tl-val').textContent=lv;
 
  // Map Tab: toolbar + Entire Map + compact Room Visibility rows
- dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid',gridOn));
+ dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid',gridOn)+btn('dmmapmode',dmMapMode?'DM map: On':'DM map: Off',dmMapMode));
  dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Hide overview':'Show overview',OV):'');
  hide(g('ov'),!(OV&&ovOn()));
  const legend=fogOn()?'Click a room on the map to reveal or conceal it.':'All rooms on this floor are visible.';

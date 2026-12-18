@@ -23,7 +23,10 @@ export async function launchFirefox(file,{show=false,width=1920,height=1080,read
  await send('browsingContext.navigate',{context:player,url:pathToFileURL(path.resolve(file)).href,wait:'complete'});
  for(let i=0;;i++){await sleep(400);if(await ev(ready).catch(()=>false))break;if(i>160)throw Error('Dungeon never became ready: '+errors.join('\n'))}
  const d={
-  ev,get errors(){return errors},sleep,profile:prof,get pid(){return ch.pid},
+  ev,dmEv:e=>{if(!dmCtx)throw Error('Call openDM first');return evIn(dmCtx,e)},get errors(){return errors},sleep,profile:prof,get pid(){return ch.pid},
+  async move(x,y){await send('input.performActions',{context:player,actions:[{type:'pointer',id:'m',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',x:Math.round(x),y:Math.round(y),duration:10}]}]});await sleep(60)},
+  async click(x,y){await send('input.performActions',{context:player,actions:[{type:'pointer',id:'m',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',x:Math.round(x),y:Math.round(y),duration:10},{type:'pointerDown',button:0},{type:'pointerUp',button:0}]}]});await sleep(120)},
+  async rightClick(x,y){await send('input.performActions',{context:player,actions:[{type:'pointer',id:'m',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',x:Math.round(x),y:Math.round(y),duration:10},{type:'pointerDown',button:2},{type:'pointerUp',button:2}]}]});await sleep(120)},
   idle:async()=>{   // as browser.mjs: paints and full-floor shading passes over one second, once mechanisms have settled
    await ev(`new Promise(r=>{const t=performance.now();(function f(){!scene.rooms.some(r=>r.animating&&inRoom(r,()=>r.animating()))||performance.now()-t>15000?r():setTimeout(f,100)})()})`);await sleep(400);
    const[paints,shading]=JSON.parse(await ev(`new Promise(r=>{let n=0,f=0;const o=frame,od=draw;frame=(...a)=>{n++;return o(...a)};draw=(m,...a)=>{if(m===IMG._map||m?.floor)f++;return od(m,...a)};setTimeout(()=>{frame=o;draw=od;r(JSON.stringify([n,f]))},1000)})`));

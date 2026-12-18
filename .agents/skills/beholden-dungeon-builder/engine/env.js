@@ -50,6 +50,9 @@ const ENV_MATERIALS=(()=>{
   };
   if(spec.physical)for(const[k,v]of Object.entries(spec.physical))p[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...p[k],...v}:v;
   p.burnShare=p.flammability<2?0:Math.min(1,p.burns.reduce((n,c)=>n+c.share,0)||1);
+  p.isPartialBurn=p.burns.length>0&&p.resists.length>0;
+  p.burnPart=p.isPartialBurn?p.burns.map(c=>c.part||REG.materials[c.id]?.name?.toLowerCase()||c.id).join('/'):null;
+  p.resistPart=p.isPartialBurn?p.resists.map(c=>c.id==='iron'?'iron':c.part||c.id).join('/'):null;
   return p;
  }
  function matches(p,f={}){
@@ -261,9 +264,12 @@ const ENV_ART=(()=>{
  }
  function wallSection(spec){
   const {id,len}=spec,s0=seedOf(id),tone=spec.tone,gap=spec.breach||Math.min(110,len*.55),bh=42+170;
-  const paint=L=>at(L,-len/2,21,()=>wallSlab(L,len,{tone}));
+  const paint=L=>{
+   fill(L,box(-len/2,-21,len,42),INK,mat(150));
+   at(L,-len/2,21,()=>wallSlab(L,len,{tone}));
+  };
   const intactL=()=>spriteLayer(len+8,bh,L=>paint(L),s0);
-  return{
+  const out={
    [N(id,'intact')]:intactL,
    [N(id,'damaged')]:()=>spriteLayer(len+8,bh,L=>{
     const src=intactL();reseed(s0+1);paint(L);
@@ -286,6 +292,19 @@ const ENV_ART=(()=>{
     free(src);
    },s0)
   };
+  if(spec.kind==='secretDoor'){
+   out[N(id,'discovered')]=()=>spriteLayer(len+8,bh,L=>{
+    paint(L);
+    atop(L,()=>{
+     ink(L,line([-len/2+2,-20],[-len/2+2,20]),2.4,'#09060cd8',mat(85));
+     ink(L,line([len/2-2,-20],[len/2-2,20]),2.4,'#09060cd8',mat(85));
+     ink(L,line([-len/2+3,18],[len/2-3,18]),1.5,'#e2c68a88',mat(170,120));
+     ink(L,line([-len/2+3,-18],[len/2-3,-18]),1.3,'#e2c68a55',mat(165,100));
+     fill(L,circle(-len/2+8,0,3.2),'#d8bd8699',mat(185,140));
+    });
+   },s0);
+  }
+  return out;
  }
  function decals(){
   const out={};
@@ -299,7 +318,7 @@ const ENV_ART=(()=>{
  const DECALS={scorch:4,ash:2,shards:2,splinters:2,rubble:2};
  function sprites(spec){
   if(spec.kind==='window')return windowGlassSet(spec);
-  if(spec.kind==='wall')return wallSection(spec);
+  if(spec.kind==='wall'||spec.kind==='secretDoor')return wallSection(spec);
   if(spec.kind==='door')return door(spec);
   return burnable(spec);
  }
@@ -309,43 +328,60 @@ const ENV_ART=(()=>{
 const ENV=(()=>{
  const SETS=[],OBJ=new Map(),LISTEN=new Map();
  const LAZY=typeof prepareSprites==='function';
- const BURN_KINDS=['furniture','shelf','vegetation','door'],OPENINGS=['door','wall'];
+ const BURN_KINDS=['furniture','shelf','vegetation','door'],OPENINGS=['door','wall','secretDoor'];
  const ACTIONS={
   furniture:['ignite','burn','extinguish','scorch','break','destroy','restore'],
   shelf:['ignite','burn','extinguish','scorch','break','destroy','restore'],
   vegetation:['ignite','burn','extinguish','scorch','destroy','restore'],
   door:['ignite','burn','extinguish','scorch','damage','break','destroy','restore'],
   window:['crack','break','destroy','restore'],
-  wall:['damage','breach','destroy','restore']
+  wall:['damage','breach','destroy','restore'],
+  secretDoor:['discover','conceal','open','close','damage','breach','destroy','restore']
  };
  const STATE_LABEL={intact:'Intact',scorched:'Scorched',charred:'Charred',wrecked:'Destroyed',damaged:'Damaged',cracked:'Cracked',broken:'Broken',breached:'Breached'};
- const ACTION_LABEL={ignite:'Ignite',burn:'Let it burn',extinguish:'Extinguish',scorch:'Scorch',crack:'Crack',damage:'Damage',break:'Break',breach:'Breach',destroy:'Destroy',restore:'Restore'};
+ const ACTION_LABEL={discover:'Discover',conceal:'Mark undiscovered',open:'Open',close:'Close',ignite:'Ignite',burn:'Let it burn',extinguish:'Extinguish',scorch:'Scorch',crack:'Crack',damage:'Damage',break:'Break',breach:'Breach',destroy:'Destroy',restore:'Restore'};
  const PROTECTION={
   indestructible:{label:'Indestructible',reason:'indestructible'},
   warded:{label:'Warded',reason:'magically warded: needs your override'},
   puzzle:{label:'Puzzle',reason:'puzzle-critical: needs your authorization'}
  };
- const HARMLESS=['extinguish','restore'];
+ const HARMLESS=['extinguish','restore','discover','conceal','open','close'];
  const FIRE=[1,.56,.24];
+ const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+ function actionLabel(ob,action){
+  if(ob?.physical?.isPartialBurn&&ob.physical.burnPart){
+   const bp=ob.physical.burnPart;
+   if(action==='ignite')return `Ignite ${bp}`;
+   if(action==='burn')return `Let ${bp} burn`;
+   if(action==='extinguish')return `Extinguish ${bp}`;
+   if(action==='scorch')return `Scorch ${bp}`;
+  }
+  return ACTION_LABEL[action];
+ }
  function next(o,kind,action){
-  const n={s:o.s,f:o.f,b:o.b,o:o.o||0},s=o.s,burnKind=BURN_KINDS.includes(kind);
+  const n={s:o.s,f:o.f,b:o.b,o:o.o||0,disc:o.disc||0},s=o.s,burnKind=BURN_KINDS.includes(kind);
   switch(action){
+   case'discover':if(kind!=='secretDoor'||o.disc||s==='breached')return null;n.disc=1;return n;
+   case'conceal':if(kind!=='secretDoor'||!o.disc||o.o||s!=='intact')return null;n.disc=0;return n;
+   case'open':if(kind!=='secretDoor'||!o.disc||o.o||s==='breached')return null;n.o=1;return n;
+   case'close':if(kind!=='secretDoor'||!o.o||s==='breached')return null;n.o=0;return n;
    case'ignite':if(!burnKind||o.f)return null;n.f=1;if(s==='intact'||s==='damaged')n.s='scorched';return n;
    case'burn':if(!o.f)return null;if(s==='intact'||s==='damaged')n.s='scorched';else if(s==='scorched')n.s='charred';else if(s==='charred'){n.s='wrecked';n.b=1}else return null;return n;
    case'extinguish':if(!o.f)return null;n.f=0;return n;
    case'scorch':if(!burnKind||s!=='intact')return null;n.s='scorched';return n;
    case'crack':if(kind!=='window'||s!=='intact')return null;n.s='cracked';return n;
-   case'damage':if(!['door','wall'].includes(kind)||s!=='intact')return null;n.s='damaged';return n;
-   case'breach':if(kind!=='wall'||s==='breached')return null;n.s='breached';return n;
+   case'damage':if(!['door','wall','secretDoor'].includes(kind)||s!=='intact')return null;n.s='damaged';return n;
+   case'breach':if(!['wall','secretDoor'].includes(kind)||s==='breached')return null;n.s='breached';if(kind==='secretDoor'){n.disc=1;n.o=0}return n;
    case'break':case'destroy':
     if(kind==='window'){if(s==='broken')return null;n.s='broken';return n}
-    if(kind==='wall'){if(action==='break'||s==='breached')return null;n.s='breached';return n}
+    if(kind==='wall'||kind==='secretDoor'){if(action==='break'||s==='breached')return null;n.s='breached';if(kind==='secretDoor'){n.disc=1;n.o=0}return n}
     if(s==='wrecked')return null;n.s='wrecked';n.b=s==='charred'||o.f?1:0;return n;
-   case'restore':if(s==='intact'&&!o.f)return null;return{s:'intact',f:0,b:0,o:0};
+   case'restore':if(s==='intact'&&!o.f&&!o.o&&!o.disc)return null;return{s:'intact',f:0,b:0,o:0,disc:0};
   }
   return null;
  }
  function materialBlocks(ob,action){
+  if(['discover','conceal','open','close'].includes(action))return null;
   const p=ob.physical,F=ENV_MATERIALS.LABEL.flammability;
   if(p.intangible&&action!=='restore')return 'it has no physical substance';
   if(action==='ignite'&&p.flammability<2)return `${F[p.flammability]}: it does not sustain flame`;
@@ -363,12 +399,25 @@ const ENV=(()=>{
  }
  function eligible(ob,action,o=ob.state(),opts={}){
   if(!ACTIONS[ob.kind].includes(action))return{ok:false,reason:`a ${ob.kind} cannot be told to ${action}`};
-  const n=next(o,ob.kind,action);if(!n)return{ok:false,reason:`not possible while ${label(o).toLowerCase()}`};
+  const n=next(o,ob.kind,action);if(!n)return{ok:false,reason:`not possible while ${label(o,ob).toLowerCase()}`};
   const guard=protectionBlocks(ob,action,opts);if(guard)return{ok:false,reason:guard,protection:ob.protection};
   const block=opts.force?null:materialBlocks(ob,action);if(block)return{ok:false,reason:block};
   return{ok:true,next:n};
  }
- const label=o=>STATE_LABEL[o.s]+(o.f?', burning':'');
+ function label(o,ob){
+  if(ob?.kind==='secretDoor'&&o.s==='intact'){
+   if(!o.disc)return 'Undiscovered';
+   return o.o?'Open':'Discovered · closed';
+  }
+  if(ob?.physical?.isPartialBurn&&(o.f||o.b||o.s==='scorched'||o.s==='charred')){
+   const bp=cap(ob.physical.burnPart||'wood'),rp=ob.physical.resistPart||'metal';
+   if(o.s==='scorched')return o.f?`${bp} scorched, burning`:`${bp} scorched`;
+   if(o.s==='charred')return o.f?`${bp} charred, burning`:`${bp} charred`;
+   if(o.s==='wrecked'&&o.b)return o.f?`${bp} burnt, embers (${rp} intact)`:`${bp} burnt (${rp} intact)`;
+   if(o.f)return `${bp} burning`;
+  }
+  return STATE_LABEL[o.s]+(o.f?', burning':'');
+ }
  const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
  const toWorld=(ob,pts,pose=ob.pose())=>pts.map(([x,y])=>{const[u,v]=rot(x,y,pose.rot);return[pose.x+u,pose.y+v]});
  function segOf(ob,[[ax,ay],[bx,by]],pose){const[a,b]=toWorld(ob,[[ax,ay],[bx,by]],pose);return[a[0],a[1],b[0],b[1]]}
@@ -396,10 +445,10 @@ const ENV=(()=>{
   const rooms=SCENES.find(s=>s.id===floorOf(ob.host))?.rooms||[];
   return[1,-1].map(k=>rooms.find(r=>inRects(shapeOf(r),m[0]+n[0]*k*34,m[1]+n[1]*k*34))||null);
  }
- const passable=(ob,o=ob.state())=>ob.kind==='door'?o.s==='wrecked':ob.kind==='wall'?o.s==='breached':false;
+ const passable=(ob,o=ob.state())=>ob.kind==='door'?o.s==='wrecked':ob.kind==='wall'?o.s==='breached':ob.kind==='secretDoor'?(o.s==='breached'||!!o.o):false;
  /* Determine which damage states are reachable so unreachable sprites are not compiled into the page. */
  function keepSpriteState(ob,spriteKey){
-  if(/:intact$/.test(spriteKey))return true;
+  if(/:intact$/.test(spriteKey)||/:discovered$/.test(spriteKey))return true;
   if(ob.protection==='indestructible')return false;
   const p=ob.physical,s=spriteKey.split(':').pop();
   if((s==='scorched'||s==='charred'||s==='wreckedBurnt')&&p.flammability===0&&ob.kind!=='vegetation'&&!ob.allowForceBurn)return false;
@@ -409,7 +458,7 @@ const ENV=(()=>{
  }
  function set(cfg){
   const host=cfg.host,objects=[];
-  const fresh=()=>({s:'intact',f:0,b:0,o:0});
+  const fresh=()=>({s:'intact',f:0,b:0,o:0,disc:0});
   const blank=()=>({o:Object.fromEntries(objects.map(ob=>[ob.id,fresh()])),d:[],h:[],n:0});
   const st=()=>{const s=roomState(host);if(!s.env)s.env=blank();for(const ob of objects)s.env.o[ob.id]??=fresh();return s.env};
   const A=()=>{let a;inRoom(host,()=>{a=anim});a.env??={door:{},smoke:{},shown:{}};return a.env};
@@ -422,12 +471,22 @@ const ENV=(()=>{
    const ob={...spec,set:null,host,physical:ENV_MATERIALS.resolve(spec),compiledStates:new Set(),
     state:()=>st().o[spec.id],
     pose(){
-     if(spec.kind!=='door')return{x:spec.x,y:spec.y,rot:spec.rot||0};
-     const open=this.state().s==='wrecked'?0:(A().door[spec.id]??this.state().o),a=(spec.rot||0)+(spec.swing||1)*open*1.45;
-     return{x:spec.hinge[0]+Math.cos(a)*spec.arm,y:spec.hinge[1]+Math.sin(a)*spec.arm,rot:a};
+     if(spec.kind==='door'){
+      const open=this.state().s==='wrecked'?0:(A().door[spec.id]??this.state().o),a=(spec.rot||0)+(spec.swing||1)*open*1.45;
+      return{x:spec.hinge[0]+Math.cos(a)*spec.arm,y:spec.hinge[1]+Math.sin(a)*spec.arm,rot:a};
+     }
+     if(spec.kind==='secretDoor'){
+      const open=this.state().s==='breached'?0:(A().door[spec.id]??this.state().o);
+      if(!open)return{x:spec.x,y:spec.y,rot:spec.rot||0};
+      const baseRot=spec.rot||0,arm=spec.arm??(spec.len/2);
+      const hx=spec.hinge?spec.hinge[0]:spec.x-Math.cos(baseRot)*arm,hy=spec.hinge?spec.hinge[1]:spec.y-Math.sin(baseRot)*arm;
+      const a=baseRot+(spec.swing||1)*open*1.45;
+      return{x:hx+Math.cos(a)*arm,y:hy+Math.sin(a)*arm,rot:a};
+     }
+     return{x:spec.x,y:spec.y,rot:spec.rot||0};
     },
     centre(){return OPENINGS.includes(spec.kind)?[(spec.line[0][0]+spec.line[1][0])/2,(spec.line[0][1]+spec.line[1][1])/2]:[spec.x,spec.y]},
-    radius:spec.kind==='wall'?spec.len/2:Math.hypot(...(spec.size||[spec.w||56,20]))/2
+    radius:(spec.kind==='wall'||spec.kind==='secretDoor')?spec.len/2:Math.hypot(...(spec.size||[spec.w||56,20]))/2
    };
    objects.push(ob);OBJ.set(ob.id,ob);
   }
@@ -458,18 +517,27 @@ const ENV=(()=>{
   S.layers={
    architecture:()=>[
     ...st().d.map(d=>({id:'env-decal-'+d.id,x:d.x,y:d.y,rot:d.rot,scale:d.sc,sprite:`env:decal:${d.k}:${d.v}`})),
-    ...objects.filter(ob=>['wall','window','door'].includes(ob.kind)).map(item)
+    ...objects.filter(ob=>['wall','secretDoor','window','door'].includes(ob.kind)).map(item)
    ],
-   furniture:()=>objects.filter(ob=>!['wall','window','door'].includes(ob.kind)).map(item)
+   furniture:()=>objects.filter(ob=>!['wall','secretDoor','window','door'].includes(ob.kind)).map(item)
   };
   S.doors=()=>objects.filter(ob=>OPENINGS.includes(ob.kind)).map(ob=>{
    const o=ob.state(),[a,b]=ob.line;
    if(ob.kind==='wall')return{a,b,open:o.s==='breached'?Math.min(1,(ob.breach||ob.len*.55)/ob.len):0,reveal:false};
-   return o.s==='wrecked'?{a,b,open:1,reveal:false}:{a,b,open:A().door[ob.id]??o.o};
+   const raw=A().door[ob.id]??o.o,open=raw<.01?0:raw;
+   if(ob.kind==='secretDoor')return o.s==='breached'?{a,b,open:Math.min(1,(ob.breach||ob.len*.55)/ob.len),reveal:false}:{a,b,open,reveal:false};
+   return o.s==='wrecked'?{a,b,open:1,reveal:false}:{a,b,open};
   });
-  S.hits=()=>objects.filter(ob=>ob.kind==='door'&&ob.state().s!=='wrecked').map(ob=>{const[x,y]=ob.centre();return{id:ob.id,label:ob.name,x,y,w:64,h:64,click(){const o=ob.state();o.o=o.o?0:1;save()}}});
+  S.hits=()=>objects.filter(ob=>(ob.kind==='door'&&ob.state().s!=='wrecked')||(ob.kind==='secretDoor'&&ob.state().disc&&ob.state().s!=='breached')).map(ob=>{
+   const[x,y]=ob.centre();
+   if(ob.kind==='secretDoor'){
+    const vert=Math.abs(Math.sin(ob.rot||0))>.7,hw=Math.max(vert?56:ob.len,56),hh=Math.max(vert?ob.len:56,56);
+    return{id:ob.id,label:ob.name,x,y,w:hw,h:hh,cursor:'pointer',click(){apply({action:ob.state().o?'close':'open',ids:[ob.id],source:'Player'})}};
+   }
+   return{id:ob.id,label:ob.name,x,y,w:64,h:64,click(){const o=ob.state();o.o=o.o?0:1;save()}};
+  });
   S.enter=()=>{
-   const a=A();for(const ob of objects){if(ob.kind==='door')a.door[ob.id]=ob.state().o}a.smoke={};a.shown={};
+   const a=A();for(const ob of objects){if(ob.kind==='door'||ob.kind==='secretDoor')a.door[ob.id]=ob.state().o}a.smoke={};a.shown={};
    settle([...objects.map(spriteFor),...st().d.map(d=>`env:decal:${d.k}:${d.v}`)]);
    if(typeof BDB_UNDO==='object'){
     const have=new Set(BDB_UNDO.list().filter(e=>e.kind==='env').map(e=>e.id));
@@ -478,8 +546,8 @@ const ENV=(()=>{
    }
    scheduleExpiry();
   };
-  S.animating=()=>objects.some(ob=>ob.kind==='door'&&ob.state().s!=='wrecked'&&Math.abs((A().door[ob.id]??0)-ob.state().o)>.003);
-  S.update=(t,dt)=>{const a=A();for(const ob of objects)if(ob.kind==='door')a.door[ob.id]=approach(a.door[ob.id]??0,ob.state().o,3.2,dt)};
+  S.animating=()=>objects.some(ob=>(ob.kind==='door'&&ob.state().s!=='wrecked'||ob.kind==='secretDoor'&&ob.state().s!=='breached')&&Math.abs((A().door[ob.id]??0)-ob.state().o)>.003);
+  S.update=(t,dt)=>{const a=A();for(const ob of objects)if(ob.kind==='door'||ob.kind==='secretDoor'){const v=approach(a.door[ob.id]??0,ob.state().o,3.2,dt);a.door[ob.id]=Math.abs(v-ob.state().o)<.005?ob.state().o:v}};
   S.lights=()=>{
    let n=0;
    for(const ob of objects){
@@ -496,9 +564,10 @@ const ENV=(()=>{
   S.atmosphere=(t,dt)=>{
    for(const ob of objects){
     const o=ob.state();if(!o.f)continue;
-    const k=(o.s==='wrecked'?.7:ob.kind==='vegetation'?.9:1.15)*(.5+.5*ob.physical.burnShare);
+    const partialEmbers=ob.physical.isPartialBurn&&o.s==='wrecked'&&o.b;
+    const k=(partialEmbers?.45:o.s==='wrecked'?.7:ob.kind==='vegetation'?.9:1.15)*(.5+.5*ob.physical.burnShare);
     firePoints(ob).forEach(([x,y],i)=>flame(x,y,i*2.3+ob.radius,t,dt,k));
-    if(Math.random()<dt*5){const[x,y]=ob.centre();spark({x:x+rr(-ob.radius,ob.radius)*.5,y:y+rr(-ob.radius,ob.radius)*.4,vx:Math.random()*20-10,vy:-30-Math.random()*30,d:1.8,r:1.4,c:'#ffb347'})}
+    if(Math.random()<dt*(partialEmbers?2.5:5)){const[x,y]=ob.centre();spark({x:x+rr(-ob.radius,ob.radius)*.5,y:y+rr(-ob.radius,ob.radius)*.4,vx:Math.random()*20-10,vy:-30-Math.random()*30,d:1.8,r:1.4,c:'#ffb347'})}
    }
   };
   S.draw=t=>{
@@ -514,17 +583,22 @@ const ENV=(()=>{
   S.reset=()=>{const a=A();a.smoke={};a.door={};a.shown={}};
   /* Standardized object rows for the Interactions tab (primary action on row, all environmental actions in DM context menu). */
   S.dmObjects=()=>objects.map(ob=>{
-   const o=ob.state(),[x,y]=ob.centre(),acts=[];
+   const o=ob.state(),[x,y]=ob.centre(),pose=ob.pose(),acts=[];
    if(ob.kind==='door'&&o.s!=='wrecked')acts.push({hit:ob.id,label:o.o?'Close':'Open',active:!!o.o,primary:true});
-   else if(o.f)acts.push({cmd:`env:extinguish:${ob.id}`,label:'Extinguish',active:true,primary:true});
+   else if(ob.kind==='secretDoor'&&o.s!=='breached'){
+    if(!o.disc)acts.push({cmd:`env:discover:${ob.id}`,label:'Discover',primary:true});
+    else acts.push({cmd:`env:${o.o?'close':'open'}:${ob.id}`,label:o.o?'Close':'Open',active:!!o.o,primary:true});
+   }
+   else if(o.f)acts.push({cmd:`env:extinguish:${ob.id}`,label:actionLabel(ob,'extinguish'),active:true,primary:true});
    else if(o.s!=='intact')acts.push({cmd:`env:restore:${ob.id}`,label:'Restore',primary:true});
-   const tone=o.f?'danger':o.s!=='intact'?'warn':ob.protection?'accent':'';
+   const tone=o.f?'danger':o.s!=='intact'?'warn':(ob.kind==='secretDoor'&&!o.disc)||ob.protection?'accent':'';
    const protTag=ob.protection?PROTECTION[ob.protection].label:null;
+   const sz=ob.size||((ob.kind==='wall'||ob.kind==='secretDoor')?[ob.len,42]:[ob.w||56,28]);
    return{
-    id:ob.id,name:ob.name,x,y,envId:ob.id,
-    status:label(o),tone,
+    id:ob.id,name:ob.name,x,y,size:sz,rot:pose.rot||0,envId:ob.id,
+    status:label(o,ob),tone,
     material:ob.physical.primary+(protTag?' · '+protTag:''),
-    effects:o.f?['Burning']:[],
+    effects:o.f?[ob.physical.isPartialBurn?cap(ob.physical.burnPart)+' burning':'Burning']:[],
     actions:acts
    };
   });
@@ -541,7 +615,8 @@ const ENV=(()=>{
   return S;
  }
  function spriteFor(ob,o=ob.state()){
-  const want=o.s==='wrecked'&&BURN_KINDS.includes(ob.kind)?ENV_ART.name(ob.id,o.b?'wreckedBurnt':'wrecked'):ENV_ART.name(ob.id,o.s);
+  const want=ob.kind==='secretDoor'&&o.s==='intact'&&o.disc?ENV_ART.name(ob.id,'discovered'):
+   o.s==='wrecked'&&BURN_KINDS.includes(ob.kind)?ENV_ART.name(ob.id,o.b?'wreckedBurnt':'wrecked'):ENV_ART.name(ob.id,o.s);
   if(!ob.compiledStates||ob.compiledStates.has(want))return want;
   const fallback=o.s==='wrecked'?ENV_ART.name(ob.id,'wrecked'):ENV_ART.name(ob.id,'intact');
   return ob.compiledStates.has(fallback)?fallback:ENV_ART.name(ob.id,'intact');
@@ -586,8 +661,8 @@ const ENV=(()=>{
  }
  const decalSeq=st=>'d'+(++st.n);
  function addDecal(st,k,x,y,sc,of,key){const h=hashText(key)>>>0;const d={id:decalSeq(st),k,v:h%ENV_ART.DECALS[k],x,y,rot:(h%628)/100,sc,of};st.d.push(d);return d}
- const pick=o=>({s:o.s,f:o.f,b:o.b,o:o.o||0});
- const same=(a,b)=>a.s===b.s&&a.f===b.f&&a.b===b.b&&(a.o||0)===(b.o||0);
+ const pick=o=>({s:o.s,f:o.f,b:o.b,o:o.o||0,disc:o.disc||0});
+ const same=(a,b)=>a.s===b.s&&a.f===b.f&&a.b===b.b&&(a.o||0)===(b.o||0)&&(a.disc||0)===(b.disc||0);
  const linkRef=(S,k)=>Array.isArray(k)?k:[S.host,k];
  const linkGet=(S,k)=>{const[r,key]=linkRef(S,k);return JSON.stringify(roomState(r)[key]??null)};
  const linkSet=(S,k,v)=>{const[r,key]=linkRef(S,k);roomState(r)[key]=JSON.parse(v)};
@@ -676,8 +751,14 @@ const ENV=(()=>{
    if(ob.kind==='door'){
     const[a,b]=ob.line,open=o.s==='wrecked'||o.o>=.5;
     openings.push({id:ob.id,kind:'doorway',a,b,passable:open,state:o.s});if(!open)barriers.push({id:ob.id,seg:[...a,...b]});
-   }else if(ob.kind==='wall'){
+   }else if(ob.kind==='wall'||ob.kind==='secretDoor'){
     const[[ax,ay],[bx,by]]=ob.line;
+    if(ob.kind==='secretDoor'&&o.s!=='breached'){
+     const open=o.o>=.5;
+     openings.push({id:ob.id,kind:'secretDoor',a:[ax,ay],b:[bx,by],passable:open,discovered:!!o.disc,state:o.s});
+     if(!open)barriers.push({id:ob.id,seg:[ax,ay,bx,by]});
+     continue;
+    }
     if(o.s!=='breached'){barriers.push({id:ob.id,seg:[ax,ay,bx,by]});continue}
     const l=Math.hypot(bx-ax,by-ay),dx=(bx-ax)/l,dy=(by-ay)/l,mx=(ax+bx)/2,my=(ay+by)/2,g=(ob.breach||ob.len*.55)/2;
     barriers.push({id:ob.id,seg:[ax,ay,mx-dx*g,my-dy*g]},{id:ob.id,seg:[mx+dx*g,my+dy*g,bx,by]});
@@ -727,10 +808,11 @@ const ENV=(()=>{
     const acts=ACTIONS[ob.kind].filter(a=>eligible(ob,a,o).ok);
     const gated=ob.protection==='puzzle'||ob.protection==='warded'?ACTIONS[ob.kind].filter(a=>!acts.includes(a)&&eligible(ob,a,o,{force:true,authorize:true}).ok):[];
     for(const a of acts){
-     out.push({label:ACTION_LABEL[a],group:'Environment',danger:a==='destroy'||a==='break'||a==='breach',run:()=>apply({action:a,ids:[ob.id],source:'DM'})});
+     const grp=['discover','conceal','open','close'].includes(a)?'Secret passage':'Environment';
+     out.push({label:actionLabel(ob,a),group:grp,danger:a==='destroy'||a==='break'||a==='breach',run:()=>apply({action:a,ids:[ob.id],source:'DM'})});
     }
     for(const a of gated){
-     out.push({label:ACTION_LABEL[a]+(ob.protection==='puzzle'?' (authorize)':' (override)'),group:'Protected',danger:true,run:()=>apply({action:a,ids:[ob.id],source:'DM',force:true,authorize:[ob.id]})});
+     out.push({label:actionLabel(ob,a)+(ob.protection==='puzzle'?' (authorize)':' (override)'),group:'Protected',danger:true,run:()=>apply({action:a,ids:[ob.id],source:'DM',force:true,authorize:[ob.id]})});
     }
     if(ob.protection==='indestructible')out.push({label:'Indestructible',group:'Protected',disabled:true});
     if(o.f){
