@@ -335,10 +335,11 @@ const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
 let panning=null,lastRightDragMoved=false;
-hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(ready&&!dragging&&(e.button===1||e.button===2)){e.preventDefault();panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(e.button===1)hit.style.cursor='move';return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){if(!panning.moved&&Math.hypot(e.clientX-panning.x0,e.clientY-panning.y0)>5){panning.moved=true;hit.style.cursor='move'}if(panning.moved){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY}return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(ready&&!dragging&&(e.button===1||e.button===2)){lastRightDragMoved=false;panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,ptr:e.pointerId};if(e.button===1){e.preventDefault();try{hit.setPointerCapture(e.pointerId)}catch{}hit.style.cursor='move'}return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
+hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){if(!panning.moved&&Math.hypot(e.clientX-panning.x0,e.clientY-panning.y0)>7){panning.moved=true;try{hit.setPointerCapture(e.pointerId)}catch{}hit.style.cursor='move'}if(panning.moved){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY}return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
 hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){lastRightDragMoved=!!panning.moved;panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
-hit.oncontextmenu=e=>{e.preventDefault();const moved=lastRightDragMoved;lastRightDragMoved=false;if(!ready||moved||!dmMapMode||!DM||DM.closed)return;const[wx,wy]=pt(e);dmOpenWorldContextMenu(document,wx,wy,e.clientX,e.clientY)};
+hit.oncontextmenu=e=>{e.preventDefault();const moved=!!(panning?.moved||lastRightDragMoved);lastRightDragMoved=false;if(!ready||moved||!dmMapMode||!DM||DM.closed)return;const[wx,wy]=pt(e);dmOpenWorldContextMenu(document,wx,wy,e.clientX,e.clientY)};
+document.addEventListener('pointerdown',e=>{if(dmCtx?.doc===document&&!e.target.closest?.('#dm-ctx-menu'))dmCloseContextMenu(document,false)});
 addEventListener('wheel',e=>{if(!started)return;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 hit.onpointercancel=()=>{panning=null;lastRightDragMoved=false;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
 $('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
@@ -473,6 +474,7 @@ function dmEnsureMenuHost(d){
 }
 function dmCloseContextMenu(d,restoreFocus=false){
  if(!dmCtx)return;
+ if(d&&dmCtx.doc!==d)return;
  const targetDoc=d||dmCtx.doc;
  const menu=targetDoc?.getElementById?.('dm-ctx-menu'),opener=dmCtx.opener;
  if(menu){menu.hidden=true;menu.innerHTML=''}
@@ -498,7 +500,8 @@ function dmOpenContextMenu(d,title,status,target,baseItems,x,y,opener=null){
  dmCloseContextMenu(dmCtx?.doc||d,false);
  if(dmLocOpen&&DM&&!DM.closed)dmSetLocOpen(DM.document,false);
  const extra=DM_ACTIONS.resolve(target);
- const items=[...baseItems,...extra].filter(Boolean);
+ const seenLabels=new Set();
+ const items=[...baseItems,...extra].filter(it=>{if(!it)return false;const k=(it.label||'').toLowerCase();if(k&&seenLabels.has(k))return false;if(k)seenLabels.add(k);return true});
  if(!items.length)return;
  const menu=dmEnsureMenuHost(d);if(!menu)return;
  dmCtx={doc:d,items,target,opener};
