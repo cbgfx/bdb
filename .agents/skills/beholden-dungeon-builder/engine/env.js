@@ -189,8 +189,9 @@ const ENV_ART=(()=>{
  function dust(L,rx,ry){const g=L.a.createRadialGradient(0,0,0,0,0,Math.max(rx,ry));g.addColorStop(0,'rgba(170,158,140,.28)');g.addColorStop(1,'rgba(170,158,140,0)');L.a.save();L.a.scale(1,ry/rx);L.a.fillStyle=g;L.a.fill(circle(0,0,rx));L.a.restore()}
  const N=(id,s)=>`env:${id}:${s}`;
  const seedOf=id=>(hashText('env:'+id)>>>0)%100000;
+ const artSeed=spec=>seedOf(spec.artKey||(spec.asset?`${spec.kind}:${spec.asset}:${(spec.size||[]).join('x')}:${spec.w||''}:${spec.len||''}`:spec.id));
  function burnable(spec){
-  const {id,paint}=spec,[w,h]=spec.size,s0=seedOf(id),bw=w+24,bh=h+24,wide=Math.max(w,h)*.45+40;
+  const {id,paint}=spec,[w,h]=spec.size,s0=artSeed(spec),bw=w+24,bh=h+24,wide=Math.max(w,h)*.45+40;
   const intactL=()=>spriteLayer(bw,bh,L=>paint(L),s0);
   const charredL=()=>spriteLayer(bw,bh,L=>{paint(L);reseed(s0+3);burnLayer(L,spec,L=>{char(L,.9,w,h,7);bites(L,w,h,spec.kind==='vegetation'?7:5,Math.min(w,h)*.14)})},s0);
   const standsInAsh=(spec.physical?.resists||[]).reduce((n,c)=>n+c.share,0)>=.5;
@@ -219,7 +220,7 @@ const ENV_ART=(()=>{
   };
  }
  function door(spec){
-  const {id,paint}=spec,[w,h]=spec.size,s0=seedOf(id),bw=w+24,bh=h+24,side=spec.debrisSide||1,stub=spec.stub||14;
+  const {id,paint}=spec,[w,h]=spec.size,s0=artSeed(spec),bw=w+24,bh=h+24,side=spec.debrisSide||1,stub=spec.stub||14;
   const out=burnable({...spec,kind:'door'});
   const intactL=()=>spriteLayer(bw,bh,L=>paint(L),s0);
   const charredL=()=>spriteLayer(bw,bh,L=>{paint(L);reseed(s0+3);burnLayer(L,spec,L=>char(L,.9,w,h,7))},s0);
@@ -244,7 +245,7 @@ const ENV_ART=(()=>{
   return out;
  }
  function windowGlassSet(spec){
-  const {id}=spec,gw=spec.w||56,s0=seedOf(id),make=()=>windowGlass(gw),paint=fromSprite(make);
+  const {id}=spec,gw=spec.w||56,s0=artSeed(spec),make=()=>windowGlass(gw),paint=fromSprite(make);
   return{
    [N(id,'intact')]:()=>spriteLayer(gw+8,28,L=>paint(L),s0),
    [N(id,'cracked')]:()=>spriteLayer(gw+8,28,L=>{
@@ -263,7 +264,7 @@ const ENV_ART=(()=>{
   };
  }
  function wallSection(spec){
-  const {id,len}=spec,s0=seedOf(id),tone=spec.tone,gap=spec.breach||Math.min(110,len*.55),bh=42+170;
+  const {id,len}=spec,s0=artSeed(spec),tone=spec.tone,gap=spec.breach||Math.min(110,len*.55),bh=42+170;
   const paint=L=>{
    fill(L,box(-len/2,-21,len,42),INK,mat(150));
    at(L,-len/2,21,()=>wallSlab(L,len,{tone}));
@@ -306,13 +307,13 @@ const ENV_ART=(()=>{
   }
   return out;
  }
- function decals(){
-  const out={};
-  for(let v=0;v<4;v++)out[`env:decal:scorch:${v}`]=()=>spriteLayer(150,150,L=>scorch(L,66),900+v);
-  for(let v=0;v<2;v++)out[`env:decal:ash:${v}`]=()=>spriteLayer(90,70,L=>ash(L,36,24,5),910+v);
-  for(let v=0;v<2;v++)out[`env:decal:shards:${v}`]=()=>spriteLayer(110,80,L=>{const g=spriteLayer(64,28,L2=>fromSprite(()=>windowGlass(56))(L2),920);scatter(L,g,{n:14,from:[-28,-7,56,14],to:[-46,-30,92,60],size:[4,10],shadow:false});free(g)},925+v);
-  for(let v=0;v<2;v++)out[`env:decal:splinters:${v}`]=()=>spriteLayer(90,90,L=>place(L,'brokenFurniture',0,0,{rot:v*1.7}),930+v);
-  for(let v=0;v<2;v++)out[`env:decal:rubble:${v}`]=()=>spriteLayer(120,110,L=>place(L,'rubble',0,0,{n:10,rot:v*2.1,scale:1.1}),940+v);
+ function decals(kinds){
+  const want=kinds?new Set(kinds):null,out={};
+  if(!want||want.has('scorch'))for(let v=0;v<4;v++)out[`env:decal:scorch:${v}`]=()=>spriteLayer(150,150,L=>scorch(L,66),900+v);
+  if(!want||want.has('ash'))for(let v=0;v<2;v++)out[`env:decal:ash:${v}`]=()=>spriteLayer(90,70,L=>ash(L,36,24,5),910+v);
+  if(!want||want.has('shards'))for(let v=0;v<2;v++)out[`env:decal:shards:${v}`]=()=>spriteLayer(110,80,L=>{const g=spriteLayer(64,28,L2=>fromSprite(()=>windowGlass(56))(L2),920);scatter(L,g,{n:14,from:[-28,-7,56,14],to:[-46,-30,92,60],size:[4,10],shadow:false});free(g)},925+v);
+  if(!want||want.has('splinters'))for(let v=0;v<2;v++)out[`env:decal:splinters:${v}`]=()=>spriteLayer(90,90,L=>place(L,'brokenFurniture',0,0,{rot:v*1.7}),930+v);
+  if(!want||want.has('rubble'))for(let v=0;v<2;v++)out[`env:decal:rubble:${v}`]=()=>spriteLayer(120,110,L=>place(L,'rubble',0,0,{n:10,rot:v*2.1,scale:1.1}),940+v);
   return out;
  }
  const DECALS={scorch:4,ash:2,shards:2,splinters:2,rubble:2};
@@ -485,10 +486,15 @@ const ENV=(()=>{
      if(spec.kind==='secretDoor'){
       const open=this.state().s==='breached'?0:(A().door[spec.id]??this.state().o);
       if(!open)return{x:spec.x,y:spec.y,rot:spec.rot||0};
-      const baseRot=spec.rot||0,arm=spec.arm??(spec.len/2);
-      const hx=spec.hinge?spec.hinge[0]:spec.x-Math.cos(baseRot)*arm,hy=spec.hinge?spec.hinge[1]:spec.y-Math.sin(baseRot)*arm;
-      const a=baseRot+(spec.swing||1)*open*1.45;
-      return{x:hx+Math.cos(a)*arm,y:hy+Math.sin(a)*arm,rot:a};
+      const baseRot=spec.rot||0;
+      if(spec.mechanism==='swing'){
+       const arm=spec.arm??(spec.len/2);
+       const hx=spec.hinge?spec.hinge[0]:spec.x-Math.cos(baseRot)*arm,hy=spec.hinge?spec.hinge[1]:spec.y-Math.sin(baseRot)*arm;
+       const a=baseRot+(spec.swing||1)*open*1.45;
+       return{x:hx+Math.cos(a)*arm,y:hy+Math.sin(a)*arm,rot:a};
+      }
+      const dir=spec.slideDir??-1,dist=spec.slideDist??spec.len*.92;
+      return{x:spec.x+Math.cos(baseRot)*dir*open*dist,y:spec.y+Math.sin(baseRot)*dir*open*dist,rot:baseRot};
      }
      return{x:spec.x,y:spec.y,rot:spec.rot||0};
     },
@@ -500,7 +506,8 @@ const ENV=(()=>{
   const S={host,objects,spreadRadius:cfg.spreadRadius??240,st,initial:blank,linked:cfg.linked||[],A};
   for(const ob of objects)ob.set=S;
   SETS.push(S);
-  const all={...ENV_ART.decals()};
+  const needDecals=cfg.decals||(objects.some(ob=>ob.physical.flammability>=2)?['scorch']:[]);
+  const all={...ENV_ART.decals(needDecals)};
   for(const ob of objects){
    for(const[k,f]of Object.entries(ENV_ART.sprites(ob))){
     if(keepSpriteState(ob,k)){all[k]=f;ob.compiledStates.add(k)}
