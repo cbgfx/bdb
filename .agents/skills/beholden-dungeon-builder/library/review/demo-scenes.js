@@ -250,11 +250,10 @@ const FurnishedScenes=[
   walls(L, [[[1200, 180], [1200, 480]], [[1200, 620], [1200, 900]]]);
 
   // Taproom (west): bar counter + refined tapped tavern kegs & small ale keg
-  place(L, 'tavernCounter', 490, 345, { w: 230 });
-  place(L, 'tavernCounter', 655, 373, { corner: true });
-  for (const x of [395, 455, 515, 575]) place(L, 'barStool', x, 402);
-  place(L, 'smallAleKeg', 405, 340);
-  place(L, 'tankardCluster', 475, 340); place(L, 'servingTray', 565, 340);
+  // the corner module turns back to the north wall at its east end; patrons sit to the south and east
+  place(L, 'tavernCounter', 500, 330, { w: 265, d: 130, corner: true });
+  for (const x of [395, 455, 515, 575]) place(L, 'barStool', x, 424);
+  place(L, 'barStool', 664, 330);
   // 3 refined tapped tavern kegs behind the bar!
   place(L, 'tappedTavernKeg', 340, 238);
   place(L, 'tappedTavernKeg', 475, 238);

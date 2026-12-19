@@ -8,7 +8,7 @@ const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false});
 /* CAM maps world units to the canvas: [left, top, 2/width, 2/height] of the part of the floor the canvas shows */
 let CAM=[0,0,1/960,1/540],VIEWR=[0,0,W,H],LIGHTCULL=null;
 const VS=`attribute vec2 p;uniform vec4 r,cam;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4((w.x-cam.x)*cam.z-1.,1.-(w.y-cam.y)*cam.w,0.,1.);}`;
-const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform vec4 ocr;uniform vec2 fsz;uniform float glow,amb,alpha,occ,sky,so,wet,snw;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
+const FS=`precision highp float;varying vec2 uv,w;uniform sampler2D A,M;uniform vec2 px;uniform highp vec2 rot;uniform vec4 clip;uniform sampler2D OC,SK;uniform vec4 ocr;uniform vec2 fsz;uniform float glow,amb,alpha,occ,sky,so,wet,snw,obj;uniform vec3 SD,SC,MD,MC,KC;uniform vec3 ambc,LP[${NL}],LC[${NL}];uniform float LR[${NL}];
 float h(vec2 o){return texture2D(M,uv+o*px).r;}
 float r2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r2(i),r2(i+vec2(1,0)),f.x),mix(r2(i+vec2(0,1)),r2(i+vec2(1,1)),f.x),f.y);}
@@ -16,7 +16,7 @@ void main(){if(w.x<clip.x||w.x>clip.z||w.y<clip.y||w.y>clip.w)discard;
 vec4 a=texture2D(A,uv);if(a.a<.004)discard;vec3 m=texture2D(M,uv).rgb;
 vec2 g=vec2(h(vec2(1.5,0))-h(vec2(-1.5,0)),h(vec2(0,1.5))-h(vec2(0,-1.5)))*3.2+vec2(h(vec2(5,0))-h(vec2(-5,0)),h(vec2(0,5))-h(vec2(0,-5)))*1.4;
 g=vec2(g.x*rot.x-g.y*rot.y,g.x*rot.y+g.y*rot.x);
-vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w*fsz,.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.36*(smoothstep(.55,.98,n.z)-.5);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);float inkKeep=smoothstep(.08,.24,l);float notWater=1.-smoothstep(.58,.82,m.g);float elevCap=so>.5?1.:mix(1.,.36,smoothstep(.66,.84,m.r))*mix(1.,smoothstep(.82,.99,n.z),smoothstep(.66,.82,m.r));float k=snw*o*(smoothstep(.48,.74,c)*.64+.08)*inkKeep*notWater*elevCap;a.rgb=mix(a.rgb,vec3(.9,.93,.98)*(.86+.18*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.45));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
+vec3 n=normalize(vec3(-g,1.));vec4 s=vec4(0.);if(sky>.5)s=so>.5?vec4(1.):texture2D(SK,clamp(w*fsz,.001,.999));float sh=m.g;if(sky>.5){float o=s.r;if(snw>.001){float dr=vn(w/90.)*.55+vn(w/31.)*.3+vn(w/9.)*.15;float c=dr+.36*(smoothstep(.55,.98,n.z)-.5);float l=dot(a.rgb,vec3(.3,.55,.15))/max(a.a,.01);float inkKeep=smoothstep(.08,.24,l);float notWater=1.-smoothstep(.58,.82,m.g);float elevCap=so>.5?1.:mix(1.,.36,smoothstep(.66,.84,m.r))*mix(1.,smoothstep(.82,.99,n.z),smoothstep(.66,.82,m.r));float k=snw*o*(smoothstep(.48,.74,c)*.64+.08)*inkKeep*notWater*elevCap*(1.-.42*obj*(1.-so));vec3 hue=mix(vec3(1.),a.rgb/max(dot(a.rgb,vec3(.3,.55,.15)),.01),.1*obj*(1.-so));a.rgb=mix(a.rgb,vec3(.9,.93,.98)*hue*(.86+.18*l)*a.a,k);n=normalize(mix(n,vec3(0.,0.,1.),k*.45));}if(wet>.001){a.rgb*=1.-.3*wet*o;sh=max(sh,wet*o*.6);}}
 vec3 L=ambc*amb*(1.-s.r)*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));vec3 sp=vec3(0.);
 for(int i=0;i<${NL};i++){if(LR[i]<1.)break;vec3 d=LP[i]-vec3(w,m.r*34.);float l=length(d);if(l>=LR[i])continue;float f=1.-l/LR[i];f*=f;if(occ>.5&&so<.5){float fi=float(i);vec2 q=(vec2(clamp((w.x-ocr.x)*ocr.z,.002,.998),1.-clamp((w.y-ocr.y)*ocr.w,.002,.998))+vec2(mod(floor(fi/4.),4.),floor(fi/16.)))/vec2(4.,2.);vec4 o=texture2D(OC,q);float ch=mod(fi,4.);f*=ch<.5?o.r:ch<1.5?o.g:ch<2.5?o.b:o.a;if(f==0.)continue;}d/=l;float k=max(dot(n,d),0.);L+=LC[i]*f*k;sp+=LC[i]*f*pow(max(dot(n,normalize(d+vec3(0,0,1))),0.),34.)*sh;}
 if(sky>.5){L+=KC*s.r*(.72+.28*n.z+dot(n.xy,vec2(-.25,-.3)));L+=SC*s.g*max(dot(n,SD),0.)+MC*s.b*max(dot(n,MD),0.);sp+=(SC*s.g*pow(max(dot(n,normalize(SD+vec3(0,0,1))),0.),34.)+MC*s.b*pow(max(dot(n,normalize(MD+vec3(0,0,1))),0.),34.))*sh;}
@@ -65,7 +65,8 @@ const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,
 /* lit sprite by top-left corner and size. o: glow (self-light), clip [x0,y0,x1,y1], rot (radians), alpha */
 function draw(s,x,y,w,h,o={}){
  if(typeof s==='string')s=IMG[s];const u=P1.u,r=o.rot||0,k=(s.q||2)/2;gl.useProgram(P1.p);bind(0,s.a);bind(1,s.m);   // k: relief is measured over the same world distance at every resolution
- gl.uniform4f(u.r,x,y,w,h);gl.uniform4f(u.cam,...CAM);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,k/s.w,k/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform4f(u.clip,...(o.clip||[-1e6,-1e6,1e6,1e6]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.uniform4f(u.r,x,y,w,h);gl.uniform4f(u.cam,...CAM);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.px,k/s.w,k/s.h);gl.uniform1f(u.glow,o.glow??1);gl.uniform1f(u.alpha,o.alpha??1);gl.uniform1f(u.so,o.sky?1:0);gl.uniform1f(u.obj,o.ground?0:1);   // obj: not the ground, so snow only dusts it and its shape and colour stay readable
+ gl.uniform4f(u.clip,...(o.clip||[-1e6,-1e6,1e6,1e6]));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 /* Cache the lit floor only when consecutive frames have identical illumination.
    The animated path keeps drawing straight to the display. paint() draws the floor; rect = the world area the canvas shows. */
@@ -90,7 +91,7 @@ function releaseFloorCache(){
  if(c.bright)gl.deleteTexture(c.bright);
  Object.assign(c,{map:null,fb:null,tex:null,bright:null,previous:null,key:null});
 }
-function drawFloor(map,glow,key,scissored,bake=null,paint=()=>draw(map,0,0,FW,FH,{glow}),rect=[0,0,FW,FH]){
+function drawFloor(map,glow,key,scissored,bake=null,paint=()=>draw(map,0,0,FW,FH,{glow,ground:true}),rect=[0,0,FW,FH]){
  const c=FLOOR_CACHE,w=gl.canvas.width,h=gl.canvas.height;
  if(c.map!==map||c.w!==w||c.h!==h){
   releaseFloorCache();Object.assign(c,{map,w,h});

@@ -200,11 +200,13 @@ function chimneyTop(w=74,h=80){return spriteLayer(w+30,h+30,L=>{const b=slab(-w/
  const f=box(-w*.22,-h*.24,w*.44,h*.48,4);fill(L,f,'#060404',mat(30));ink(L,f,6,'#1a1210',mat(170));ink(L,b,2.4)})}
 /* Reusable interactive Woodland Cottage hearth assembly: static masonry (PROPS.hearth),
    animated coals, optional chimneyTop + smoke, dynamic firelight + window illumination,
-   and standardized DM contextual actions (Light / Extinguish). */
+   and standardized DM contextual actions (Light / Extinguish).
+   Place it with room.assemblies:[hearthAssembly({id,x,y,...})]: the engine connects every part.
+   PROPS.hearth alone is only the masonry, and does nothing when clicked. */
 function hearthAssembly(o={}){
  const id=o.id||'fireplace',name=o.name||'Fireplace',x=o.x,y=o.y,rot=o.rot||0;
  const w=o.w||150,d=o.d||70,pot=o.pot??false;
- const stateKey=o.stateKey||'hearthOn',animKey=o.animKey||'hearthFire';
+ const stateKey=o.stateKey||(o.id?id+'On':'hearthOn'),animKey=o.animKey||(o.id?id+'Fire':'hearthFire');   // two hearths in a room stay independent
  const hitR=o.hitR||58,radius=o.radius||520,intensity=o.intensity||2,fireColor=o.color||[1,.6,.3];
  const windows=o.windows||[],chimney=o.chimney||null;
  const ox=-Math.sin(rot),oy=Math.cos(rot);
@@ -212,6 +214,7 @@ function hearthAssembly(o={}){
  const level=(an=anim)=>an[animKey]??(lit()?.99:.12);
  return{
   id,name,x,y,rot,stateKey,animKey,
+  state(){return{[stateKey]:o.lit??true}},
   paint(L){place(L,'hearth',x,y,{rot,w,d,pot})},
   sprites(){
    const s={[id+'_coals']:()=>coals(Math.round(w*.56),Math.round(d*.74))};

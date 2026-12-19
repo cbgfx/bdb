@@ -19,9 +19,9 @@ function run(name,args){
   console.log(output+details);
  }
  fs.appendFileSync(log,'\nExit status: '+String(result.status)+'\n');
- console.log((failed?'FAILED ':'OK     ')+name+'  '+(output.match(/ALL PASS.*|ENGINE MATCHES.*|PASS canonical artwork|PASS material registry.*/)||[''])[0]+'  '+log);
+ console.log((failed?'FAILED ':'OK     ')+name+'  '+(output.match(/ALL PASS.*|ENGINE MATCHES.*|PASS canonical artwork|PASS material registry.*|NOT RUN.*/)||[''])[0]+'  '+log);
 }
-for(const suite of ['check-materials','regression','corrections-regression','tiles-regression','reuse-regression','asset-regression','resource-regression','prepared-art-regression','incremental-regression','spell-regression'])
+for(const suite of ['check-materials','regression','corrections-regression','tiles-regression','reuse-regression','asset-regression','resource-regression','prepared-art-regression','incremental-regression','spell-regression','environment-regression','interaction-regression'])
  run(suite,[path.join(D,suite+'.mjs')]);
 for(const d of dirs)run('example-'+path.relative(E,d).replace(/[\\/]/g,'-'),[path.join(D,'test.mjs'),d,'--isolated']);
 process.exit(bad?1:0);

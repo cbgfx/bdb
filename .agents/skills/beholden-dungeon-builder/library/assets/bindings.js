@@ -1,5 +1,5 @@
 ﻿/* Catalog bindings for the existing painter, reusable cache and room sprite callbacks. */
-const ASSET_PARTS=new Map(), ASSET_FIXTURES=new Map();
+const ASSET_PARTS=new Map(), ASSET_FIXTURES=new Map(), ASSET_OCCLUDERS=new Map();
 const artworkDiagnostics=new Set(), artworkPlacement=new Set(['rot','scale','v','unique']);
 function artworkWarning(message){
  if(artworkDiagnostics.has(message)||artworkDiagnostics.size>=128)return;
@@ -97,6 +97,11 @@ function paintAssetPart(L,id,part,x,y,o={}){
  const index=a.parameters.variant.values.indexOf(assetOptions(a,o).variant);
  const {rot,scale}=artworkTransform(id,o,K.n);
  stamp(L,key,x,y,{rot,scale,v:index});
+ // masonry that belongs to the part blocks light and sight, as the wall around it does
+ if(SIGHT.rec&&ASSET_OCCLUDERS.has(key)){
+  const c=Math.cos(rot||0)*(scale||1),s=Math.sin(rot||0)*(scale||1);
+  for(const [ax,ay,bx,by] of ASSET_OCCLUDERS.get(key))SIGHT.walls.push([x+ax*c-ay*s,y+ax*s+ay*c,x+bx*c-by*s,y+bx*s+by*c]);
+ }
 }
 /* Assign the returned callback to room.sprites. The engine owns its texture lifetime. */
 function assetSprite(id,part,o={}){

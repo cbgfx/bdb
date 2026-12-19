@@ -4,35 +4,110 @@
    barrelSide. All props drawn around 0,0 at 60 units = 5 ft.
    ========================================================================== */
 
-/* Modular tavern bar counter: mode 'straight' (180 x 46) or 'corner' (L-piece 116 x 116) */
+/* One run of tavern bar, along x from x0 to x1. Patrons stand on the +y side. Across its 52 units, from the bartender's side:
+   a low service ledge (-26..-15), the thick polished top (-15..14), its moulded front edge (..17.5), the panelled
+   front set back in shadow (..21) and a brass foot rail on brackets (24). Each part has its own height, so lamps model it. */
+function barRun(L, x0, x1, c, o = {}) {
+ const w = x1 - x0, dark = c.map(v => v * .5), trim = c.map(v => v * .8), top = c.map((v, i) => Math.min(255, v * 1.55 + [22, 22, 20][i]));
+ // service ledge: rough boards, well below the top
+ const ledge = box(x0, -26, w, 14, 1.5);
+ wood(L, ledge, x0, -26, w, 14, dark, { top: 138, ink: 2.4, knots: 0 });
+ // panelled front: posts and sunk panels, in the shade of the top
+ fill(L, box(x0, 14, w, 7.5, 1), '#1b0f0a', mat(84, 12));
+ const bays = Math.max(2, Math.round(w / 34));
+ for (let i = 0; i <= bays; i++) {
+  const x = x0 + 3 + (w - 6) * i / bays;
+  wood(L, box(x - 3, 14, 6, 8, .8), x - 3, 14, 6, 8, trim, { top: 150, ink: 1.3, knots: 0 });
+ }
+ ink(L, line([x0 + 1, 21.4], [x1 - 1, 21.4]), 1.5, INK, mat(90));
+ // foot rail on brackets
+ for (let i = 0; i <= bays; i += 2) iron(L, line([x0 + 3 + (w - 6) * i / bays, 18], [x0 + 3 + (w - 6) * i / bays, 24]), 2, 168);
+ bronze(L, line([x0 + (o.joinStart ? -9 : 3), 24], [x1 + (o.joinEnd ? 9 : -3), 24]), 3, 206);
+ // top: two broad, thick boards, throwing a shadow back on to the ledge
+ L.a.save(); L.a.shadowColor = '#000d'; L.a.shadowBlur = 7 * Q; L.a.shadowOffsetY = -2 * Q; fill(L, box(x0, -14, w, 29, 2), '#0a060c', mat(150)); L.a.restore();
+ for (const [y, h, k] of [[-15, 14.5, 1], [-.5, 14, .94]]) wood(L, box(x0, y, w, h, 1.2), x0, y, w, h, top.map(v => v * k), { top: 222, ink: 1.3, shine: 96, knots: .2 });
+ // moulded front edge: a dark bead under a worn, polished nosing
+ wood(L, box(x0, 12.5, w, 5, 2.2), x0, 12.5, w, 5, trim, { top: 206, ink: 2.2, shine: 90, knots: 0 });
+ ink(L, line([x0 + 2, 13.7], [x1 - 2, 13.7]), 1.2, '#ffd9a06e', mat(224, 120));
+ // years of mugs: pale rings and a dark spill
+ for (let i = 0; i < w / 42; i++) ink(L, circle(rr(x0 + 14, x1 - 14), rr(-7, 8), rr(3.6, 4.6)), .9, i % 2 ? '#1d0d0680' : '#ffe3b03c');
+ // pegged end boards close the run; a joined end has a mitre instead
+ for (const [x, joined] of [[x0, o.joinStart], [x1 - 8, o.joinEnd]]) {
+  if (joined) continue;
+  wood(L, box(x, -16, 8, 34, 1.6), x, -16, 8, 34, trim, { top: 224, ink: 1.9, shine: 70, knots: 0 });
+  for (const y of [-9, 2, 11]) { fill(L, circle(x + 4, y, 1.3), '#e0b36a', mat(232, 170)); ink(L, circle(x + 4, y, 1.3), .7) }
+ }
+}
+/* pewter tankard with ale and foam, as it stands on the bar */
+function barTankard(L, x, y, a = 0, r = 4.7) {
+ at(L, x, y, () => {
+  dropShadow(L, circle(0, 0, r), 3);
+  iron(L, line([r - .6, -2.1], [r + 3, -1.4], [r + 3, 1.4], [r - .6, 2.1]), 1.5, 226);
+  fill(L, circle(0, 0, r), rgb([168, 172, 182]), mat(236, 190)); ink(L, circle(0, 0, r), 1.4);
+  fill(L, circle(0, 0, r * .72), '#b9691c', mat(218, 120));
+  fill(L, smooth(ngon(7, r * .52, a).map(([u, v]) => [u - .6, v - .4])), '#f6ecd2', mat(226, 30));
+ }, a);
+}
+/* small ale cask lying on the bar, its tap over a brass drip tray on the patron side */
+function barCask(L, x) {
+ const tray = box(x - 9, 2.5, 18, 8.5, 1.5);
+ fill(L, tray, rgb([134, 92, 46]), mat(222, 190)); ink(L, tray, 1.5); ink(L, box(x - 6.5, 4.8, 13, 4, 1), 1, '#2a1708', mat(200));
+ const cask = smooth([[x - 8, -24], [x, -25], [x + 8, -24], [x + 11, -18], [x + 12, -11], [x + 11, -4], [x + 8, 1], [x, 2], [x - 8, 1], [x - 11, -4], [x - 12, -11], [x - 11, -18]]);
+ dropShadow(L, cask, 8);
+ fill(L, cask, '#8a5730', mat(236, 40));
+ clipTo(L, cask, () => {
+  for (let i = -3; i <= 3; i++) { const k = 1 - Math.abs(i) / 4.4, u = x + i * 3.5, q = box(u - 1.8, -26, 3.6, 30); fill(L, q, rgb([170, 106, 54], .6 + .5 * k), mat(206 + 44 * k | 0, 44)); ink(L, line([u + 1.75, -26], [u + 1.75, 4]), .9, '#1b0d07b0') }
+ });
+ for (const y of [-20, -3]) iron(L, line([x - 10, y], [x + 10, y]), 1.6, 246);
+ ink(L, cask, 2);
+ fill(L, circle(x, -11.2, 1.9), '#d9b27a', mat(252, 40)); ink(L, circle(x, -11.2, 1.9), .9);
+ bronze(L, line([x, 1], [x, 6]), 2.2, 244); bronze(L, line([x - 3, 3], [x + 3, 3]), 1.6, 250);
+}
+/* what a working bar carries: a tapped cask, tankards, and the bottles, jugs and cloths of the service ledge */
+function barWares(L, x0, x1, cask) {
+ const w = x1 - x0, cx = cask ? x0 + w * .3 : null, clear = (x, m) => cx === null || Math.abs(x - cx) > m;
+ const glass = [[44, 98, 56], [112, 40, 42], [150, 92, 34], [50, 84, 92]];
+ for (let x = x0 + 13; x < x1 - 12; x += rr(8.5, 11)) {
+  if (!clear(x, 19)) continue;
+  const k = R(), y = -20.6 + rr(-.8, .8);
+  if (k < .56) { // bottle: shoulders, neck and cork from above
+   const r = rr(3.4, 4.1); dropShadow(L, circle(x, y, r), 3); fill(L, circle(x, y, r), rgb(pick(glass)), mat(196, 235)); ink(L, circle(x, y, r), 1.3);
+   fill(L, circle(x - r * .36, y - r * .4, r * .24), '#ffffffb8'); fill(L, circle(x, y, r * .38), '#c79a64', mat(228, 20)); ink(L, circle(x, y, r * .38), .7);
+  } else if (k < .84) barTankard(L, x, y, rr(.8, 2.2), 3.9);
+  else { // stoneware jug
+   dropShadow(L, circle(x, y, 4.8), 3); bronze(L, line([x + 4, y - 1.6], [x + 7, y], [x + 4, y + 1.6]), 1.1, 190); fill(L, circle(x, y, 4.8), '#b79a74', mat(198, 120)); ink(L, circle(x, y, 4.8), 1.4); fill(L, circle(x, y, 2.4), '#2a1a12', mat(120)); x += 3;
+  }
+ }
+ if (cask) barCask(L, cx);
+ const n = Math.max(1, Math.round(w / 62));
+ for (let i = 0; i < n; i++) { const x = x0 + w * ((i + .72) / n) - 4; if (clear(x, 20) && x < x1 - 14) { barTankard(L, x, rr(-3, 6), rr(-.6, 2.4)); if (R() < .55 && x < x1 - 28) barTankard(L, x + rr(11, 13), rr(-5, 4), rr(-.6, 2.4), 4.4) } }
+ // the bartender's cloth, thrown over the back edge
+ const u = x1 - 27; if (clear(u, 22)) { const q = smooth([[u - 8, -15], [u + 5, -16], [u + 8, -9], [u + 6, -1], [u - 5, 0], [u - 9, -7]]); dropShadow(L, q, 3); cloth(L, q, u - 9, -16, 18, 17, [196, 182, 152], 46); fill(L, q, null, mat(226, 8)); ink(L, q, 1.3); ink(L, line([u - 5, -13], [u - 2, -2]), 1, '#6b3a2c99'); ink(L, line([u + 2, -14], [u + 3, -2]), 1, '#6b3a2c99') }
+}
+/* Modular tavern bar, patrons on the +y side. Straight: w x 52. corner:true turns the run back at its right-hand end, with a
+   mitred joint: w along the front, d down the side, patrons outside the L (rot: Math.PI puts them above and to the left). */
 PROPS.tavernCounter = (L, o = {}) => {
- const c = o.color || [116, 72, 42], trim = c.map(v => v * .76);
- if (o.corner) {
-  const p = poly([[-58, -58], [58, -58], [58, -12], [-12, -12], [-12, 58], [-58, 58]]);
-  dropShadow(L, p, 18);
-  wood(L, p, -58, -58, 116, 116, c, { top: 204, ink: 3 });
-  bronze(L, line([54, -15], [-15, -15], [-15, 54]), 4, 218);
-  ink(L, p, 3);
+ const c = o.color || [116, 72, 42], w = o.w || 180, hw = w / 2, wares = o.wares !== false;
+ if (!o.corner) {
+  dropShadow(L, box(-hw, -26, w, 48, 2), 18);
+  barRun(L, -hw, hw, c);
+  if (wares) barWares(L, -hw + 8, hw - 8, true);
   return;
  }
- const w = o.w || 180, h = 46, hw = w / 2, hh = h / 2;
- const b = box(-hw, -hh, w, h, 3);
- dropShadow(L, b, 18);
- // heavy polished timber bar top planks
- for (let i = 0; i < 3; i++) {
-  const ph = (h - 6) / 3, q = [-hw, -hh + i * ph, w, ph - .6];
-  wood(L, slab(...q, .5, 2), ...q, c, { top: 204, ink: 1.6, shine: 58 });
+ const d = o.d || 120, hd = d / 2, X = hw - 26, Y = hd - 26;      // centre lines of the two arms
+ dropShadow(L, poly([[-hw, hd - 52], [hw - 52, hd - 52], [hw - 52, -hd], [hw - 4, -hd], [hw - 4, hd - 4], [-hw, hd - 4]]), 18);
+ const front = poly([[-hw - 40, hd - 60], [hw - 60, hd - 60], [hw + 20, hd + 20], [-hw - 40, hd + 20]]), side = poly([[hw - 60, -hd - 40], [hw + 20, -hd - 40], [hw + 20, hd + 20], [hw - 60, hd - 60]]);
+ clipTo(L, front, () => at(L, 0, Y, () => barRun(L, -hw, hw - 4, c, { joinEnd: true })));
+ clipTo(L, side, () => at(L, X, 0, () => barRun(L, -hd + 4, hd, c, { joinStart: true }), -TAU / 4));
+ // mitre: a tight joint across the top, held by two bronze butterfly keys
+ ink(L, line([hw - 41, hd - 41], [hw - 9, hd - 9]), 1.7, '#140a06', mat(150));
+ for (const k of [34, 20]) at(L, hw - k, hd - k, () => { const q = poly([[-5, -2.6], [0, -1.1], [5, -2.6], [5, 2.6], [0, 1.1], [-5, 2.6]]); fill(L, q, '#c08a42', mat(226, 190)); ink(L, q, 1) }, -TAU / 8);
+ if (wares) {
+  at(L, 0, Y, () => barWares(L, -hw + 8, hw - 50, true));
+  at(L, X, 0, () => barWares(L, -hd + 50, hd - 8, false), -TAU / 4);
  }
- // raised front moulding & brass foot/spill rail
- wood(L, box(-hw, hh - 7, w, 7, 2), -hw, hh - 7, w, 7, trim, { top: 214, ink: 1.8, knots: 0 });
- bronze(L, line([-hw + 6, hh - 2], [hw - 6, hh - 2]), 3, 222);
- // subtle mug rings & brass tap plates
- for (let i = 0; i < 3; i++) {
-  ink(L, circle(rr(-hw + 22, hw - 22), rr(-hh + 10, hh - 14), 5.5), 1, '#26140a66');
- }
- ink(L, b, 2.8);
 };
-reusableProp('tavernCounter', { n: 3, box: o => o.corner ? [156, 156] : [(o.w || 180) + 40, 86], turn: 0 });
+reusableProp('tavernCounter', { n: 3, box: o => o.corner ? [(o.w || 180) + 40, (o.d || 120) + 40] : [(o.w || 180) + 40, 92], turn: 0 });
 
 /* Tall round turned-wood bar stool (radius 13, slightly higher & rimmed) */
 PROPS.barStool = (L, o = {}) => {

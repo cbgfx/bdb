@@ -246,7 +246,7 @@ function frame(ms,clipToPlayer=false){
  beginLit(ambient,colour,lightOcclusionOn());
  const clipped=clipToPlayer&&!overviewNeedsFrame(t)&&clipPlayerPass();
  const bake=sample&&flash===0&&!cue?{sample,pulse,activeColours}:null;
- const paintMap=TILES.on?()=>drawTiles(glow):()=>draw(IMG._map,0,0,FW,FH,{glow});
+ const paintMap=TILES.on?()=>drawTiles(glow):()=>draw(IMG._map,0,0,FW,FH,{glow,ground:true});
  if(sample&&!bake)paintMap();
  else drawFloor(TILES.on?TILES:IMG._map,glow,bake?key+'|'+sample.steady:key,clipped,bake,paintMap,[VIEWR[0],VIEWR[1],VIEWR[2]-VIEWR[0],VIEWR[3]-VIEWR[1]]);
  SCENE_ART.drawSeq++;drawSceneLayer(rs,'architecture');

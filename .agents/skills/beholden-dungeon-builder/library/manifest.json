@@ -4143,7 +4143,7 @@
       "id": "swingDoor",
       "name": "Framed swing door",
       "category": "Doors and entrances",
-      "description": "A masonry jamb and a separately hinged door with three distinct constructions.",
+      "description": "A complete doorway: dressed stone piers, timber posts and worn threshold around a thick, separately hinged door, in three constructions.",
       "module": "entrances",
       "generator": "swingDoor",
       "type": "assembly",
@@ -4159,8 +4159,8 @@
         }
       },
       "dimensions": [
-        96,
-        44
+        112,
+        60
       ],
       "variants": {
         "count": 3,
@@ -4181,8 +4181,8 @@
           "id": "jamb",
           "generator": "swingDoor.jamb",
           "dimensions": [
-            96,
-            44
+            112,
+            60
           ],
           "motion": "static",
           "offset": [
@@ -4193,14 +4193,14 @@
             0,
             0
           ],
-          "estimatedBytes": 135168
+          "estimatedBytes": 215040
         },
         {
           "id": "leaf",
           "generator": "swingDoor.leaf",
           "dimensions": [
-            62,
-            32
+            78,
+            42
           ],
           "motion": "rotate",
           "offset": [
@@ -4208,19 +4208,19 @@
             0
           ],
           "pivot": [
-            -26,
+            -30,
             0
           ],
-          "estimatedBytes": 63488
+          "estimatedBytes": 104832
         }
       ],
-      "placement": "East–west when closed. The hinge sits 26 units left of centre; mirror the layout for a right-hand swing.",
+      "placement": "East–west when closed, in a 96-unit gap through a 42-thick wall; 60 units clear between the posts. The hinge sits 30 units left of centre; mirror the layout for a right-hand swing. The jamb blocks light and sight at its piers; a door line 9 units outside its centre, between the posts, leaves the leaf in the light of the room. Paint the jamb after the ground on both sides.",
       "material": {
         "colour": true,
         "relief": true,
         "separateShadow": false
       },
-      "estimatedBytes": 198656,
+      "estimatedBytes": 319872,
       "dependencies": [
         "construction-brushes"
       ],
@@ -12073,7 +12073,7 @@
       "id": "tavernCounter",
       "name": "Modular Tavern Counter",
       "category": "Taverns and inns",
-      "description": "Polished timber bar counter with brass spill rail; straight or L-corner.",
+      "description": "Medieval tavern bar: thick polished top with moulded edge, panelled front, brass foot rail and a stocked service ledge with tapped cask, bottles and tankards; straight, or turning a mitred corner.",
       "module": "tavern",
       "generator": "PROPS.tavernCounter",
       "type": "prop",
@@ -12086,11 +12086,27 @@
           "integer": false,
           "samples": []
         },
+        "d": {
+          "default": 120,
+          "kind": "bounded",
+          "min": 105,
+          "max": 240,
+          "integer": false,
+          "samples": []
+        },
         "corner": {
           "default": false,
           "values": [
             false,
             true
+          ],
+          "kind": "enum"
+        },
+        "wares": {
+          "default": true,
+          "values": [
+            true,
+            false
           ],
           "kind": "enum"
         },
@@ -12112,7 +12128,7 @@
       },
       "dimensions": [
         180,
-        46
+        52
       ],
       "variants": {
         "count": 3,
@@ -12126,9 +12142,9 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 442368,
+      "estimatedBytes": 647680,
       "dependencies": [],
-      "placement": "Chain straight and corner modules on the 60-unit grid.",
+      "placement": "Patrons stand on the +y side. corner:true turns the run back at its right-hand end (w along the front, d down the side), patrons outside the L; rot: Math.PI puts them above and to the left. Leave 60 units for the bartender to get in, and stools 28 units out from the front.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5

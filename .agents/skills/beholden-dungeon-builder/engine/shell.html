@@ -21,9 +21,11 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 #save-warning:empty{display:none}
 #tools,#dmtool{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:4}
 #dmtool{right:auto;left:14px}
-#tools.on,#dmtool.on{opacity:.9}
+#tools.on,#dmtool.on,#dmtool.pinned{opacity:.9}
 #tools button,#dmtool button{font:15px Georgia,serif;color:#eadfc8;background:#17111ddd;border:1px solid #7b6445;border-radius:4px;padding:7px 13px;cursor:pointer}
 #tools button:hover,#dmtool button:hover{background:#3a2a44}
+#bMap.active{color:#17111d;background:#f3cb6c;border-color:#f3cb6c}
+#bMap.hint{outline:3px solid #f3cb6c;outline-offset:2px}
 #clue{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#040206b8;opacity:0;pointer-events:none;transition:opacity .35s;cursor:pointer}
 #clue.on{opacity:1;pointer-events:auto}
 #clue>div{scale:var(--fit,1);width:880px;padding:62px 84px 48px;text-align:center;color:#d9cbb0;font-size:35px;line-height:1.42;border:3px solid #0d0a10;border-radius:10px;
@@ -50,7 +52,7 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 </div>
 <div id="say" aria-live="polite"></div><div id="clue"><div></div></div>
 <div id="tools"><button id="bFit">Fit map</button><button id="bGrid">Grid</button><button id="bFull">Fullscreen</button></div>
-<div id="dmtool"><button id="bDM" title="DM screen (Shift+D). Drag it to your own monitor.">DM</button></div>
+<div id="dmtool"><button id="bDM" title="DM screen (Shift+D). Drag it to your own monitor.">DM</button><button id="bMap" aria-pressed="false" title="When on, right-click an object on this map for its DM actions. The menu appears on this screen.">DM map: Off</button></div>
 <div id="save-warning" role="status"></div>
 <div id="title"><h1 id="tt"></h1><div id="ts"></div></div>
 <script>

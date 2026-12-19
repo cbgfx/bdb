@@ -92,10 +92,10 @@ function tilesIn(q,[x0,y0,x1,y1],ring){const U=TILES.T/q,o=[],nx=Math.ceil(FW/U)
  for(let iy=Math.max(0,Math.floor(y0/U)-ring);iy<=Math.min(ny,Math.floor((y1-1e-6)/U)+ring);iy++)for(let ix=Math.max(0,Math.floor(x0/U)-ring);ix<=Math.min(nx,Math.floor((x1-1e-6)/U)+ring);ix++)o.push([ix,iy]);return o}
 /* called for the floor pass of a frame; a tile not painted yet shows the low-resolution map in its place */
 function drawTiles(glow){
- const q=tileLevel();if(!q){draw(TILES.base,0,0,FW,FH,{glow});return}
+ const q=tileLevel();if(!q){draw(TILES.base,0,0,FW,FH,{glow,ground:true});return}
  const U=TILES.T/q,a=TILES.A/q;
  for(const[ix,iy]of tilesIn(q,VIEWR,0)){const x=ix*U,y=iy*U,clip=[x,y,x+U,y+U],t=TILES.map.get(tileKey(TILES.sc.id,q,ix,iy));
-  if(t){t.seen=TILES.frame;draw(t,x-a,y-a,U+2*a,U+2*a,{glow,clip})}else{draw(TILES.base,0,0,FW,FH,{glow,clip});wantTiles()}}
+  if(t){t.seen=TILES.frame;draw(t,x-a,y-a,U+2*a,U+2*a,{glow,clip,ground:true})}else{draw(TILES.base,0,0,FW,FH,{glow,clip,ground:true});wantTiles()}}
 }
 TILES.paint=null;TILES.paintFrame=0;
 function cancelTilePaint(){
@@ -225,7 +225,7 @@ function overviewPixels(cw,ch,t){
  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT);
  const px=new Uint8Array(cw*ch*4);
  try{CAM=[0,0,2/FW,2/FH];gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,0);   // the masks cover only the player's view
-  draw(TILES.base,0,0,FW,FH,{glow:FRAMEGLOW});for(const r of scene.rooms)inRoom(r,()=>r.draw?.(t,0));drawSpells(true);
+  draw(TILES.base,0,0,FW,FH,{glow:FRAMEGLOW,ground:true});for(const r of scene.rooms)inRoom(r,()=>r.draw?.(t,0));drawSpells(true);
   gl.readPixels(0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,px)}
  finally{CAM=was;gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,lightOcclusionOn()?1:0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(scissor)gl.enable(gl.SCISSOR_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tx)}
  if(OVI.width!==cw||OVI.height!==ch){OVI.width=cw;OVI.height=ch}

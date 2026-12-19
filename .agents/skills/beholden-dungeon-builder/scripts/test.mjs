@@ -34,6 +34,14 @@ try{
  if(fs.existsSync(custom))await(await import(pathToFileURL(custom).href)).default(d);else d.check('dungeon has its own test.mjs',false,'write one: solution, wrong answers, reset, overrides');
  // standard checks that must hold whatever the dungeon does
  if(!await d.ev('!!DM&&!DM.closed'))d.check('Shift+D opens the DM window',await d.openDM());else d.check('Shift+D opens the DM window',true);
+ // the environment controls belong to the framework: every dungeon, every floor, whatever the author wrote
+ const env=`(()=>{const q=s=>document.querySelector(s),seen=e=>!!e&&!e.hidden&&e.getClientRects().length>0,head=q('header'),tab=q('#tab-environment');if(!seen(tab))return'Environment tab is hidden';
+  if(!seen(head.querySelector('#torch')))return'no Light Level in the header';if(!seen(head.querySelector('[data-c^="daynight:"]')))return'no Day / Night in the header';
+  const was=q('.bdb-tab[aria-selected="true"]');tab.click();const w=[...document.querySelectorAll('#panel-environment [data-c^="weather:"]')].filter(seen).map(b=>b.textContent).join();was.click();return w==='Clear,Rain,Snow,Thunderstorm'?'':'weather choices: '+w})()`;
+ {const here=await d.ev('room.id');for(const id of await d.ev('SCENES.map(s=>s.rooms[0].id)')){
+   await d.ev(`goTo(${JSON.stringify(id)})`);await d.ev(`new Promise(r=>{const want=sceneOf(${JSON.stringify(id)}).id;(function f(){scene.id===want?r():setTimeout(f,25)})()})`);await d.ev('drawDM()');
+   const miss=await d.dmEv(env);d.check('Light Level, Day / Night and the four weathers are in the DM window ('+await d.ev('scene.id')+')',!miss,miss)}
+  await d.ev(`goTo(${JSON.stringify(here)})`);await d.ev(`new Promise(r=>{const want=sceneOf(${JSON.stringify(here)}).id;(function f(){scene.id===want?r():setTimeout(f,25)})()})`)}
  // DM controls reach the player screen in the same moment, with no delay or reload
  // the camera: the stage's transform on a standard floor, the view itself on a tiled one
  const now=b=>`(()=>{const c=()=>opener.eval('JSON.stringify([view.z,view.cx,view.cy,$("stage").style.transform])'),a=c();document.querySelector('[data-c="${b}"]').click();return a!==c()})()`;
