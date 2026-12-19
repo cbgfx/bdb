@@ -456,6 +456,13 @@ const ENV=(()=>{
   if((s==='wrecked'||s==='damaged'||s==='breached')&&(p.breakability==='none'||p.breakability==='disperses')&&p.flammability<2&&!ob.allowForceBreak)return false;
   return true;
  }
+ const LAYER_OF={door:'interactive',secretDoor:'interactive',wall:'architecture',window:'architecture',furniture:'furniture',shelf:'furniture',vegetation:'terrain'};
+ function actualRoomOf(ob,x,y){
+  if(ob.room)return ob.room;
+  const fl=SCENES.find(s=>s.rooms.some(r=>r.id===ob.host));
+  const hit=fl?.rooms.find(r=>inRects(shapeOf(r),x,y));
+  return hit?hit.id:ob.host;
+ }
  function set(cfg){
   const host=cfg.host,objects=[];
   const fresh=()=>({s:'intact',f:0,b:0,o:0,disc:0});
@@ -581,7 +588,7 @@ const ENV=(()=>{
    }
   };
   S.reset=()=>{const a=A();a.smoke={};a.door={};a.shown={}};
-  /* Standardized object rows for the Interactions tab (primary action on row, all environmental actions in DM context menu). */
+  /* Standardized object rows for the Interactions tab (primary action on row, all environmental actions & Inspect in DM context menu). */
   S.dmObjects=()=>objects.map(ob=>{
    const o=ob.state(),[x,y]=ob.centre(),pose=ob.pose(),acts=[];
    if(ob.kind==='door'&&o.s!=='wrecked')acts.push({hit:ob.id,label:o.o?'Close':'Open',active:!!o.o,primary:true});
@@ -591,13 +598,23 @@ const ENV=(()=>{
    }
    else if(o.f)acts.push({cmd:`env:extinguish:${ob.id}`,label:actionLabel(ob,'extinguish'),active:true,primary:true});
    else if(o.s!=='intact')acts.push({cmd:`env:restore:${ob.id}`,label:'Restore',primary:true});
+   const modified=o.s!=='intact'||!!o.f||!!o.b||!!o.o||(ob.kind==='secretDoor'&&!!o.disc);
    const tone=o.f?'danger':o.s!=='intact'?'warn':(ob.kind==='secretDoor'&&!o.disc)||ob.protection?'accent':'';
    const protTag=ob.protection?PROTECTION[ob.protection].label:null;
    const sz=ob.size||((ob.kind==='wall'||ob.kind==='secretDoor')?[ob.len,42]:[ob.w||56,28]);
+   const roomId=actualRoomOf(ob,x,y);
+   const layer=ob.layer||LAYER_OF[ob.kind]||'furniture';
    return{
     id:ob.id,name:ob.name,x,y,size:sz,rot:pose.rot||0,envId:ob.id,
+    roomId,cmdRoom:ob.host,layer,modified,
     status:label(o,ob),tone,
-    material:ob.physical.primary+(protTag?' · '+protTag:''),
+    protection:protTag,
+    material:ob.physical.primary,
+    inspect:{
+     name:ob.name,status:label(o,ob),layer,protection:protTag,
+     summary:ENV_MATERIALS.describe(ob.physical),
+     physical:ob.physical
+    },
     effects:o.f?[ob.physical.isPartialBurn?cap(ob.physical.burnPart)+' burning':'Burning']:[],
     actions:acts
    };
@@ -821,6 +838,16 @@ const ENV=(()=>{
       const near=OBJ.get(p.id);
       if(near)out.push({label:`Ignite ${near.name} (${Math.round(p.distance/12)} ft)`,group:'Fire spread',danger:true,run:()=>apply({action:'ignite',ids:[p.id],source:'Fire spread'})});
      }
+    }
+    if(typeof dmShowInspect==='function'){
+     out.push({label:'Inspect',group:'Details',run:()=>dmShowInspect({
+      name:ob.name,status:label(o,ob),
+      room:SCENES.find(s=>s.rooms.some(r=>r.id===ob.host))?.rooms.find(r=>r.id===(ob.room||actualRoomOf(ob,...ob.centre())))?.name||ob.host,
+      layer:ob.layer||({door:'interactive',secretDoor:'interactive',wall:'architecture',window:'architecture',furniture:'furniture',shelf:'furniture',vegetation:'terrain'}[ob.kind]||'furniture'),
+      protection:ob.protection?PROTECTION[ob.protection].label:null,
+      summary:ENV_MATERIALS.describe(ob.physical),
+      physical:ob.physical
+     })});
     }
     return out;
    }

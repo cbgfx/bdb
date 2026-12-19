@@ -46,7 +46,7 @@ function save(){
  requestFrame();
 }
 let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,200)};   // for zoom, pan and sliders
-function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){const initial=r.state(),saved=a?.rooms?.[r.id];ALL.rooms[r.id]=r.modular?mergeModularState(initial,saved):Object.assign(initial,saved);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}spellLoad(a?.spells)}
+function load(){let a=null;try{a=JSON.parse(localStorage.getItem(KEY()))}catch{}ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};for(const r of CFG.rooms){const initial=r.state(),saved=a?.rooms?.[r.id];ALL.rooms[r.id]=r.modular?mergeModularState(initial,saved):Object.assign(initial,saved);ALL.seen[r.id]=a?.seen?.[r.id]??!!r.revealed}ALL.night=a?.night??SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=a?.weather??startWeather();ALL.view=a?.view||null;ALL.grid=gridOn=a?.grid??true;ALL.dmMap=dmMapMode=!!a?.dmMap;showMapMode();for(const k in LIGHT)delete LIGHT[k];Object.assign(LIGHT,a?.light);ALL.light=LIGHT;if(a){if(CFG.rooms.some(r=>r.id===a.room))ALL.room=a.room;ALL.log=a.log||[]}spellLoad(a?.spells)}
 /* private note for the DM window: damage, saves, hidden events. Never shown to players. */
 function dmLog(html){ALL.log.unshift({room:room.id,html,at:new Date().toTimeString().slice(0,5)});ALL.log.length=Math.min(ALL.log.length,40);save()}
 
@@ -147,7 +147,7 @@ function frameRoom(r){
 }
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom);spellReset(scene.id);save()};
-function resetAll(){dmMapMode=false;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);quiet();spellReset();BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
+function resetAll(){ALL.dmMap=dmMapMode=false;dmCloseContextMenu(document,false);showMapMode();quiet();spellReset();BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id)}
 
 /* ---- frame ----------------------------------------------------------------- */
 /* Canonical seven-layer logical scene architecture. Immutable static layers may be composited
@@ -211,8 +211,8 @@ document.addEventListener('visibilitychange',renderingVisibilityChanged);
 function frame(ms,clipToPlayer=false){
  const t=ms/1000,dt=Math.max(0,Math.min(.05,t-last));last=now=t;const rs=scene.rooms,c=scene.cfg,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
  camera();TILES.frame++;const camKey=TILES.on?CAM.join():'';
- // a baked floor's lights() follow a moving mechanism live, then join the bake, unpulsed, once it settles
- const cue=sampledFloor&&clipToPlayer&&rs.some(r=>r.lights&&inRoom(r,()=>r.animating()));
+ // a baked floor's lights() and a changing assembly follow a moving mechanism live, then join the bake, unpulsed, once it settles
+ const cue=sampledFloor&&clipToPlayer&&rs.some(r=>r.lights&&inRoom(r,()=>r.animating())||r.assemblies?.some(a=>inRoom(r,()=>a.animating())));
  each(r=>{if(!r.animating||r.animating())r.update?.(t,dt);if(!sampledFloor||!clipToPlayer){r.environmentLights?.(t);r.lights?.(t)}});
  if(!sampledFloor||!clipToPlayer)spellLights();
  sightFrame();skyFrame(dt);
@@ -334,15 +334,39 @@ function find(x,y){
 const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a))}};
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
 /* right or middle button drags the view; the left button stays with the dungeon */
-let panning=null,lastRightDragMoved=false;
-hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(ready&&!dragging&&(e.button===1||e.button===2)){lastRightDragMoved=false;panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,ptr:e.pointerId};if(e.button===1){e.preventDefault();try{hit.setPointerCapture(e.pointerId)}catch{}hit.style.cursor='move'}return}if(!ready||dragging||e.button)return;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
-hit.onpointermove=e=>{if(panning&&e.pointerId===panning.ptr){if(!panning.moved&&Math.hypot(e.clientX-panning.x0,e.clientY-panning.y0)>7){panning.moved=true;try{hit.setPointerCapture(e.pointerId)}catch{}hit.style.cursor='move'}if(panning.moved){pan(panning.x-e.clientX,panning.y-e.clientY);panning.x=e.clientX;panning.y=e.clientY}return}if(!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
-hit.onpointerup=e=>{if(panning&&e.pointerId===panning.ptr){lastRightDragMoved=!!panning.moved;panning=null;cur(null);return}const d=dragging;if(!d||e.pointerId!==d.ptr)return;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
-hit.oncontextmenu=e=>{e.preventDefault();const moved=!!(panning?.moved||lastRightDragMoved);lastRightDragMoved=false;if(!ready||moved||!dmMapMode||!DM||DM.closed)return;const[wx,wy]=pt(e);dmOpenWorldContextMenu(document,wx,wy,e.clientX,e.clientY)};
+/* The DM's object menu opens when a still right button is released, never on the contextmenu event of that press: Firefox on Linux
+   and macOS sends contextmenu on the press, before a drag can be told from a click; Windows sends it after the release.
+   These two buttons use mouse events: while the browser believes another button is held, a press gives no pointerdown at all. */
+let panning=null,rightPress=false;
+hit.onmousedown=e=>{
+ if(e.button!==1&&e.button!==2)return;
+ if(e.button===1)e.preventDefault();   // no autoscroll
+ dmCloseContextMenu(document,false);rightPress=e.button===2;if(!ready||dragging)return;
+ panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,button:e.button};if(e.button===1)hit.style.cursor='move';
+};
+addEventListener('mousemove',e=>{
+ const p=panning;if(!p)return;
+ if(!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>7){p.moved=true;hit.style.cursor='move'}
+ if(p.moved){pan(p.x-e.clientX,p.y-e.clientY);p.x=e.clientX;p.y=e.clientY}
+});
+addEventListener('mouseup',e=>{
+ if(e.button===0&&dragging)release(e);   // a release gives no pointerup either while another button seems held
+ const p=panning;if(!p||e.button!==p.button)return;
+ panning=null;cur(null);if(p.button===2&&!p.moved)mapMenu(e);
+});
+function mapMenu(e){
+ if(!ready)return;if(!dmMapMode){hintMapMode();return}
+ const[x,y]=pt(e);dmOpenWorldContextMenu(document,x,y,e.clientX,e.clientY);
+}
+hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(!ready||dragging||e.button)return;rightPress=false;const[x,y]=pt(e),o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
+hit.onpointermove=e=>{if(panning||!ready)return;const[x,y]=pt(e),d=dragging;if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+hit.onpointerup=e=>{if(dragging&&e.pointerId===dragging.ptr)release(e)};
+function release(e){const d=dragging;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
+hit.oncontextmenu=e=>{e.preventDefault();if(rightPress)rightPress=false;else mapMenu(e)};   // without a right press: a long touch
 document.addEventListener('pointerdown',e=>{if(dmCtx?.doc===document&&!e.target.closest?.('#dm-ctx-menu'))dmCloseContextMenu(document,false)});
 addEventListener('wheel',e=>{if(!started)return;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
-hit.onpointercancel=()=>{panning=null;lastRightDragMoved=false;const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
-$('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;
+hit.onpointercancel=()=>{const d=dragging;dragging=null;if(d?.moved)runHit(d.o,d.o.drag?.cancel)};
+$('clue').onclick=hideClue;$('bFull').onclick=full;$('bGrid').onclick=()=>setGrid(!gridOn);$('bFit').onclick=fitMap;$('bDM').onclick=openDM;$('bMap').onclick=()=>setMapMode(!dmMapMode);
 let idle;addEventListener('pointermove',()=>{for(const t of['tools','dmtool'])$(t).classList.add('on');clearTimeout(idle);idle=setTimeout(()=>{for(const t of['tools','dmtool'])$(t).classList.remove('on')},2200)});
 document.addEventListener('keydown',e=>{if(dmCtx?.doc===document){const menu=document.getElementById('dm-ctx-menu');if(menu&&!menu.hidden){const items=[...menu.querySelectorAll('.bdb-ctx-item:not(:disabled)')],i=items.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();dmCloseContextMenu(document,false);return}if(e.key==='ArrowDown'){e.preventDefault();items[(i+1+items.length)%items.length]?.focus();return}if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length]?.focus();return}if(e.key==='Home'){e.preventDefault();items[0]?.focus();return}if(e.key==='End'){e.preventDefault();items[items.length-1]?.focus();return}if(e.key==='Enter'||e.key===' '){if(i>=0){e.preventDefault();items[i].click()}return}}}});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==='d'&&e.shiftKey)openDM();else if(k==='i'&&e.shiftKey&&DIAG){const r=BDB_DIAG.report();console.log('BDB_DIAG',JSON.stringify(r,null,2));say('Diagnostics logged to console')}else if(k==='f')full();else if(k==='g'&&ready)setGrid(!gridOn);else if(k==='escape')hideClue();else if(k==='0')fitMap();else if(k==='+'||k==='=')zoomAt(1.25);else if(k==='-')zoomAt(.8);else if(k.startsWith('arrow')&&started){const s=innerWidth*.15,d={arrowleft:[-s,0],arrowright:[s,0],arrowup:[0,-s],arrowdown:[0,s]}[k];pan(...d)}else if(k==='enter'||k===' ')begin()});
@@ -355,7 +379,44 @@ addEventListener('resize',()=>{if(dmCtx?.doc===document)dmCloseContextMenu(docum
    room context across all tabs and frames the room on the player map without changing fog.
    Structured room authoring: dmObjects, dmStatus, dmNotes, dmHandouts, dmEnvironment,
    dmSpells, dmDiagnostics. */
-let DM=null,DMROOM=null,CONFIRM=false,dmMapMode=false,dmRowsKey='',dmRows,dmFogQuery='',dmLocQuery='',dmLocOpen=false,dmLocRoom=null,dmActiveTab='map',dmPrefs={},dmTabScroll={},dmObjIndex=new Map(),dmCtx=null;
+let DM=null,DMROOM=null,CONFIRM=false,dmMapMode=false,dmRowsKey='',dmRows,dmFogQuery='',dmLocQuery='',dmLocOpen=false,dmLocRoom=null,dmIntQuery='',dmIntModOnly=false,dmInspect=null,dmActiveTab='map',dmPrefs={},dmTabScroll={},dmObjIndex=new Map(),dmCtx=null;
+const DM_LAYER_CATS=[
+ {id:'interactive',label:'Interactive & Doors',defaultOpen:true},
+ {id:'spells',label:'Spell Effects',defaultOpen:true},
+ {id:'architecture',label:'Architecture & Openings',defaultOpen:false},
+ {id:'furniture',label:'Furniture & Props',defaultOpen:false},
+ {id:'terrain',label:'Terrain & Vegetation',defaultOpen:false},
+ {id:'overhead',label:'Overhead & Roofs',defaultOpen:false},
+ {id:'lighting',label:'Lighting & Effects',defaultOpen:false}
+];
+const DM_LAYER_LABEL=Object.fromEntries(DM_LAYER_CATS.map(c=>[c.id,c.label]));
+function dmLayerOf(item){
+ if(item?.layer&&DM_LAYER_LABEL[item.layer])return item.layer;
+ const k=((item?.kind||'')+' '+(item?.name||'')+' '+(item?.id||'')).toLowerCase();
+ if(/\b(roof|canopy|chandelier|overhead|ceiling)\b/.test(k))return 'overhead';
+ if(/\b(spell|ward|aura|zone)\b/.test(k))return 'spells';
+ if(/\b(torch|brazier|candle|lantern|lamp|light)\b/.test(k))return 'lighting';
+ if(/\b(grass|bush|tree|shrub|vine|terrain|water|fountain|vegetation|hawthorn)\b/.test(k))return 'terrain';
+ if(/\b(window|wall|arch|pillar|column|masonry|partition)\b/.test(k)&&!/secret/.test(k))return 'architecture';
+ if(/\b(table|chair|bench|stool|bed|desk|shelf|bookcase|chest|strongbox|crate|barrel|keg|cask|anvil|rug|carpet|painting|tapestry|banner|notice|rack|cauldron)\b/.test(k))return 'furniture';
+ return 'interactive';
+}
+function dmIsModified(item){
+ if(!item)return false;
+ if(item.modified!=null)return !!item.modified;
+ if(Array.isArray(item.effects)&&item.effects.length)return true;
+ if(item.tone==='danger'||item.tone==='warn')return true;
+ const st=String(item.status||'').trim().toLowerCase();
+ return !!st&&st!=='intact'&&st!=='closed'&&st!=='undiscovered';
+}
+function dmResolveRoomFor(declRoom,item){
+ if(item?.roomId){const found=scene?.rooms?.find(x=>x.id===item.roomId);if(found)return found}
+ if(typeof item?.x==='number'&&typeof item?.y==='number'&&scene?.rooms?.length>1){
+  const hit=scene.rooms.find(x=>inRects(shapeOf(x),item.x,item.y));
+  if(hit)return hit;
+ }
+ return declRoom;
+}
 const DM_ACTIONS={
  providers:[],
  register(fn){
@@ -387,6 +448,7 @@ const dmIcons={
  spells:dmIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'),
  session:dmIcon('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>'),
  loc:dmIcon('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',13),
+ night:dmIcon('<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',13),
  light:dmIcon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4"/>',13)
 };
 const dmTabs=[
@@ -440,6 +502,18 @@ function dmSetLocOpen(d,open){
   if(inp){inp.value='';dmApplyLocFilter(d);inp.focus()}
  }
 }
+/* DM map mode: right-click on the player map opens the DM's object menu. Saved with the session, like the grid.
+   The player window always shows when it is on, since the menu names hidden things on the players' screen. */
+function setMapMode(on){
+ ALL.dmMap=dmMapMode=!!on;if(!on)dmCloseContextMenu(document,false);showMapMode();save();drawDM();
+}
+function showMapMode(){
+ const b=$('bMap');b.textContent=dmMapMode?'DM map: On':'DM map: Off';b.setAttribute('aria-pressed',String(dmMapMode));b.classList.remove('hint');b.classList.toggle('active',dmMapMode);$('dmtool').classList.toggle('pinned',dmMapMode);
+}
+let hintT;function hintMapMode(){
+ const b=$('bMap'),bar=$('dmtool');b.classList.add('hint');bar.classList.add('pinned');clearTimeout(hintT);
+ hintT=setTimeout(()=>{b.classList.remove('hint');bar.classList.toggle('pinned',dmMapMode)},2600);
+}
 function dmEnsureMenuHost(d){
  let menu=d.getElementById('dm-ctx-menu');
  if(menu)return menu;
@@ -464,6 +538,7 @@ function dmEnsureMenuHost(d){
   }
   menu=d.createElement('div');
   menu.id='dm-ctx-menu';menu.className='bdb-ctx';menu.setAttribute('role','menu');menu.hidden=true;
+  menu.addEventListener('contextmenu',e=>e.preventDefault());   // on Windows it follows the release that opened this menu
   menu.addEventListener('click',e=>{
    const btn=e.target.closest('[data-ctx-idx]');
    if(btn&&dmCtx&&dmCtx.doc===d)dmRunMenuItem(d,dmCtx.items[+btn.dataset.ctxIdx],dmCtx.target);
@@ -487,7 +562,7 @@ function dmRunMenuItem(d,item,target){
  if(!item||item.disabled)return;
  if(typeof item.run==='function'){item.run(target);drawDM();return}
  if(item.hit){
-  const r=target?.room||scene.rooms.find(x=>x.id===item.room);
+  const r=scene.rooms.find(x=>x.id===item.room)||target?.room;
   if(r){
    const o=inRoom(r,()=>(r.hits?.()||[]).find(x=>x&&String(x.id)===String(item.hit)));
    if(o?.click&&hitVisible({...o,room:r}))runHit({...o,room:r},o.click,o.x,o.y);
@@ -529,9 +604,14 @@ function dmOpenContextMenu(d,title,status,target,baseItems,x,y,opener=null){
 }
 function dmRefreshFloorObjIndex(){
  if(!scene)return;
+ dmObjIndex.clear();
  for(const r of scene.rooms)inRoom(r,()=>{
   const list=typeof r.dmObjects==='function'?r.dmObjects():(Array.isArray(r.dmObjects)?r.dmObjects:[]);
-  list.forEach((item,idx)=>{if(item)dmObjIndex.set(r.id+':'+String(item.id||('obj'+idx)),{r,item})});
+  list.forEach((item,idx)=>{
+   if(!item)return;
+   const tr=dmResolveRoomFor(r,item);
+   dmObjIndex.set(tr.id+':'+String(item.id||('obj'+idx)),{r:tr,item:{...item,cmdRoom:item.cmdRoom||r.id}});
+  });
  });
 }
 function dmHitBoxScore(wx,wy,x,y,w,h,rot=0,r=null){
@@ -589,19 +669,57 @@ function dmOpenWorldContextMenu(d,wx,wy,cx,cy){
  return false;
 }
 function dmObjectActions(r,item){
- const prefix=scene.rooms.length>1?r.id+'>':'';
+ const cmdRoomId=item?.cmdRoom||r.id;
+ const prefix=scene.rooms.length>1?cmdRoomId+'>':'';
  return (item.actions||[]).filter(Boolean).map(a=>({
   ...a,
-  room:r.id,
+  room:cmdRoomId,
   cmd:a.cmd?(a.cmd.includes('>')?a.cmd:prefix+a.cmd):undefined
  }));
 }
+function dmShowInspect(info){
+ if(!info||!DM||DM.closed)return;
+ dmInspect=info;
+ const d=DM.document,host=d.getElementById('dm-inspect-card');
+ if(!host)return;
+ const p=info.physical;
+ const rows=[];
+ if(info.room)rows.push(['Room',info.room]);
+ if(info.layer)rows.push(['Layer',DM_LAYER_LABEL[info.layer]||info.layer]);
+ if(info.status)rows.push(['State',info.status]);
+ if(info.protection)rows.push(['Protection',info.protection]);
+ if(p){
+  const comps=(p.components||[]).map(c=>`${Math.round(c.share*100)}% ${c.id}${c.part?' ('+c.part+')':''}`).join(', ');
+  if(comps)rows.push(['Composition',comps]);
+  const flam=['Inert','Scorches','Combustible','Highly flammable','Volatile'][p.flammability]??String(p.flammability);
+  rows.push(['Flammability',flam]);
+  rows.push(['Breakability',p.breakability||'—']);
+  if(p.referenceAC!=null)rows.push(['Reference AC',String(p.referenceAC)]);
+  if(p.damage?.immune?.length)rows.push(['Immune',p.damage.immune.join(', ')]);
+ }else if(info.material)rows.push(['Material',info.material]);
+ host.innerHTML=
+  '<div class="bdb-inspect-head"><span class="bdb-inspect-title">'+dmEscape(info.name||'Inspect')+'</span>'+
+  '<button type="button" class="bdb-kebab" id="dm-inspect-close" aria-label="Close inspect">\u00d7</button></div>'+
+  (info.summary?'<p class="bdb-inspect-summary">'+dmEscape(info.summary)+'</p>':'')+
+  (rows.length?'<dl class="bdb-inspect-dl">'+rows.map(([k,v])=>'<dt>'+dmEscape(k)+'</dt><dd>'+dmEscape(v)+'</dd>').join('')+'</dl>':'');
+ host.hidden=false;
+}
+function dmCloseInspect(d){
+ dmInspect=null;
+ const host=(d||DM?.document)?.getElementById?.('dm-inspect-card');
+ if(host){host.hidden=true;host.innerHTML=''}
+}
 function dmOpenObjectMenu(d,roomId,objId,x,y,opener=null){
- const rec=dmObjIndex.get(roomId+':'+objId);if(!rec)return;
+ const rec=dmObjIndex.get(roomId+':'+objId)||[...dmObjIndex.values()].find(v=>String(v.item.id||v.item.envId)===String(objId));
+ if(!rec)return;
  const{r,item}=rec;
  const actions=dmObjectActions(r,item);
- const target={kind:'object',id:String(item.id||objId),room:r,scene,object:item,state:ALL.rooms[r.id]};
- dmOpenContextMenu(d,item.name,item.status||'',target,actions,x,y,opener);
+ if(item.inspect||item.material){
+  actions.push({label:'Inspect',group:'Details',run:()=>dmShowInspect(item.inspect||{name:item.name,room:r.name||r.id,layer:dmLayerOf(item),status:item.status,protection:item.protection,material:item.material})});
+ }
+ const target={kind:'object',id:String(item.id||objId),room:r,scene,object:item,state:ALL.rooms[item.cmdRoom||r.id]};
+ const statusLabel=item.status&&!/^intact$/i.test(String(item.status).trim())?item.status:'';
+ dmOpenContextMenu(d,item.name,statusLabel,target,actions,x,y,opener);
 }
 function dmOpenRoomMenu(d,r,x,y,opener=null){
  if(!r)return;
@@ -609,37 +727,66 @@ function dmOpenRoomMenu(d,r,x,y,opener=null){
  const items=[];
  if(fogOn())items.push({label:seen?'Conceal room':'Reveal room',cmd:(many?r.id+'>fog':'fog'),active:seen});
  items.push({label:'Focus & frame on map',run:()=>{dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}});
- const rec=dmRows?.byRoom?.get(r.id);
+ const rec=DM&&!DM.closed?dmRows?.byRoom?.get(r.id):null;   // these two open a tab of the DM window
  if(rec?.objects||rec?.puzzles)items.push({label:'Inspect interactions',run:()=>{dmLocRoom=r.id;if(DM&&!DM.closed)dmSelectTab(DM.document,'interactions');drawDM()}});
  if(rec?.notes||rec?.status||rec?.clues)items.push({label:'View adventure notes',run:()=>{dmLocRoom=r.id;if(DM&&!DM.closed)dmSelectTab(DM.document,'adventure');drawDM()}});
  items.push({label:'Reset room',cmd:many?r.id+'>reset':'reset',danger:true,separator:true});
  const target={kind:'room',id:r.id,room:r,scene,revealed:seen,state:ALL.rooms[r.id]};
  dmOpenContextMenu(d,r.name||r.id,fogOn()?(seen?'Revealed':'Concealed'):'',target,items,x,y,opener);
 }
-function dmRenderObjectRow(r,item,idx){
+function dmRenderObjectRow(r,item,idx,showRoom=false){
  const objId=String(item.id||('obj'+idx));
  dmObjIndex.set(r.id+':'+objId,{r,item});
  const tone=item.tone?' '+item.tone:'';
- const statusText=item.condition?item.condition+(item.status&&item.status!==item.condition?' · '+item.status:''):item.status;
+ const rawStatus=String(item.status||'').trim();
+ const showStatus=item.condition||(rawStatus&&!/^intact$/i.test(rawStatus));
+ const statusText=showStatus?(item.condition?item.condition+(rawStatus&&rawStatus!==item.condition&&!/^intact$/i.test(rawStatus)?' \u00b7 '+rawStatus:''):rawStatus):'';
  const metaParts=[];
- if(item.material)metaParts.push(item.material);
+ if(showRoom)metaParts.push(r.name||r.id);
+ if(item.protection)metaParts.push(item.protection);
  if(Array.isArray(item.effects)&&item.effects.length)metaParts.push(item.effects.join(', '));
  const actions=dmObjectActions(r,item);
  const primary=actions.find(a=>a.primary)||(actions.length===1?actions[0]:null);
- const hasMenu=actions.length>1||(actions.length===1&&!primary)||DM_ACTIONS.providers.length>0;
+ const hasMenu=actions.length>1||(actions.length===1&&!primary)||DM_ACTIONS.providers.length>0||!!(item.inspect||item.material);
  const primaryBtn=primary?(primary.hit
-  ?'<button type="button" class="bdb-button bdb-ghost'+(primary.active?' on':'')+'" data-c="@object" data-room="'+dmEscape(r.id)+'" data-object="'+dmEscape(primary.hit)+'">'+dmEscape(primary.label)+'</button>'
+  ?'<button type="button" class="bdb-button bdb-ghost'+(primary.active?' on':'')+'" data-c="@object" data-room="'+dmEscape(item.cmdRoom||r.id)+'" data-object="'+dmEscape(primary.hit)+'">'+dmEscape(primary.label)+'</button>'
   :'<button type="button" class="bdb-button bdb-ghost'+(primary.active?' on':'')+(primary.danger?' danger':'')+'" data-c="'+dmEscape(primary.cmd)+'">'+dmEscape(primary.label)+'</button>')
   :'';
  const kebabBtn=hasMenu?'<button type="button" class="bdb-kebab" data-kebab-room="'+dmEscape(r.id)+'" data-kebab-obj="'+dmEscape(objId)+'" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for '+dmEscape(item.name)+'" title="More actions">\u22ef</button>':'';
  const allCmds=actions.map(a=>a.cmd).filter(Boolean).join(' ');
- return '<div class="bdb-obj-row" data-ctx-room="'+dmEscape(r.id)+'" data-ctx-obj="'+dmEscape(objId)+'"'+(allCmds?' data-ctx-cmds="'+dmEscape(allCmds)+'"':'')+'>'+
+ const searchKey=dmEscape((item.name+' '+rawStatus+' '+(item.protection||'')+' '+(r.name||r.id)+' '+(item.material||'')).toLowerCase());
+ const modFlag=dmIsModified(item)?'1':'0';
+ return '<div class="bdb-obj-row" data-ctx-room="'+dmEscape(r.id)+'" data-ctx-obj="'+dmEscape(objId)+'" data-int-search="'+searchKey+'" data-int-mod="'+modFlag+'"'+(allCmds?' data-ctx-cmds="'+dmEscape(allCmds)+'"':'')+'>'+
   '<div class="bdb-obj-main"><span class="bdb-obj-name">'+dmEscape(item.name)+'</span>'+
   (statusText?'<span class="bdb-obj-status'+tone+'">'+dmEscape(statusText)+'</span>':'')+
-  (metaParts.length?'<span class="bdb-obj-meta">'+dmEscape(metaParts.join(' · '))+'</span>':'')+
+  (metaParts.length?'<span class="bdb-obj-meta">'+dmEscape(metaParts.join(' \u00b7 '))+'</span>':'')+
   '</div>'+
   (primaryBtn||kebabBtn?'<div class="bdb-obj-actions">'+primaryBtn+kebabBtn+'</div>':'')+
   '</div>';
+}
+function dmApplyIntFilter(d){
+ const q=dmIntQuery.trim().toLowerCase(),mod=dmIntModOnly,filtering=!!q||mod;
+ const inp=d.getElementById('int-filter');if(inp&&inp.value!==dmIntQuery)inp.value=dmIntQuery;
+ const modBtn=d.getElementById('int-mod-only');
+ if(modBtn){modBtn.classList.toggle('on',mod);modBtn.setAttribute('aria-pressed',mod?'true':'false')}
+ let totalVisible=0;
+ for(const cat of d.querySelectorAll('#objects .bdb-layer-cat')){
+  const rows=[...cat.querySelectorAll('.bdb-obj-row')];
+  let vis=0;
+  for(const row of rows){
+   const ok=(!q||(row.dataset.intSearch||'').includes(q))&&(!mod||row.dataset.intMod==='1');
+   row.hidden=!ok;
+   if(ok)vis++;
+  }
+  cat.hidden=vis===0;
+  const meta=cat.querySelector('.bdb-sub-meta');
+  if(meta)meta.textContent=filtering&&vis!==rows.length?`${vis} / ${rows.length}`:String(rows.length);
+  if(filtering){if(vis>0)cat.open=true}
+  else{const key=cat.dataset.key,def=cat.dataset.defaultOpen==='1';cat.open=dmPrefs[key]??def}
+  totalVisible+=vis;
+ }
+ const empty=d.getElementById('int-empty');
+ if(empty)empty.hidden=totalVisible>0||!d.querySelector('#objects .bdb-obj-row');
 }
 function dmHitToObject(r,o){
  const rawLabel=o.label||String(o.id).replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/[_-]/g,' ').replace(/^./,c=>c.toUpperCase());
@@ -692,7 +839,11 @@ function openDM(){
    dmSubHtml('clues','Handouts &amp; clues','',isOpen('clues',true)),
   interactions:
    '<div id="int-ctx" class="bdb-ctx-banner" hidden></div>'+
-   '<div id="section-objects" hidden><div id="objects"></div></div>'+
+   '<div class="bdb-int-filters" id="int-filters" hidden>'+
+    '<input id="int-filter" class="bdb-field bdb-filter" type="search" placeholder="Filter objects\u2026">'+
+    '<button type="button" id="int-mod-only" class="bdb-button bdb-ghost" aria-pressed="false">Modified only</button>'+
+   '</div>'+
+   '<div id="section-objects" hidden><div id="objects"></div><p id="int-empty" class="bdb-int-empty" hidden>No matching objects.</p></div>'+
    '<div id="section-r" hidden><div id="r"></div></div>',
   spells:
    '<div id="spells"><div id="spells-picker"></div><div id="spells-active"></div></div>',
@@ -705,7 +856,9 @@ function openDM(){
   '<header class="bdb-header">'+
    '<div class="bdb-brand"><div class="bdb-brand-tile"><img src="'+mark+'" alt="" width="17" height="17"></div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><span class="bdb-badge">DM</span></div>'+
    '<div class="bdb-header-controls">'+locHtml+
+    '<span id="map-mode" title="When on, right-click an object on the player map for its actions"></span>'+
     '<label class="bdb-light-ctl" for="torch" title="Light level"><span class="bdb-ctl-icon">'+dmIcons.light+'</span><input id="torch" type="range" min="0" max="1.3" step=".05" aria-label="Light level"><span id="tl-val">100%</span></label>'+
+    '<span id="time-ctl" title="Time of day, for the whole dungeon"></span>'+
    '</div>'+
   '</header>'+
   '<nav class="bdb-tabs" role="tablist" aria-label="DM sections">'+
@@ -714,6 +867,7 @@ function openDM(){
   '<main class="bdb-scroll">'+
    dmTabs.map(([id])=>'<section class="bdb-tabpanel" role="tabpanel" id="panel-'+id+'" aria-labelledby="tab-'+id+'"'+(id!==dmActiveTab?' hidden':'')+'>'+panels[id]+'</section>').join('')+
   '</main>'+
+  '<div id="dm-inspect-card" class="bdb-inspect-card" hidden></div>'+
   '<div id="dm-ctx-menu" class="bdb-ctx-menu" role="menu" hidden></div>'+
   '<img class="bdb-watermark" src="'+mark+'" alt="" width="44" height="44">';
  for(const id of ['fog','clues','l','diag']){
@@ -737,8 +891,8 @@ function openDM(){
   const b=oc.getBoundingClientRect(),mx=(e.clientX-b.left)/b.width*FW,my=(e.clientY-b.top)/b.height*FH;
   dmOpenWorldContextMenu(d,mx,my,e.clientX,e.clientY);
  };
- DM.addEventListener('beforeunload',()=>{dmMapMode=false;if(dmCtx?.doc===document)dmCloseContextMenu(document,false)});
  d.body.addEventListener('contextmenu',e=>{
+  if(e.target.closest('#dm-ctx-menu')){e.preventDefault();return}
   const row=e.target.closest('.bdb-obj-row[data-ctx-room]');
   if(row){e.preventDefault();dmOpenObjectMenu(d,row.dataset.ctxRoom,row.dataset.ctxObj,e.clientX,e.clientY,row.querySelector('.bdb-kebab'));return}
   const spellEl=e.target.closest('[data-spell-id]');
@@ -761,6 +915,7 @@ function openDM(){
    if(e.key==='Enter'||e.key===' '){if(i>=0){e.preventDefault();items[i].click()}return}
    if(e.key==='Tab'){dmCloseContextMenu(d,false)}
   }
+  if(e.key==='Escape'&&dmInspect){dmCloseInspect(d);return}
   if(e.key==='Escape'&&dmLocOpen){dmSetLocOpen(d,false);d.getElementById('dm-loc-trigger')?.focus()}
   if(e.key==='Enter'&&d.activeElement?.id==='dm-loc-search'){
    const first=d.querySelector('#dm-loc-list .bdb-loc-item:not([hidden])');
@@ -783,6 +938,8 @@ function openDM(){
    return;
   }
   if(dmCtx&&!e.target.closest('#dm-ctx-menu'))dmCloseContextMenu(d,false);
+  if(e.target.closest('#dm-inspect-close')){dmCloseInspect(d);return}
+  if(e.target.closest('#int-mod-only')){dmIntModOnly=!dmIntModOnly;dmApplyIntFilter(d);return}
   if(e.target.closest('#dm-loc-trigger')){dmSetLocOpen(d,!dmLocOpen);return}
   const locItem=e.target.closest('[data-loc]');
   if(locItem){
@@ -822,7 +979,13 @@ function openDM(){
    storeSoon();OVT=-1;requestFrame();
   }else if(e.target.id==='fog-filter'){dmFogQuery=e.target.value;dmApplyFogFilter(d)}
   else if(e.target.id==='dm-loc-search'){dmLocQuery=e.target.value;dmApplyLocFilter(d)}
+  else if(e.target.id==='int-filter'){dmIntQuery=e.target.value;dmApplyIntFilter(d)}
  };
+ d.getElementById('objects')?.addEventListener('toggle',e=>{
+  const det=e.target;
+  if(!det?.classList?.contains('bdb-layer-cat')||dmIntQuery.trim()||dmIntModOnly)return;
+  const key=det.dataset.key;if(key){dmPrefs[key]=det.open;dmSavePrefs()}
+ },true);
  drawDM();
 }
 /* Unified chronological undo stack across spells, environmental destruction, and visibility changes. */
@@ -855,8 +1018,8 @@ if(typeof BDB_SPELLS==='object'){
   }
  });
 }
-const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},dmmapmode(){dmMapMode=!dmMapMode;if(!dmMapMode&&dmCtx?.doc===document)dmCloseContextMenu(document,false)},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,undo:()=>{ALL.seen[rid]=was;OVT=-1;save();return{room:rid,revealed:was}}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
-function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
+const CORE={...CORE_SKY,overview(){OV=!OV;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},dmmapmode(){setMapMode(!dmMapMode)},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,undo:()=>{ALL.seen[rid]=was;OVT=-1;save();return{room:rid,revealed:was}}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
+function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=Object.hasOwn(CORE_SKY,c)?CORE_SKY[c]:r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 const dmRendered=new WeakMap();
 function dmUpdate(node,html){
  if(!node||dmRendered.get(node)===html)return;
@@ -945,8 +1108,12 @@ function drawDM(){
  if(d.activeElement!==g('torch')&&+g('torch').value!==torch)g('torch').value=torch;
  const lv=Math.round(torch*100)+'%';if(g('tl-val').textContent!==lv)g('tl-val').textContent=lv;
 
+ // Header Day / Night: in every dungeon, on every floor
+ dmUpdate(g('time-ctl'),btn('daynight:'+(ALL.night?'day':'night'),(ALL.night?dmIcons.night:dmIcons.light)+(ALL.night?'Night':'Day'),ALL.night));
+
  // Map Tab: toolbar + Entire Map + compact Room Visibility rows
- dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid',gridOn)+btn('dmmapmode',dmMapMode?'DM map: On':'DM map: Off',dmMapMode));
+ dmUpdate(g('display-actions'),btn('fit','Fit map',view.z===1)+btn('grid',gridOn?'Hide grid':'Show grid',gridOn));
+ dmUpdate(g('map-mode'),btn('dmmapmode',dmMapMode?'DM map: On':'DM map: Off',dmMapMode));
  dmUpdate(g('ovb'),ovOn()?btn('overview',OV?'Hide overview':'Show overview',OV):'');
  hide(g('ov'),!(OV&&ovOn()));
  const legend=fogOn()?'Click a room on the map to reveal or conceal it.':'All rooms on this floor are visible.';
@@ -968,7 +1135,8 @@ function drawDM(){
  // Collect room-authored content once per state change
  const rowsKey=JSON.stringify([scene.id,room.id,ALL.rooms,ALL.seen,ALL.night,ALL.weather,torch,!!DIAG]);
  if(rowsKey!==dmRowsKey){
-  const byRoom=new Map(),spellParts=[],diagParts=[];
+  const byRoom=new Map(),spellParts=[],diagParts=[],objsByRoom=new Map(),seenObjKeys=new Set();
+  for(const r of scene.rooms)objsByRoom.set(r.id,[]);
   for(const r of scene.rooms)inRoom(r,()=>{
    DMROOM=many?r.id:null;
    try{
@@ -976,18 +1144,31 @@ function drawDM(){
     const authoredObjs=typeof r.dmObjects==='function'?r.dmObjects():(Array.isArray(r.dmObjects)?r.dmObjects:[]);
     const claimedHits=new Set();
     for(const item of authoredObjs){
-     if(item?.id)claimedHits.add(String(item.id));
-     if(item?.hitId)claimedHits.add(String(item.hitId));
-     if(Array.isArray(item?.hitIds))for(const h of item.hitIds)claimedHits.add(String(h));
+     if(!item)continue;
+     if(item.id)claimedHits.add(String(item.id));
+     if(item.hitId)claimedHits.add(String(item.hitId));
+     if(Array.isArray(item.hitIds))for(const h of item.hitIds)claimedHits.add(String(h));
+     const key=String(item.envId||item.id||'');
+     if(key&&seenObjKeys.has(key))continue;
+     if(key)seenObjKeys.add(key);
+     const targetRoom=dmResolveRoomFor(r,item);
+     const entry={...item,cmdRoom:item.cmdRoom||r.id};
+     (objsByRoom.get(targetRoom.id)||objsByRoom.get(r.id)).push({r:targetRoom,item:entry});
     }
     const extraHits=(r.hits?.()||[]).filter(o=>o&&!claimedHits.has(String(o.id))).map(o=>dmHitToObject(r,o));
-    const allObjs=[...authoredObjs.filter(Boolean),...extraHits];
-    const objects=allObjs.length?'<div class="bdb-group"><div class="bdb-obj-list">'+allObjs.map((item,idx)=>dmRenderObjectRow(r,item,idx)).join('')+'</div></div>':'';
-    byRoom.set(r.id,{r,status:a.status,env:a.env,notes:a.notes,clues:a.clues,puzzles:a.puzzles,objects});
+    for(const item of extraHits){
+     const key=String(item.id||'');
+     if(key&&seenObjKeys.has(key))continue;
+     if(key)seenObjKeys.add(key);
+     const targetRoom=dmResolveRoomFor(r,item);
+     (objsByRoom.get(targetRoom.id)||objsByRoom.get(r.id)).push({r:targetRoom,item:{...item,cmdRoom:r.id}});
+    }
+    byRoom.set(r.id,{r,status:a.status,env:a.env,notes:a.notes,clues:a.clues,puzzles:a.puzzles,objItems:[]});
     if(a.spells)spellParts.push(a.spells);
     if(DIAG&&a.diag)diagParts.push(many?'<div class="bdb-group"><div class="bdb-group-title">'+dmEscape(r.name||r.id)+'</div><div class="bdb-room-pane">'+a.diag+'</div></div>':'<div class="bdb-room-pane">'+a.diag+'</div>');
    }finally{DMROOM=null}
   });
+  for(const [rid,list] of objsByRoom){const rec=byRoom.get(rid);if(rec)rec.objItems=list}
   dmRows={byRoom,spells:spellParts.join(''),diag:diagParts.join('')};
   dmRowsKey=rowsKey;
  }
@@ -996,20 +1177,19 @@ function drawDM(){
 
  // Resolve active room context for tabs
  const advRooms=[...dmRows.byRoom.values()].filter(x=>x.status||x.notes||x.clues);
- const intRooms=[...dmRows.byRoom.values()].filter(x=>x.puzzles||x.objects);
+ const intRooms=[...dmRows.byRoom.values()].filter(x=>x.puzzles||x.objItems.length);
  const advSel=selectedRoom?selectedRoom.id:(advRooms.some(x=>x.r.id===room.id)?room.id:(advRooms[0]?.r.id??room.id));
- const intSel=selectedRoom?selectedRoom.id:(intRooms.some(x=>x.r.id===room.id)?room.id:(intRooms[0]?.r.id??room.id));
+ const intSel=selectedRoom?selectedRoom.id:null;
 
- // Environment Tab: Sky + relevant room/floor overhead controls
- const skyHtml=anySky()?'<div class="bdb-group"><div class="bdb-env-row"><span class="bdb-env-label">Time</span>'+btn('daynight:'+(ALL.night?'day':'night'),ALL.night?'Night':'Day',ALL.night,ALL.night?'bdb-env-on':'')+'</div>'+
-  '<div class="bdb-env-row"><span class="bdb-env-label">Weather</span>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k,ALL.weather===k?'bdb-env-on':'')).join('')+'</div></div>':'';
+ // Environment Tab: weather for the whole dungeon, then room/floor overhead controls. Never hidden
+ const skyHtml='<div class="bdb-group"><div class="bdb-env-row"><span class="bdb-env-label">Weather</span>'+Object.entries(SKY.WEATHERS).map(([k,n])=>btn('weather:'+k,n,ALL.weather===k,ALL.weather===k?'bdb-env-on':'')).join('')+'</div>'+
+  (skyOn()?'':'<div class="bdb-env-note">'+(anySky()?'This floor has no open sky. Weather and time of day show on the floors that do.':'No floor here has open sky, so weather and time of day change nothing on the map.')+'</div>')+'</div>';
  const envRooms=[...dmRows.byRoom.values()].filter(x=>x.env);
  const envItems=envRooms.map(x=>{
   const hideRoom=!!selectedRoom&&x.r.id!==selectedRoom.id&&envRooms.some(y=>y.r.id===selectedRoom.id);
   return '<div class="bdb-group" data-room-pane="'+dmEscape(x.r.id)+'"'+(hideRoom?' hidden':'')+'><div class="bdb-group-title">'+dmEscape(many?(x.r.name||x.r.id):'Overhead & roof')+'</div><div>'+x.env+'</div></div>';
  }).join('');
  const envHtml=(skyHtml+envItems+extVal('environment')).trim();
- hide(g('tab-environment'),!envHtml);
  dmUpdate(g('environment'),envHtml);
 
  // Adventure Tab: shared room context (status, notes, handouts)
@@ -1029,17 +1209,35 @@ function drawDM(){
  hide(g('section-clues'),!(advCur.clues||clueOn));
  dmUpdate(g('clues'),advCluesHtml);
 
- // Interactions Tab: standardized objects first, then bespoke puzzles/mechanisms
+ // Interactions Tab: eight-layer collapsible categories, room-scoped or whole-floor, with search & modified filter
  const hasInt=intRooms.length>0;
  hide(g('tab-interactions'),!hasInt);
- const intCur=dmRows.byRoom.get(intSel)||{r:room,puzzles:'',objects:''};
+ const scopeLabel=selectedRoom?(selectedRoom.name||selectedRoom.id):(scene.cfg.name||'Entire Floor')+' \u00b7 All Rooms';
  hide(g('int-ctx'),!many);
- if(many&&g('int-ctx'))g('int-ctx').textContent=intCur.r.name||intCur.r.id;
- const intObjHtml=intRooms.filter(x=>x.objects).map(x=>'<div data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==intSel?' hidden':'')+'>'+x.objects+'</div>').join('');
- hide(g('section-objects'),!intCur.objects);
+ if(many&&g('int-ctx'))g('int-ctx').textContent=scopeLabel;
+ const scopedEntries=selectedRoom?(dmRows.byRoom.get(selectedRoom.id)?.objItems||[]):intRooms.flatMap(x=>x.objItems);
+ const showRoomTag=many&&!selectedRoom;
+ const byLayer=new Map(DM_LAYER_CATS.map(c=>[c.id,[]]));
+ scopedEntries.forEach((entry,idx)=>{
+  const lid=dmLayerOf(entry.item);
+  (byLayer.get(lid)||byLayer.get('furniture')).push({entry,idx});
+ });
+ const intObjHtml=DM_LAYER_CATS.map(cat=>{
+  const list=byLayer.get(cat.id)||[];
+  if(!list.length)return '';
+  const key='layer:'+cat.id,open=dmPrefs[key]??cat.defaultOpen;
+  return '<details class="bdb-sub bdb-layer-cat" data-layer-cat="'+cat.id+'" data-key="'+key+'" data-default-open="'+(cat.defaultOpen?'1':'0')+'"'+(open?' open':'')+'>'+
+   '<summary><span class="bdb-sub-title">'+dmEscape(cat.label)+'</span><span class="bdb-sub-meta">'+list.length+'</span><span class="bdb-caret" aria-hidden="true"></span></summary>'+
+   '<div class="bdb-sub-body"><div class="bdb-obj-list">'+list.map(({entry,idx})=>dmRenderObjectRow(entry.r,entry.item,idx,showRoomTag)).join('')+'</div></div>'+
+   '</details>';
+ }).join('');
+ hide(g('int-filters'),!scopedEntries.length);
+ hide(g('section-objects'),!scopedEntries.length);
  dmUpdate(g('objects'),intObjHtml);
- const intPuzHtml=intRooms.filter(x=>x.puzzles).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==intSel?' hidden':'')+'>'+x.puzzles+'</div>').join('');
- hide(g('section-r'),!intCur.puzzles);
+ dmApplyIntFilter(d);
+ const puzRooms=selectedRoom?intRooms.filter(x=>x.r.id===selectedRoom.id&&x.puzzles):intRooms.filter(x=>x.puzzles);
+ const intPuzHtml=puzRooms.map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'">'+x.puzzles+'</div>').join('');
+ hide(g('section-r'),!puzRooms.length);
  dmUpdate(g('r'),intPuzHtml);
 
  // Spells Tab (reserved for upcoming spell-effect system; hidden until functional)
@@ -1163,11 +1361,31 @@ function registerLayerSprites(){
   });
  }
 }
+/* room.assemblies:[hearthAssembly({...}), ...]: each working fixture brings its own artwork, state, click, animation, light, effects,
+   DM row and command. The room's own hooks run first; its own names win. Assemblies are painted over the room's paint().
+   A modular room declares the artwork (the assembly's paint and sprites) in its room.json, and gets the rest here. */
+function installAssemblies(r){
+ const list=r.assemblies;if(!list?.length)return;
+ const ids=new Set();for(const a of list){if(ids.has(a.id))throw Error('Room '+r.id+' has two assemblies called '+a.id+'; give each its own id');ids.add(a.id)}
+ // a room that moves without declaring animating() stays undeclared, so the check for that still catches it
+ const moves=r.animating;if(moves||!(r.update||r.lights||r.draw||r.fx||r.doors))r.animating=()=>!!moves?.call(r)||list.some(a=>a.animating());
+ const after=(key,run)=>{const own=r[key];r[key]=function(...args){own?.apply(r,args);for(const a of list)run(a,...args)}};
+ const join=(key,run)=>{const own=r[key];r[key]=()=>[...((typeof own==='function'?own.call(r):own)||[]),...list.map(run)]};
+ const state=r.state;r.state=()=>Object.assign({},...list.map(a=>a.state()),state?.call(r));
+ if(!r.modular)after('paint',(a,L)=>a.paint(L));after('enter',a=>a.enter());after('update',(a,t,dt)=>a.update(t,dt));
+ after('environmentLights',(a,t)=>a.lights(t));after('draw',a=>a.draw());after('atmosphere',(a,t,dt)=>a.atmosphere(t,dt));
+ const art=Object.assign({},...list.map(a=>a.sprites()));
+ if(r.modular){const missing=Object.keys(art).filter(k=>!r.sprites[k]);if(missing.length)throw Error('Room '+r.id+' uses an assembly: declare its sprites in room.json: '+missing.join(', '))}
+ else r.sprites={...art,...r.sprites};
+ join('hits',a=>a.hit());join('dmObjects',a=>a.dmObject());
+ r.commands={...Object.fromEntries(list.map(a=>[a.id,()=>a.toggle()])),...r.commands};
+}
 function Dungeon(c){
  initDiag();
  CFG=c.rooms?c:{id:c.id,title:c.title,subtitle:c.subtitle,stateVersion:c.stateVersion,rooms:[{...c,id:'main',name:c.name||c.title}]};
  SCENES=CFG.floors?CFG.floors.map(f=>({id:f.id,cfg:f,rooms:CFG.rooms.filter(r=>r.floor===f.id)})):CFG.rooms.map(r=>({id:r.id,cfg:r,rooms:[r],solo:true}));
  for(const r of CFG.rooms)if(CFG.floors&&!SCENES.some(s=>s.rooms.includes(r)))throw Error(`Room ${r.id} names no floor from floors:[...]`);
+ for(const r of CFG.rooms)installAssemblies(r);
  for(const s of SCENES)if(!s.rooms.length)throw Error('Floor '+s.id+' has no rooms');
   setTimeout(async()=>{try{
    await loadArt(ASSETS);load();setupGL();registerLayerSprites();
