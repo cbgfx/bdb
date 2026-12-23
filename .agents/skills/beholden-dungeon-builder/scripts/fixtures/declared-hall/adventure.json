@@ -1,0 +1,4 @@
+{"id":"declared-hall","title":"The Declared Hall","stateVersion":1,
+ "floors":[{"id":"ground","size":[1200,720],"ambient":[0.5,0.46,0.46],"occlusion":true,"sky":{"indoors":[[0,0,840,720]],"windows":[[[819,170],[819,250]]]},
+  "art":[{"id":"ground","file":"ground.js","pass":"terrain","bounds":[0,0,1200,720]},{"id":"walls","file":"walls.js","pass":"architecture","bounds":[0,0,900,720]}]}],
+ "rooms":[{"id":"hall","floor":"ground"},{"id":"yard","floor":"ground"}]}

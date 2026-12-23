@@ -1,0 +1,2 @@
+# store every file byte for byte: frozen releases are checked by SHA-256
+* -text

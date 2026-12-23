@@ -1,0 +1,16 @@
+{"id":"mechanism-works","title":"The Mechanism Works","stateVersion":1,
+ "floors":[{"id":"ground","size":[1920,1080],"ambient":[0.5,0.47,0.47],"fog":true,"occlusion":true,
+  "art":[{"id":"ground","file":"ground.js","pass":"terrain","bounds":[0,0,1920,1080]},
+         {"id":"walls","file":"walls.js","pass":"architecture","bounds":[0,0,1920,1080]}]}],
+ "rooms":[{"id":"works","floor":"ground"},{"id":"vault","floor":"ground"}],
+ "scenes":[
+  {"id":"intact","name":"Intact"},
+  {"id":"corrupted","name":"Corrupted","set":{
+   "mechanisms":{"corruption":"strong","lamps":"off","magicBasin":"full"},
+   "overlays":{"corrupt-floor":true}}},
+  {"id":"abandoned","name":"Abandoned","set":{
+   "mechanisms":{"lamps":"off","lava":"cold","pool":"empty","portcullis":{"stop":"lowered","locked":true}}}},
+  {"id":"destroyed","name":"Destroyed","set":{
+   "mechanisms":{"lamps":"off","corruption":"faint","blood":"full","lava":"cold"},
+   "objects":{"east-pillar":"collapsed","chasm-bridge":"collapsed","loose-slab":"collapsed"}}}
+ ]}

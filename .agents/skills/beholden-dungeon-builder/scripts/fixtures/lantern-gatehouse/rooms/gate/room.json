@@ -1,0 +1,190 @@
+{
+  "name": "Gate chamber",
+  "area": [
+    721,
+    181,
+    238,
+    598
+  ],
+  "shape": [
+    [
+      721,
+      181,
+      238,
+      598
+    ],
+    [
+      960,
+      541,
+      179,
+      238
+    ]
+  ],
+  "revealed": true,
+  "placements": [
+    {
+      "asset": "leverBase",
+      "x": 795,
+      "y": 553
+    },
+    {
+      "asset": "portcullis",
+      "x": 900,
+      "y": 600,
+      "part": "guides"
+    },
+    {
+      "asset": "wallTorch",
+      "x": 754,
+      "y": 335
+    },
+    {
+      "asset": "largeBeerCask",
+      "x": 1080,
+      "y": 705
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "gate-lever",
+      "name": "Winch lever",
+      "type": "transform",
+      "asset": "leverArm",
+      "x": 795,
+      "y": 553,
+      "rot": -0.6,
+      "motion": {
+        "kind": "rotate",
+        "angle": 1.2
+      },
+      "stops": [
+        "down",
+        "up"
+      ],
+      "hit": {
+        "r": 32
+      },
+      "on": {
+        "reach:up": {
+          "mech": "portcullis",
+          "stop": "raised"
+        },
+        "reach:down": {
+          "mech": "portcullis",
+          "stop": "lowered"
+        }
+      }
+    },
+    {
+      "id": "portcullis",
+      "name": "Iron portcullis",
+      "type": "transform",
+      "asset": "portcullis",
+      "part": "lattice",
+      "x": 900,
+      "y": 600,
+      "motion": [
+        {
+          "kind": "elevate",
+          "height": 144
+        },
+        {
+          "kind": "slide",
+          "by": [
+            0,
+            -36
+          ]
+        }
+      ],
+      "stops": [
+        "lowered",
+        "raised"
+      ],
+      "speed": 0.43,
+      "easing": "heavy",
+      "passage": {
+        "line": [
+          [
+            840,
+            600
+          ],
+          [
+            960,
+            600
+          ]
+        ]
+      },
+      "clip": [
+        825,
+        574,
+        975,
+        629
+      ]
+    }
+  ],
+  "lamps": [
+    {
+      "x": 760,
+      "y": 332,
+      "flame": true,
+      "radius": 340,
+      "strength": 0.95
+    },
+    {
+      "x": 1030,
+      "y": 675,
+      "flame": true,
+      "radius": 290,
+      "strength": 0.8
+    }
+  ],
+  "objects": [
+    {
+      "id": "store-panel",
+      "name": "Storeroom secret entrance",
+      "kind": "secretDoor",
+      "asset": "walls",
+      "x": 960,
+      "y": 440,
+      "rot": 1.5707963,
+      "len": 116,
+      "breach": 85,
+      "mechanism": "slide",
+      "line": [
+        [
+          960,
+          382
+        ],
+        [
+          960,
+          498
+        ]
+      ],
+      "tone": [
+        [
+          118,
+          111,
+          96
+        ],
+        [
+          94,
+          92,
+          84
+        ]
+      ]
+    }
+  ],
+  "art": [
+    {
+      "id": "stairs",
+      "file": "stairs.js",
+      "pass": "terrain",
+      "bounds": [
+        820,
+        614,
+        160,
+        165
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+ "note": "Canonical artwork prepared once for the runtime. Packages that use one of these by the same recipe store only its content hash. Add entries freely. Repainting an asset replaces its images: rebuild the adventures that share them.",
+ "objects": [
+  {"asset": "stool"}, {"asset": "chair"}, {"asset": "barStool"}, {"asset": "bench"}, {"asset": "bed"}, {"asset": "doubleBed"},
+  {"asset": "longTable"}, {"asset": "roundTable"}, {"asset": "sideTable"}, {"asset": "dresser"}, {"asset": "wardrobe"}, {"asset": "cabinet"},
+  {"asset": "bookcase", "kind": "shelf"}, {"asset": "writingDesk"}, {"asset": "lectern"}, {"asset": "noticeBoard"},
+  {"asset": "chest"}, {"asset": "crate"}, {"asset": "supplyCrate"}, {"asset": "sack"}, {"asset": "urn"},
+  {"asset": "uprightBarrel"}, {"asset": "weatheredBarrel"}, {"asset": "smallAleKeg"}, {"asset": "cradledKeg"},
+  {"asset": "pew"}, {"asset": "coffin"}, {"asset": "weaponRack"}, {"asset": "anvil"},
+  {"asset": "bush", "kind": "vegetation"}, {"asset": "tallGrass", "kind": "vegetation"},
+  {"asset": "windowGlass", "kind": "window", "w": 56, "size": [56, 20]}, {"asset": "windowGlass", "kind": "window", "w": 80, "size": [80, 20]},
+  {"asset": "swingDoor", "kind": "door", "size": [68, 32], "stub": 20, "debrisSide": 1, "options": {"variant": "braced oak"}},
+  {"asset": "swingDoor", "kind": "door", "size": [68, 32], "stub": 20, "debrisSide": -1, "options": {"variant": "braced oak"}}
+ ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "lantern-gatehouse",
+  "title": "The Lantern Gatehouse",
+  "stateVersion": 1,
+  "floors": [
+    {
+      "id": "ground",
+      "name": "Gatehouse",
+      "size": [
+        1440,
+        960
+      ],
+      "ambient": [
+        0.59,
+        0.54,
+        0.49
+      ],
+      "occlusion": true,
+      "art": [
+        {
+          "id": "ground",
+          "file": "ground.js",
+          "pass": "terrain",
+          "bounds": [
+            0,
+            0,
+            1440,
+            960
+          ]
+        },
+        {
+          "id": "walls",
+          "file": "walls.js",
+          "pass": "architecture",
+          "bounds": [
+            0,
+            0,
+            1440,
+            960
+          ]
+        }
+      ],
+      "fog": true,
+      "sky": {
+        "indoors": [
+          [
+            278,
+            158,
+            884,
+            644
+          ]
+        ],
+        "windows": [
+          [
+            [
+              410,
+              180
+            ],
+            [
+              490,
+              180
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "undercroft",
+      "name": "Undercroft",
+      "size": [
+        720,
+        540
+      ],
+      "ambient": [
+        0.59,
+        0.54,
+        0.49
+      ],
+      "occlusion": true,
+      "art": [
+        {
+          "id": "ground",
+          "file": "ground.js",
+          "pass": "terrain",
+          "bounds": [
+            0,
+            0,
+            720,
+            540
+          ]
+        },
+        {
+          "id": "walls",
+          "file": "walls.js",
+          "pass": "architecture",
+          "bounds": [
+            0,
+            0,
+            720,
+            540
+          ]
+        }
+      ],
+      "level": -1
+    }
+  ],
+  "rooms": [
+    {
+      "id": "approach",
+      "floor": "ground"
+    },
+    {
+      "id": "guard",
+      "floor": "ground"
+    },
+    {
+      "id": "gate",
+      "floor": "ground"
+    },
+    {
+      "id": "store",
+      "floor": "ground"
+    },
+    {
+      "id": "cistern",
+      "floor": "undercroft"
+    }
+  ]
+}

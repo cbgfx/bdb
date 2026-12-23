@@ -1,0 +1,11 @@
+{
+ "name": "The vault",
+ "area": [660, 660, 600, 360],
+ "placements": [
+  {"asset": "supplyCrate", "x": 760, "y": 940},
+  {"asset": "uprightBarrel", "x": 1170, "y": 940}
+ ],
+ "mechanisms": [
+  {"id": "vaultGlow", "name": "Vault glow", "type": "aura", "preset": "arcane", "room": "vault", "stops": ["off", "on"]}
+ ]
+}

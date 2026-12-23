@@ -1,0 +1,55 @@
+{
+ "note": "Presets of the one liquid system (engine/mechanisms.js, EFFECTS.liquid). Colours are 0..1. A mechanism may override any field. interactions is DM information only: nothing is applied automatically.",
+ "presets": {
+  "water": {
+   "name": "Fresh water", "material": "water",
+   "deep": [0.03, 0.16, 0.26], "shallow": [0.18, 0.48, 0.56], "highlight": [0.68, 0.9, 0.98],
+   "opacity": 0.7, "flow": [7, 2.5], "distortion": 0.6, "ripples": 0.6, "reflection": 0.55, "emission": 0, "scale": 1, "crust": 0,
+   "interactions": {"extinguishes": true, "conducts": "lightning", "freezes": true, "depthFeet": [0, 1, 3, 6]}
+  },
+  "darkWater": {
+   "name": "Dark water", "material": "water",
+   "deep": [0.02, 0.05, 0.08], "shallow": [0.07, 0.14, 0.17], "highlight": [0.34, 0.44, 0.5],
+   "opacity": 0.9, "flow": [2.2, 0.8], "distortion": 0.35, "ripples": 0.28, "reflection": 0.42, "emission": 0, "scale": 1.15, "crust": 0,
+   "interactions": {"extinguishes": true, "freezes": true, "obscuresBottom": true, "depthFeet": [0, 2, 5, 10]}
+  },
+  "river": {
+   "name": "River", "material": "water",
+   "deep": [0.04, 0.18, 0.28], "shallow": [0.22, 0.52, 0.6], "highlight": [0.82, 0.96, 1.0],
+   "opacity": 0.74, "flow": [26, 3], "distortion": 0.85, "ripples": 0.72, "reflection": 0.58, "emission": 0, "scale": 0.85, "crust": 0,
+   "interactions": {"extinguishes": true, "current": true, "freezes": true, "depthFeet": [0, 2, 4, 8]}
+  },
+  "magicWater": {
+   "name": "Magical liquid", "material": "water",
+   "deep": [0.06, 0.06, 0.3], "shallow": [0.24, 0.36, 0.82], "highlight": [0.72, 0.64, 1.0],
+   "opacity": 0.8, "flow": [4.5, -3.5], "distortion": 0.55, "ripples": 0.5, "reflection": 0.4, "emission": 0.38, "scale": 1.05, "crust": 0,
+   "light": {"colour": [0.56, 0.48, 1], "strength": 1.05, "radius": 320, "height": 32},
+   "particles": {"kind": "motes", "colour": "#c4b0ff", "rate": 1.6},
+   "interactions": {"extinguishes": true, "magical": true}
+  },
+  "lava": {
+   "name": "Lava",
+   "deep": [0.1, 0.035, 0.025], "shallow": [0.68, 0.16, 0.03], "highlight": [1, 0.68, 0.2],
+   "opacity": 1, "flow": [3.5, 1.2], "distortion": 0.45, "ripples": 0, "reflection": 0, "emission": 1, "scale": 1.35, "crust": 1,
+   "light": {"colour": [1, 0.46, 0.14], "strength": 1.8, "radius": 400, "height": 32},
+   "particles": {"kind": "embers", "colour": "#ff9242", "rate": 2.6},
+   "mist": {"colour": [0.34, 0.17, 0.12], "amount": 0.75},
+   "interactions": {"ignites": true, "hazard": "fire"}
+  },
+  "acid": {
+   "name": "Acid",
+   "deep": [0.06, 0.2, 0.03], "shallow": [0.36, 0.68, 0.1], "highlight": [0.74, 0.98, 0.34],
+   "opacity": 0.88, "flow": [2.2, 2.2], "distortion": 0.35, "ripples": 0.9, "reflection": 0.24, "emission": 0.22, "scale": 0.88, "crust": 0,
+   "light": {"colour": [0.55, 1, 0.3], "strength": 0.72, "radius": 280, "height": 26},
+   "particles": {"kind": "bubbles", "colour": "#ccff72", "rate": 2.8},
+   "mist": {"colour": [0.22, 0.34, 0.12], "amount": 0.6},
+   "interactions": {"corrodes": true, "hazard": "acid"}
+  },
+  "blood": {
+   "name": "Blood",
+   "deep": [0.16, 0.01, 0.02], "shallow": [0.44, 0.04, 0.05], "highlight": [0.5, 0.16, 0.16],
+   "opacity": 0.94, "flow": [1.5, 0.5], "distortion": 0.12, "ripples": 0.05, "reflection": 0.6, "emission": 0, "scale": 0.75, "crust": 0,
+   "interactions": {"slippery": true}
+  }
+ }
+}

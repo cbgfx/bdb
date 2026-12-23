@@ -1,0 +1,161 @@
+{
+ "name": "Great hall",
+ "area": [
+  42,
+  42,
+  756,
+  636
+ ],
+ "revealed": true,
+ "placements": [
+  {
+   "asset": "largeBeerCask",
+   "x": 110,
+   "y": 600
+  },
+  {
+   "asset": "rug",
+   "x": 420,
+   "y": 390
+  },
+  {
+   "asset": "pillar",
+   "part": "body",
+   "x": 110,
+   "y": 160
+  }
+ ],
+ "assemblies": [
+  {
+   "type": "hearth",
+   "x": 420,
+   "y": 70
+  }
+ ],
+ "objects": [
+  {
+   "id": "table-west",
+   "name": "West table",
+   "asset": "longTable",
+   "x": 290,
+   "y": 390
+  },
+  {
+   "id": "table-east",
+   "name": "East table",
+   "asset": "longTable",
+   "x": 560,
+   "y": 390
+  },
+  {
+   "id": "chair-1",
+   "asset": "chair",
+   "x": 200,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-2",
+   "asset": "chair",
+   "x": 280,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-3",
+   "asset": "chair",
+   "x": 360,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-4",
+   "asset": "chair",
+   "x": 440,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-5",
+   "asset": "chair",
+   "x": 520,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-6",
+   "asset": "chair",
+   "x": 600,
+   "y": 330,
+   "rot": 0
+  },
+  {
+   "id": "chair-7",
+   "asset": "chair",
+   "x": 200,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "chair-8",
+   "asset": "chair",
+   "x": 280,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "chair-9",
+   "asset": "chair",
+   "x": 360,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "chair-10",
+   "asset": "chair",
+   "x": 440,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "chair-11",
+   "asset": "chair",
+   "x": 520,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "chair-12",
+   "asset": "chair",
+   "x": 600,
+   "y": 450,
+   "rot": 3.14159
+  },
+  {
+   "id": "window",
+   "name": "Window",
+   "asset": "windowGlass",
+   "kind": "window",
+   "x": 819,
+   "y": 210,
+   "rot": 1.5707963,
+   "w": 80,
+   "size": [
+    80,
+    20
+   ]
+  }
+ ],
+ "lamps": [
+  {
+   "x": 110,
+   "y": 330,
+   "flame": true
+  },
+  {
+   "x": 730,
+   "y": 560,
+   "flame": true
+  }
+ ]
+}

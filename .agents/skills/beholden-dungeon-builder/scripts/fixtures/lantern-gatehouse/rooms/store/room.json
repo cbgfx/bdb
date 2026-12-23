@@ -1,0 +1,35 @@
+{
+  "name": "Stores",
+  "area": [
+    961,
+    181,
+    178,
+    358
+  ],
+  "placements": [
+    {
+      "asset": "largeBeerCask",
+      "x": 1080,
+      "y": 270
+    },
+    {
+      "asset": "largeBeerCask",
+      "x": 1080,
+      "y": 335
+    },
+    {
+      "asset": "bench",
+      "x": 1068,
+      "y": 454,
+      "rot": 1.5707963
+    }
+  ],
+  "lamps": [
+    {
+      "x": 1068,
+      "y": 393,
+      "radius": 180,
+      "strength": 0.55
+    }
+  ]
+}

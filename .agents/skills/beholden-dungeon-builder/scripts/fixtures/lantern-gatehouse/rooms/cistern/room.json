@@ -1,0 +1,67 @@
+{
+  "name": "Undercroft",
+  "area": [
+    61,
+    61,
+    597,
+    418
+  ],
+  "revealed": true,
+  "placements": [
+    {
+      "asset": "largeBeerCask",
+      "x": 164,
+      "y": 390
+    },
+    {
+      "asset": "wallTorch",
+      "x": 222,
+      "y": 100
+    },
+    {
+      "asset": "wallTorch",
+      "x": 562,
+      "y": 410
+    }
+  ],
+  "lamps": [
+    {
+      "x": 222,
+      "y": 112,
+      "flame": true,
+      "radius": 315,
+      "strength": 0.9
+    },
+    {
+      "x": 555,
+      "y": 398,
+      "flame": true,
+      "radius": 350,
+      "strength": 0.95
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "spring-basin",
+      "type": "liquid",
+      "preset": "water",
+      "region": [
+        [
+          502,
+          140,
+          116,
+          139
+        ]
+      ],
+      "stops": [
+        "empty",
+        "full"
+      ],
+      "start": "full",
+      "flow": [
+        0,
+        0.12
+      ]
+    }
+  ]
+}

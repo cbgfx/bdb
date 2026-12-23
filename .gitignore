@@ -1,0 +1,29 @@
+# Local prototypes, scratch builds, and temporary outputs
+/prototypes
+.bdb-tested
+*.tmp
+*.log
+
+# Browser profiles, test artifacts, and OS/editor caches
+bdb-shots/
+bdb-profile*/
+.DS_Store
+Thumbs.db
+__pycache__/
+
+# Local agent and editor settings (canonical skill lives in .agents)
+/.claude/
+/.gemini/
+/.vscode/
+
+# Local adventures and imported maps or exports
+/dungeons/
+/adventure imports/
+/compendium/
+
+# Local modular artwork cache
+.bdb-cache/
+
+# Built runtime page (scripts/runtime.mjs) and packages
+/dist/
+*.bdb

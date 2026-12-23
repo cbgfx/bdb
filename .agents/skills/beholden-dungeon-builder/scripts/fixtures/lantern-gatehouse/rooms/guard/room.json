@@ -1,0 +1,145 @@
+{
+  "name": "Guardroom",
+  "area": [
+    301,
+    181,
+    418,
+    538
+  ],
+  "revealed": true,
+  "assemblies": [
+    {
+      "type": "hearth",
+      "id": "guardHearth",
+      "name": "Guardroom hearth",
+      "x": 363,
+      "y": 340,
+      "rot": -1.5707963,
+      "lit": false,
+      "pot": true,
+      "chimney": {
+        "x": 322,
+        "y": 337,
+        "w": 46,
+        "h": 62,
+        "smoke": [
+          3.55,
+          145,
+          42
+        ]
+      }
+    }
+  ],
+  "placements": [
+    {
+      "asset": "longTable",
+      "x": 514,
+      "y": 330,
+      "rot": 1.5707963
+    },
+    {
+      "asset": "bench",
+      "x": 456,
+      "y": 332,
+      "rot": 1.5707963
+    },
+    {
+      "asset": "chair",
+      "x": 570,
+      "y": 288
+    },
+    {
+      "asset": "chair",
+      "x": 570,
+      "y": 360,
+      "rot": 3.14159
+    },
+    {
+      "asset": "rug",
+      "x": 530,
+      "y": 546
+    },
+    {
+      "asset": "largeBeerCask",
+      "x": 365,
+      "y": 625
+    },
+    {
+      "asset": "wallTorch",
+      "x": 681,
+      "y": 267
+    },
+    {
+      "asset": "swingDoor",
+      "part": "jamb",
+      "x": 459,
+      "y": 720,
+      "pass": "architecture"
+    }
+  ],
+  "objects": [
+    {
+      "id": "entrance",
+      "name": "Oak entrance door",
+      "kind": "door",
+      "asset": "swingDoor",
+      "x": 459,
+      "y": 720,
+      "hinge": [
+        429,
+        720
+      ],
+      "w": 68,
+      "size": [
+        78,
+        42
+      ],
+      "rot": 0,
+      "swing": -1,
+      "arm": 30,
+      "options": {
+        "variant": "braced oak"
+      },
+      "stub": 18,
+      "line": [
+        [
+          429,
+          729
+        ],
+        [
+          489,
+          729
+        ]
+      ]
+    },
+    {
+      "id": "guard-window",
+      "name": "Guardroom window",
+      "asset": "windowGlass",
+      "kind": "window",
+      "x": 450,
+      "y": 180,
+      "rot": 0,
+      "w": 80,
+      "size": [
+        80,
+        20
+      ]
+    }
+  ],
+  "lamps": [
+    {
+      "x": 670,
+      "y": 263,
+      "flame": true,
+      "radius": 300,
+      "strength": 0.62
+    },
+    {
+      "x": 450,
+      "y": 200,
+      "radius": 240,
+      "strength": 0.45
+    }
+  ]
+}

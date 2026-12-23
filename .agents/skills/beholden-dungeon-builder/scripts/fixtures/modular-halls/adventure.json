@@ -1,0 +1,121 @@
+{
+  "id": "modular-halls",
+  "title": "The Lantern Halls",
+  "stateVersion": 1,
+  "floors": [
+    {
+      "id": "hall",
+      "size": [
+        2160,
+        360
+      ],
+      "ambient": [
+        0.53,
+        0.49,
+        0.49
+      ],
+      "occlusion": true,
+      "art": [
+        {
+          "id": "ground",
+          "file": "ground.js",
+          "pass": "terrain",
+          "bounds": [
+            0,
+            0,
+            2160,
+            360
+          ],
+          "data": {
+            "size": [
+              2160,
+              360
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "below",
+      "size": [
+        720,
+        360
+      ],
+      "ambient": [
+        0.53,
+        0.49,
+        0.49
+      ],
+      "occlusion": true,
+      "art": [
+        {
+          "id": "ground",
+          "file": "ground.js",
+          "pass": "terrain",
+          "bounds": [
+            0,
+            0,
+            720,
+            360
+          ],
+          "data": {
+            "size": [
+              720,
+              360
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "west",
+      "floor": "hall"
+    },
+    {
+      "id": "east",
+      "floor": "hall"
+    },
+    {
+      "id": "vault",
+      "floor": "below"
+    }
+  ],
+  "connections": [
+    {
+      "id": "arch",
+      "rooms": [
+        "west",
+        "east"
+      ],
+      "art": [
+        {
+          "id": "wall",
+          "file": "wall.js",
+          "pass": "architecture",
+          "bounds": [
+            426,
+            0,
+            92,
+            360
+          ]
+        }
+      ],
+      "dataFile": "geometry.json"
+    },
+    {
+      "id": "stairs",
+      "rooms": [
+        "east",
+        "vault"
+      ],
+      "data": {
+        "at": [
+          810,
+          226
+        ]
+      }
+    }
+  ]
+}

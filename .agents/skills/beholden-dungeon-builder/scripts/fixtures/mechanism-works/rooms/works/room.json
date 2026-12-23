@@ -1,0 +1,71 @@
+{
+ "name": "The works",
+ "area": [60, 60, 1800, 600],
+ "revealed": true,
+ "sprites": [
+  {"id": "lift", "file": "lift.js"},
+  {"id": "corrupt-floor", "file": "corrupt.js", "lazy": true}
+ ],
+ "placements": [
+  {"asset": "leverBase", "x": 300, "y": 470},
+  {"asset": "leverBase", "x": 640, "y": 330, "options": {"color": [139,125,111]}},
+  {"asset": "portcullis", "part": "guides", "x": 960, "y": 660},
+  {"asset": "floorHatch", "part": "collar", "x": 530, "y": 590},
+  {"asset": "wallTorch", "x": 300, "y": 96},
+  {"asset": "wallTorch", "x": 1100, "y": 96},
+  {"asset": "wallTorch", "x": 1560, "y": 96}
+ ],
+ "assemblies": [
+  {"type": "hearth", "x": 900, "y": 109}
+ ],
+ "objects": [
+  {"id": "east-pillar", "name": "Cracked pillar", "asset": "pillar", "part": "body", "kind": "structure", "variant": "pillar", "x": 1290, "y": 470, "fallDir": 2.4},
+  {"id": "chasm-bridge", "name": "Chasm bridge", "asset": "bridgeSpan", "part": "deck", "kind": "structure", "variant": "bridge", "x": 1670, "y": 560},
+  {"id": "loose-slab", "name": "Loose slab", "asset": "ledgerStone", "kind": "structure", "variant": "floor", "x": 760, "y": 560, "rot": 1.5708, "below": "void"}
+ ],
+ "overlays": [
+  {"id": "corrupt-floor", "sprite": "corrupt-floor", "x": 1080, "y": 530, "layer": "terrain"}
+ ],
+ "mechanisms": [
+  {"id": "sealPillar", "name": "Seal pillar", "type": "transform", "asset": "sealPillar", "options": {"glyph": "bolt"}, "x": 1180, "y": 560,
+   "motion": {"kind": "rotate", "angle": 4.712389}, "stops": ["north", "east", "south", "west"], "cycle": true, "hit": {"r": 56, "action": "next"},
+   "on": {"reach:south": {"mech": "magicBasin", "stop": "full"}, "leave:south": {"mech": "magicBasin", "stop": "empty"}}},
+  {"id": "winch", "name": "Winch lever", "type": "transform", "asset": "leverArm", "x": 300, "y": 470, "rot": -0.6,
+   "motion": {"kind": "rotate", "angle": 1.2}, "stops": ["disengaged", "engaged"], "hit": {"r": 44}},
+  {"id": "plate", "name": "Pressure plate", "type": "transform", "asset": "pressurePlate", "options": {"glyph": "bolt"}, "x": 410, "y": 580,
+   "stops": [{"id": "up", "z": 0}, {"id": "down", "z": -10}], "speed": 3, "hit": {"r": 50},
+   "on": {"reach:down": [{"mech": "portcullis", "stop": "raised"}],
+          "reach:up": {"mech": "portcullis", "stop": "lowered"}}},
+  {"id": "portcullis", "name": "Vault portcullis", "type": "transform", "asset": "portcullis", "part": "lattice", "x": 960, "y": 660,
+   "motion": [{"kind": "elevate", "height": 132}, {"kind": "slide", "by": [0, -8]}],
+   "stops": ["lowered", "half", "raised"], "speed": 0.45, "easing": "heavy",
+   "requires": [{"mech": "winch", "at": "engaged"}],
+   "passage": {"line": [[900, 660], [1020, 660]]},
+   "on": {"reach:raised": [{"reveal": "vault"}, {"event": "vault-open"}, {"log": "The vault portcullis is fully raised."}]}},
+  {"id": "sluiceLever", "name": "Sluice lever", "type": "transform", "asset": "leverArm", "options": {"color": [83,143,109]}, "x": 640, "y": 330, "rot": -0.6,
+   "motion": {"kind": "rotate", "angle": 1.2}, "stops": ["closed", "open"], "hit": {"r": 44},
+   "on": {"reach:open": {"mech": "sluice", "stop": "open"}, "reach:closed": {"mech": "sluice", "stop": "closed"}}},
+  {"id": "sluice", "name": "Sluice gate", "type": "transform", "asset": "portcullis", "part": "lattice", "options": {"variant": "oxidized iron"}, "x": 585, "y": 240, "rot": 1.5708, "scale": 0.45,
+   "motion": {"kind": "elevate", "height": 60}, "stops": ["closed", "open"],
+   "on": {"reach:open": {"mech": "pool", "stop": "full"}, "reach:closed": {"mech": "pool", "stop": "empty"}}},
+  {"id": "pool", "name": "Cistern", "type": "liquid", "preset": "water", "region": [[180, 120, 360, 240]], "source": [540, 240],
+   "stops": ["empty", "full"]},
+  {"id": "lava", "name": "Lava channel", "type": "liquid", "preset": "lava", "region": [[720, 90, 80, 330]], "flow": [0, 0.35],
+   "stops": [{"id": "cold", "level": 0}, {"id": "flowing", "level": 1}], "start": "flowing"},
+  {"id": "acid", "name": "Acid vat", "type": "liquid", "preset": "acid", "region": {"circle": [1000, 240, 80]},
+   "stops": [{"id": "empty", "level": 0}, {"id": "half", "level": 0.6}, {"id": "full", "level": 1}], "start": "full"},
+  {"id": "magicBasin", "name": "Moonwell", "type": "liquid", "preset": "magicWater", "region": {"circle": [1200, 240, 70]}, "stops": ["empty", "full"]},
+  {"id": "blood", "name": "Blood pool", "type": "liquid", "preset": "blood", "region": {"polygon": [[930, 470], [1060, 450], [1110, 520], [1040, 600], [940, 590]]}, "stops": ["empty", "full"]},
+  {"id": "lift", "name": "Lift", "type": "transform", "sprite": "lift", "x": 1430, "y": 190,
+   "stops": [{"id": "lower", "z": -90}, {"id": "floor", "z": 0}, {"id": "raised", "z": 140}], "start": "floor", "speed": 0.35, "cycle": true, "sides": true,
+   "hit": {"r": 60, "action": "next"}},
+  {"id": "ferry", "name": "Chasm ferry", "type": "transform", "asset": "raft", "scale": 0.55, "x": 1550, "y": 300, "rot": 1.5708,
+   "motion": {"kind": "path", "points": [[1550, 300], [1670, 292], [1795, 300]]}, "stops": ["west", "east"], "speed": 0.25, "hit": {"r": 60}},
+  {"id": "trapdoor", "name": "Trapdoor", "type": "transform", "asset": "floorHatch", "part": "lid", "x": 530, "y": 590,
+   "motion": {"kind": "tilt", "edge": "top", "length": 54, "angle": 1.75}, "stops": ["shut", "open"], "hit": {"r": 34}},
+  {"id": "corruption", "name": "Corruption", "type": "aura", "preset": "corruption", "region": {"polygon": [[860, 420], [1340, 420], [1340, 640], [860, 640]]},
+   "stops": [{"id": "off", "level": 0}, {"id": "faint", "level": 0.45}, {"id": "strong", "level": 1}]},
+  {"id": "lamps", "name": "Wall lamps", "type": "lights", "flame": true, "start": "on",
+   "lights": [{"x": 300, "y": 104}, {"x": 1100, "y": 104}, {"x": 1560, "y": 104}]}
+ ]
+}

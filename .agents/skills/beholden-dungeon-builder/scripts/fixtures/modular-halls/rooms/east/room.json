@@ -1,0 +1,35 @@
+{
+  "name": "East",
+  "area": [
+    450,
+    24,
+    510,
+    312
+  ],
+  "revealed": true,
+  "art": [
+    {
+      "id": "floor",
+      "file": "floor.js",
+      "pass": "terrain",
+      "bounds": [
+        450,
+        24,
+        510,
+        312
+      ],
+      "data": [
+        450,
+        24,
+        510,
+        312
+      ]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "plate",
+      "file": "plate.js"
+    }
+  ]
+}

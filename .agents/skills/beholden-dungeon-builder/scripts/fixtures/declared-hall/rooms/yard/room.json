@@ -1,0 +1,20 @@
+{
+ "name": "Yard",
+ "area": [
+  842,
+  0,
+  358,
+  720
+ ],
+ "revealed": true,
+ "objects": [
+  {
+   "id": "hawthorn",
+   "name": "Hawthorn",
+   "asset": "bush",
+   "kind": "vegetation",
+   "x": 1040,
+   "y": 300
+  }
+ ]
+}

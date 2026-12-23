@@ -1,0 +1,43 @@
+{
+ "note": "Presets for localized or room-wide magical states (engine/mechanisms.js, type 'aura'). They use only existing systems: steady cue lights in the material shader, fx particles, and the masked mist and glow effects (caustics is still accepted, but its veins read as lightning on a floor). No extra render pass. Colours are 0..1, particle colours six-digit hex.",
+ "tints": {"purple": [0.62, 0.24, 0.98], "green": [0.36, 0.92, 0.22], "crimson": [0.9, 0.12, 0.14], "sickly": [0.66, 0.86, 0.18], "gold": [1, 0.8, 0.42], "frost": [0.4, 0.86, 1], "ash": [0.56, 0.52, 0.47]},
+ "presets": {
+  "corruption": {
+   "name": "Purple corruption",
+   "light": {"colour": [0.62, 0.24, 0.98], "strength": 1.25, "radius": 350, "height": 60, "spacing": 380},
+   "particles": {"colour": "#c084ff", "rate": 1.9, "vx": 0, "vy": -11, "r": 1.8, "life": 2.4},
+   "mist": {"colour": [0.2, 0.06, 0.3], "amount": 1.4}
+  },
+  "consecration": {
+   "name": "Warm golden consecration",
+   "light": {"colour": [1, 0.84, 0.46], "strength": 1.15, "radius": 370, "height": 70, "spacing": 400},
+   "particles": {"colour": "#ffe7a0", "rate": 1.5, "vx": 0, "vy": -16, "r": 1.7, "life": 2.3},
+   "glow": {"colour": [1, 0.8, 0.42], "amount": 0.8}
+  },
+  "coldSupernatural": {
+   "name": "Cold supernatural illumination",
+   "light": {"colour": [0.38, 0.88, 1], "strength": 1.85, "radius": 400, "height": 55, "spacing": 340},
+   "particles": {"colour": "#e4f9ff", "rate": 2.2, "vx": 3, "vy": 4, "r": 1.6, "life": 3.4},
+   "mist": {"colour": [0.5, 0.78, 0.9], "amount": 1.9},
+   "glow": {"colour": [0.3, 0.72, 0.95], "amount": 0.9}
+  },
+  "instability": {
+   "name": "Arcane instability",
+   "light": {"colour": [0.46, 0.56, 1], "strength": 1.05, "radius": 330, "height": 52, "spacing": 360},
+   "particles": {"colour": "#a6c8ff", "rate": 3.6, "vx": 20, "vy": -6, "r": 1.5, "life": 0.85, "jitter": 46},
+   "caustics": {"colour": [0.42, 0.6, 1], "amount": 0.9}, "glow": {"colour": [0.42, 0.5, 1], "amount": 0.5}
+  },
+  "haunting": {
+   "name": "Haunting",
+   "light": {"colour": [0.46, 0.76, 0.8], "strength": 0.7, "radius": 300, "height": 50, "spacing": 420},
+   "particles": {"colour": "#cfe9e6", "rate": 0.7, "vx": 6, "vy": -4, "r": 2, "life": 3.2},
+   "mist": {"colour": [0.16, 0.24, 0.27], "amount": 1.6}
+  },
+  "arcane": {
+   "name": "Arcane saturation",
+   "light": {"colour": [0.4, 0.62, 1], "strength": 1, "radius": 340, "height": 60, "spacing": 380},
+   "particles": {"colour": "#8fb8ff", "rate": 2, "vx": 0, "vy": -12, "r": 1.5, "life": 1.8},
+   "glow": {"colour": [0.32, 0.48, 1], "amount": 0.85}
+  }
+ }
+}
