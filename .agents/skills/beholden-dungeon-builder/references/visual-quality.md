@@ -18,6 +18,8 @@ Open each screenshot beside `images/shadow-temple.png`. Answer honestly, and fix
 - [ ] Ink outlines everywhere, with consistent weight.
 - [ ] No hard edge where an effect stops, such as water at a doorway.
 - [ ] Walls join properly at corners, and doorways line up with floors.
+- [ ] Every entrance has at least 10 ft (120 units) of clear ground in front of it, 15 ft in a street or square. Measure to the edge of the prop, not its centre.
+- [ ] Every road, lane and pier is open over its whole width: no stall, crate, lamp, plant, wall or roof stands on it.
 - [ ] Nothing overlaps by accident: props on walls, levers on inlays, labels on torches.
 - [ ] Objects are recognisable without labels, and sensibly sized against the grid.
 - [ ] Neighbouring props differ in size, turn or colour.

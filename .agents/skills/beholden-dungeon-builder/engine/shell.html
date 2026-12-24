@@ -20,11 +20,15 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
 #say.on{opacity:1}
 #save-warning{position:fixed;left:14px;bottom:50px;z-index:4;color:#f0ddbb;background:#17111ddd;border-radius:4px;font:13px Georgia,serif;padding:4px 8px;pointer-events:none}
 #save-warning:empty{display:none}
-#tools,#dmtool{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:4}
+#tools,#dmtool,#backtool{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;opacity:0;transition:opacity .4s;z-index:4}
 #dmtool{right:auto;left:14px}
-#tools.on,#dmtool.on{opacity:.9}
-#tools button,#dmtool button{font:15px Georgia,serif;color:#eadfc8;background:#17111ddd;border:1px solid #7b6445;border-radius:4px;padding:7px 13px;cursor:pointer}
-#tools button:hover,#dmtool button:hover{background:#3a2a44}
+#backtool{right:auto;bottom:auto;left:14px;top:12px}
+#tools.on,#dmtool.on,#backtool.on{opacity:.9}
+#tools button,#dmtool button,#backtool button{font:15px Georgia,serif;color:#eadfc8;background:#17111ddd;border:1px solid #7b6445;border-radius:4px;padding:7px 13px;cursor:pointer}
+#tools button,#backtool button{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#tools button svg,#backtool button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#tools button.active{border-color:#c8a468;background:#2c2038ee;color:#f7e9cb}
+#tools button:hover,#dmtool button:hover,#backtool button:hover{background:#3a2a44}
 #clue{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#040206b8;opacity:0;pointer-events:none;transition:opacity .35s;cursor:pointer}
 #clue.on{opacity:1;pointer-events:auto}
 #clue>div{scale:var(--fit,1);width:880px;padding:62px 84px 48px;text-align:center;color:#d9cbb0;font-size:35px;line-height:1.42;border:3px solid #0d0a10;border-radius:10px;
@@ -50,7 +54,8 @@ html,body{margin:0;height:100%;background:#050407;overflow:hidden;color:#eadfc8;
  <div id="nums"></div>
 </div>
 <div id="say" aria-live="polite"></div><div id="clue"><div></div></div>
-<div id="tools"><button id="bFit">Fit map</button><button id="bGrid">Grid</button><button id="bFull">Fullscreen</button></div>
+<div id="backtool"></div>
+<div id="tools"><button id="bFit" title="Fit map (0)" aria-label="Fit map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg></button><button id="bGrid" title="Toggle grid (G)" aria-label="Toggle grid"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.5 3.5v17M14.5 3.5v17M3.5 9.5h17M3.5 14.5h17"/></svg></button><button id="bFull" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg></button></div>
 <div id="dmtool"><button id="bDM" title="DM screen (Shift+D). Drag it to your own monitor.">DM</button></div>
 <div id="save-warning" role="status"></div>
 <div id="title"><h1 id="tt"></h1><div id="ts"></div></div>

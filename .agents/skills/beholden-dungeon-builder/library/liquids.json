@@ -27,6 +27,14 @@
    "particles": {"kind": "motes", "colour": "#c4b0ff", "rate": 1.6},
    "interactions": {"extinguishes": true, "magical": true}
   },
+  "astral": {
+   "name": "Astral Sea", "surface": "nebula",
+   "deep": [0.09, 0.07, 0.25], "shallow": [0.42, 0.21, 0.68], "highlight": [0.8, 0.84, 1.0],
+   "opacity": 0.86, "flow": [5, -2], "distortion": 0.8, "ripples": 0, "reflection": 0, "emission": 0.45, "scale": 1, "crust": 0,
+   "light": {"colour": [0.62, 0.52, 1], "strength": 0.7, "radius": 420, "height": 60},
+   "particles": {"kind": "motes", "colour": "#dcd8ff", "rate": 0.5, "vy": -3, "life": 5},
+   "interactions": {"magical": true, "void": true}
+  },
   "lava": {
    "name": "Lava",
    "deep": [0.1, 0.035, 0.025], "shallow": [0.68, 0.16, 0.03], "highlight": [1, 0.68, 0.2],

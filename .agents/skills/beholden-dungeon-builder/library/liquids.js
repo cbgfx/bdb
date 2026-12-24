@@ -10,7 +10,7 @@
 const liquidLook=o=>{
  const P=CANONICAL_LIQUIDS.presets[o.preset||'water'];if(!P)throw Error('Unknown liquid: '+o.preset);
  const {deep,shallow,highlight}={...P,...o.look};
- return{deep,shallow,highlight,ripples:P.ripples,emission:P.emission,crust:P.crust};
+ return{deep,shallow,highlight,ripples:P.ripples,emission:P.emission,crust:P.crust,...(P.surface?{surface:P.surface}:{})};
 };
 const liquidInk=(c,al)=>tint(c.map(v=>v*255),al);
 GROUNDS.liquid=(L,look)=>{const v=viewOf(L);openLiquid(L,look,[v[0]-9,v[1]-9,v[2]-v[0]+18,v[3]-v[1]+18])};
@@ -27,6 +27,7 @@ function liquidGround(L,path,o={}){
 }
 /* the surface away from any shore: broad patches of depth, then one seamless square of detail */
 function openLiquid(L,look,[X,Y,w,h]){
+ if(look.surface==='nebula'){openNebula(L,look,[X,Y,w,h]);return}
  const all=box(X,Y,w,h),v=viewOf(L)||[X,Y,X+w,Y+h],P=GROUND_REPEAT,was=seed,shine=look.crust?60:235,glow=look.emission*200|0;
  fill(L,all,liquidInk(look.crust?look.shallow:look.deep,1),mat(46,shine,glow));
  reseed(512);
@@ -35,6 +36,17 @@ function openLiquid(L,look,[X,Y,w,h]){
   for(const[x,y]of repeated(v,px,py,r)){const g=L.a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,liquidInk(c,al));g.addColorStop(1,liquidInk(c,0));L.a.fillStyle=g;L.a.fillRect(x-r,y-r,2*r,2*r)}
  }
  fillTexture(L,all,groundTexture('liquid'+JSON.stringify(look),512,(T,S)=>(look.crust?crustDetail:rippleDetail)(T,S,look)));
+ seed=was;
+}
+/* the Astral Sea: violet and blue gas in long drifts, silver veils, and stars that shine by themselves */
+function openNebula(L,look,[X,Y,w,h]){
+ const all=box(X,Y,w,h),v=viewOf(L)||[X,Y,X+w,Y+h],P=GROUND_REPEAT,was=seed,blue=[look.shallow[0]*.34,look.shallow[1]*1.55,look.shallow[2]*1.04];
+ fill(L,all,liquidInk(look.deep,1),mat(40,60,40));reseed(733);
+ for(let i=0;i<110;i++){
+  const px=R()*P,py=R()*P,r=rr(110,300),a=-.45+rr(-.35,.35),k=rr(.3,.55),veil=i>=92,c=veil?look.highlight:i%3===2?look.deep:i%3?blue:look.shallow,al=veil?.1:i%3===2?.3:.24;
+  for(const[x,y]of repeated(v,px,py,r)){L.a.save();L.a.translate(x,y);L.a.rotate(a);L.a.scale(1,veil?k*.3:k);const g=L.a.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,liquidInk(c,al));g.addColorStop(1,liquidInk(c,0));L.a.fillStyle=g;L.a.fillRect(-r,-r,2*r,2*r);L.a.restore()}
+ }
+ fillTexture(L,all,groundTexture('nebula'+JSON.stringify(look),512,(T,S)=>{for(let i=0;i<120;i++)fill(T,circle(R()*S,R()*S,R()<.1?rr(1.4,2.1):rr(.5,1.1)),liquidInk(look.highlight,rr(.3,.9)),mat(44,60,220))}));
  seed=was;
 }
 /* short strokes of light on faint patches */

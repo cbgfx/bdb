@@ -13,7 +13,7 @@ console.log('Artifacts:',out);
 const summary=validateManifest();
 // the gallery page loads the review scripts after the library: a name both declare would show the wrong artwork
 const declared=file=>[...fs.readFileSync(new URL('../library/'+file,import.meta.url),'utf8').matchAll(/^(?:function\*? +|const +|let +)([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
-const library=new Set(['architecture','countryside','liquids','mechanisms','props'].flatMap(f=>declared(f+'.js')));
+const library=new Set(['architecture','countryside','food','inked','liquids','mechanisms','props'].flatMap(f=>declared(f+'.js')));
 assert.deepEqual(['demo-scenes','gallery'].flatMap(f=>declared('review/'+f+'.js')).filter(n=>library.has(n)),[]);
 const control=manifest.assets[0];
 manifest.assets.push(control);

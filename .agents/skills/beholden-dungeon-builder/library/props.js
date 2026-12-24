@@ -65,6 +65,10 @@ function plainRug(L,o={}){const w=o.w||74,h=o.h||76,c=Array.isArray(o.color)?o.c
 PROPS.urn=(L,o)=>{const r=o.r||20,c=o.color||[150,84,52];dropShadow(L,circle(0,0,r));stone(L,circle(0,0,r),-r,-r,r*2,r*2,c,{top:190,ink:2.6,hatch:2,shine:90});fill(L,circle(0,0,r*.58),'#120b10',mat(60));ink(L,circle(0,0,r*.62),3.4,rgb(c,1.25),mat(215,110));ink(L,circle(0,0,r*.8),1.2,'#1a1014')};
 /* [golden] scatter of broken stone */
 PROPS.rubble=(L,o)=>{for(let i=0;i<(o.n||7);i++){const r=rr(4,12),x=rr(-30,30),y=rr(-20,20),p=smooth(Array.from({length:6},(_,k)=>{const t=k/6*TAU;return[x+Math.cos(t)*r*rr(.8,1.3),y+Math.sin(t)*r*rr(.7,1.1)]}));dropShadow(L,p,6);stone(L,p,x-r,y-r,r*2,r*2,pick(o.tone||TONE.floor),{top:165,hatch:0})}};
+/* the same cluster as reusable artwork: run wax with drips, a hollow at each wick. Wicks stay where the painter below has them */
+function inkCandles(L){const at0=[[0,0,7],[13,5,5.5],[-11,8,5],[4,14,4.5]];
+ for(const[x,y,r]of at0){const p=smooth(ngon(11,r*1.5,R()).map((v,i)=>[x+v[0]*(i%2?rr(.82,.95):rr(1.05,1.3)),y+v[1]*(i%2?rr(.82,.95):rr(1.05,1.3))]));Inked.body(L,p,[214,190,142],150,{d:1.2,ink:1.5,drop:4,shine:70})}
+ for(const[x,y,r]of at0){const p=circle(x,y,r);Inked.body(L,p,[246,228,184],204,{d:r*.2,ink:1.6,drop:6,shine:60});for(let i=0;i<3;i++){const a=rr(0,TAU);Inked.lens(L,x+Math.cos(a)*r*.96,y+Math.sin(a)*r*.96,a,r*.75,r*.2,'#fff3cc','#8a6a3c',.7,190)}fill(L,circle(x,y,r*.6),'#ffd982',mat(196,120,120));ink(L,circle(x,y,r*.6),.9,'#b0803c');fill(L,circle(x,y,r*.34),'#ffefb4',mat(196,60,200));fill(L,circle(x,y,1.5),'#fffbe6',mat(190,0,255));fill(L,circle(x+.3,y+.4,.6),'#4a2410')}}
 /* [golden] cluster of candles. Add candleGlow(x,y,t) in fx */
 PROPS.candles=L=>{for(const[x,y,r]of[[0,0,7],[13,5,5.5],[-11,8,5],[4,14,4.5]]){dropShadow(L,circle(x,y,r),7);fill(L,smooth([[x-r*1.5,y],[x,y-r*1.2],[x+r*1.6,y],[x,y+r*1.5]]),'#b9a27c',mat(150));fill(L,circle(x,y,r),'#f0dcae',mat(185,40,120));ink(L,circle(x,y,r),1.8);fill(L,circle(x,y,1.8),'#fff3c0',mat(190,0,255))}};
 /* [golden] wall torch bracket. Add flame() in fx and a light */
@@ -81,25 +85,27 @@ PROPS.chest=(L,o)=>{const c=o.color||[128,72,40],b=box(-32,-21,64,42,5);dropShad
 /* round table; set n for plates and mugs */
 PROPS.roundTable=(L,o)=>{const r=o.r||52,c=o.color||pick(TONE.wood);dropShadow(L,circle(0,0,r),20);clipTo(L,circle(0,0,r),()=>{const n=7;for(let i=0;i<n;i++){const w=r*2/n,q=[-r,-r+i*w,r*2,w-.8];wood(L,box(...q),...q,c,{top:188,ink:1.6})}});wood(L,(()=>{const p=circle(0,0,r);p.arc(0,0,r-7,0,TAU,true);return p})(),-r,-r,r*2,r*2,c.map(v=>v*.82),{top:198,knots:0,ink:1.8});ink(L,circle(0,0,r),3);tableware(L,()=>{const t=R()*TAU,q=r*rr(.3,.68);return[Math.cos(t)*q,Math.sin(t)*q]},o.n??4)};
 PROPS.longTable=(L,o)=>{const w=o.w||180,h=o.h||60,c=o.color||pick(TONE.wood),b=box(-w/2,-h/2,w,h,4);dropShadow(L,b,20);for(let i=0;i<4;i++){const t=h/4,q=[-w/2,-h/2+i*t,w,t-.8];wood(L,slab(...q,.6,2),...q,c,{top:188,ink:1.8})}for(const s of[-1,1]){const q=[s*(w/2-9)-5,-h/2,10,h];wood(L,box(...q),...q,c.map(v=>v*.8),{top:198,ink:1.8})}ink(L,b,3);if(o.cloth){const q=[-w*.36,-h/2-5,w*.72,h+10];cloth(L,slab(...q,1.5,3),...q,o.cloth,260);ink(L,box(...q,3),2.2);ink(L,box(q[0]+6,q[1]+6,q[2]-12,q[3]-12,2),1.8,'#e0b96a')}tableware(L,()=>[rr(-w*.42,w*.42),rr(-h*.3,h*.3)],o.n??5)};
-function tableware(L,pos,n){for(let i=0;i<n;i++){const[x,y]=pos(),t=R();if(t<.45){fill(L,circle(x,y,8.5),'#d6cdb8',mat(210,90));ink(L,circle(x,y,8.5),1.6);ink(L,circle(x,y,5.6),1,'#6a5f50');fill(L,circle(x+1,y,3.6),pick(['#8a4a24','#6d7c34','#a8382c']),mat(220))}else if(t<.8){fill(L,circle(x,y,5),rgb(TONE.bronze,.9),mat(230,200));fill(L,circle(x,y,3.4),'#3a1c10',mat(190,160));ink(L,circle(x,y,5),1.5)}else{fill(L,circle(x,y,5.5),'#f0dcae',mat(225,40,110));ink(L,circle(x,y,5.5),1.5);fill(L,circle(x,y,1.8),'#fff3c0',mat(230,0,255))}}}
+/* n places on a table: a plate with its knife, a bowl, a mug or a candle, never on top of each other (library/food.js) */
+function tableware(L,pos,n){const put=[];for(let i=0;i<n;i++){let p,k=0;do p=pos();while(k++<14&&put.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<21));if(k>14)continue;put.push(p);const t=i===1&&n>3?1:R();
+ at(L,...p,()=>{if(t<.42){Food.plate(L,8.6);at(L,11,0,()=>R()<.5?Food.knife(L,12):Food.fork(L,11),TAU/4+rr(-.15,.15))}else if(t<.58)Food.bowl(L,6.4);else if(t<.86)Food.mug(L,5.4,pick(['ale','ale','wine','empty']));else Food.candle(L,5.4)},R()*TAU)}}
 PROPS.stool=(L,o)=>{const c=o.color||pick(TONE.wood),s=R()*TAU;for(let i=0;i<4;i++){const a=s+i*TAU/4,p=circle(Math.cos(a)*12.6,Math.sin(a)*12.6,3);dropShadow(L,p,4);fill(L,p,rgb(c,.55),mat(140,20));ink(L,p,1.4)}
  dropShadow(L,circle(0,0,14),8);at(L,0,0,()=>clipTo(L,circle(0,0,14),()=>{for(let i=0;i<3;i++){const q=[-14,-14+i*28/3,28,28/3-.4];wood(L,box(...q),...q,c,{top:188,knots:.3,ink:1.1})}}),s+.4);
  const g=L.a.createRadialGradient(-2,-2,1,0,0,14);g.addColorStop(0,'#ffe2b03c');g.addColorStop(.6,'#ffe2b000');g.addColorStop(1,'#0c060866');fill(L,circle(0,0,14),g);
  for(let i=0;i<4;i++){const a=s+i*TAU/4;fill(L,circle(Math.cos(a)*9.6,Math.sin(a)*9.6,1.3),'#1c0f0a',mat(150,120))}
  ink(L,arcLine(0,0,12.3,-2.9,-1.4),1.1,'#ffe6bd70');ink(L,circle(0,0,14),2.1)};
 /* chair facing down (its back is at the top) */
-PROPS.chair=(L,o)=>{const c=o.color||pick(TONE.wood),b=box(-15,-13,30,29,3);dropShadow(L,b,9);
- for(const x of[-12.5,12.5]){fill(L,circle(x,14.5,3.1),rgb(c,.7),mat(190,30));ink(L,circle(x,14.5,3.1),1.3)}
- for(let i=0;i<3;i++){const q=[-14+i*9.4,-12,9,26];wood(L,box(...q,1),...q,c,{top:168,ink:1.3,knots:.15})}
- const g=L.a.createRadialGradient(0,3,2,0,3,17);g.addColorStop(0,'#ffe2b034');g.addColorStop(.55,'#ffe2b000');g.addColorStop(1,'#0c060850');fill(L,box(-14,-12,28,26,2),g);
- for(const x of[-15,11]){const q=[x,-12,4,27];wood(L,box(...q,1.5),...q,c.map(v=>v*.88),{top:192,ink:1.3,knots:0})}
- for(const x of[-8,-2.7,2.7,8]){const q=line([x*.86,-9.5],[x,-15]);ink(L,q,3.4,INK,mat(176));ink(L,q,1.8,rgb(c,1.05),mat(206,30))}
- const q=[-17,-19,34,7];wood(L,slab(...q,.5,3),...q,c.map(v=>v*1.12),{top:222,ink:2,knots:0});
- for(const x of[-14.5,14.5]){fill(L,circle(x,-15.5,2.7),rgb(c,1.2),mat(238,60));ink(L,circle(x,-15.5,2.7),1.3);fill(L,circle(x-.7,-16.3,.8),'#ffe6bdb0')}};
+PROPS.chair=(L,o)=>{const c=o.color||pick(TONE.wood),seat=poly([[-13,-12],[13,-12],[15.5,13.4],[13.6,15.6],[-13.6,15.6],[-15.5,13.4]]);dropShadow(L,seat,9);
+ for(const x of[-14,14]){const p=circle(x,14.4,3);fill(L,p,rgb(c,.72),mat(150,30));ink(L,p,1.4)}
+ clipTo(L,seat,()=>{for(let i=0;i<3;i++){const q=[-16+i*10.7,-13,10.5,30];wood(L,box(...q,.6),...q,c.map(v=>v*[1.1,1.16,1.08][i]),{top:172,ink:1.2,knots:.2})}
+  // shade under the backrest
+  fill(L,box(-17,-13,34,5),'rgba(24,8,16,.42)')});ink(L,seat,2);ink(L,line([-12.6,13],[12.6,13]),1,'#ffe6bd80');
+ for(const x of[-9.5,-3.2,3.2,9.5])Inked.rod(L,line([x,-10],[x*1.06,-15.5]),2,c,196,{k:.7});
+ const b=new Path2D();b.moveTo(-17.4,-12.4);b.quadraticCurveTo(0,-19,17.4,-12.4);b.lineTo(18.4,-18);b.quadraticCurveTo(0,-26,-18.4,-18);b.closePath();dropShadow(L,b,7);wood(L,b,-19,-26,38,14,c.map(v=>v*1.2),{top:226,ink:2,knots:0});
+ for(const s of[-1,1]){const p=circle(s*16.8,-15.4,3.1);Inked.body(L,p,c.map(v=>v*1.24),240,{d:.7,ink:1.4,drop:0})}};
 /* shelf seen from above, books facing down */
 PROPS.bookshelf=(L,o)=>{const w=o.w||150,c=o.color||pick(TONE.darkwood),b=box(-w/2,-17,w,34,2);dropShadow(L,b);fill(L,b,'#120a08',mat(120));let x=-w/2+6;while(x<w/2-10){const t=rr(5,11),h=rr(17,24);if(R()<.08){x+=t;continue}const k=pick([[136,42,38],[46,74,104],[62,92,56],[150,112,52],[92,56,108],[122,74,44]]),q=box(x,13-h,t-1,h,1);fill(L,q,rgb(k,rr(.8,1.1)),mat(185,40));ink(L,q,1.3);ink(L,line([x+1.5,13-h*.72],[x+t-2.5,13-h*.72]),1.3,'#e6c47a');x+=t}for(const q of[[-w/2,-17,w,7],[-w/2,-17,6,34],[w/2-6,-17,6,34]])wood(L,box(...q),...q,c.map(v=>v*1.2),{top:215,ink:2});ink(L,b,2.6)};
 /* bed, head at the top, 1 x 2 squares */
-PROPS.bed=(L,o)=>{const b=box(-33,-58,66,116,4);dropShadow(L,b,18);wood(L,b,-33,-58,66,116,pick(TONE.wood),{top:170,ink:3});fill(L,box(-28,-50,56,102,5),'#d8ceb8',mat(185));ink(L,box(-28,-50,56,102,5),1.8);const p=smooth([[-21,-46],[0,-48],[21,-46],[23,-34],[20,-25],[0,-23],[-20,-25],[-23,-34]]);fill(L,p,'#efe7d4',mat(220));ink(L,p,1.8);const q=slab(-30,-14,60,68,2,5);cloth(L,q,-30,-14,60,68,o.color||[122,44,48],240);for(let i=0;i<5;i++)ink(L,line([rr(-26,20),rr(-6,44)],[rr(-20,26),rr(-2,50)]),1.6,'#0000004d',mat(120));ink(L,q,2.2);const f=slab(-30,-18,60,13,1.5,4);fill(L,f,'#e8dcc2',mat(205));ink(L,f,1.8);wood(L,box(-35,-62,70,9,3),-35,-62,70,9,pick(TONE.wood),{top:225,ink:2.4})};
+PROPS.bed=(L,o)=>{const b=box(-33,-58,66,116,4);dropShadow(L,b,18);wood(L,b,-33,-58,66,116,pick(TONE.wood),{top:170,ink:3});fill(L,box(-28,-50,56,102,5),'#d8ceb8',mat(185));ink(L,box(-28,-50,56,102,5),1.8);const p=smooth([[-21,-46],[0,-48],[21,-46],[23,-34],[20,-25],[0,-23],[-20,-25],[-23,-34]]);fill(L,p,'#efe7d4',mat(220));ink(L,p,1.8);const q=slab(-30,-14,60,68,2,5);cloth(L,q,-30,-14,60,68,o.color||[122,44,48],240);for(let i=0;i<(L.inked?0:5);i++)ink(L,line([rr(-26,20),rr(-6,44)],[rr(-20,26),rr(-2,50)]),1.6,'#0000004d',mat(120));ink(L,q,2.2);const f=slab(-30,-18,60,13,1.5,4);fill(L,f,'#e8dcc2',mat(205));ink(L,f,1.8);wood(L,box(-35,-62,70,9,3),-35,-62,70,9,pick(TONE.wood),{top:225,ink:2.4})};
 PROPS.sack=(L,o)=>{const c=o.color||[158,128,84],p=smooth([[-17,-12],[-6,-20],[7,-19],[18,-12],[20,3],[14,17],[0,20],[-13,18],[-20,6]]);dropShadow(L,p,10);
  const g=L.a.createRadialGradient(-5,-6,2,0,0,23);g.addColorStop(0,rgb(c,1.16));g.addColorStop(.6,rgb(c));g.addColorStop(1,rgb(c,.55));cloth(L,p,-22,-22,44,44,c,40);fill(L,p,g);
  const m=L.m.createRadialGradient(0,0,3,0,0,22);m.addColorStop(0,mat(196));m.addColorStop(1,mat(112));fill(L,p,null,m);
@@ -136,6 +142,6 @@ PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8
 /* ---- reusable: on a large floor (or with reuse:true) place() takes these from a few painted variants (engine/reuse.js) ---- */
 reusableProp('rug',{n:2,box:o=>[(o.w||74)+44,(o.h||76)+52],make:(L,o)=>plainRug(L,o)});
 reusableProp('rock',{n:8,box:96,turn:TAU,vary:.15,mirror:true});reusableProp('rubble',{box:110,turn:TAU});reusableProp('bones',{box:100,turn:TAU});reusableProp('urn',{box:92,turn:TAU,sizeBy:['r',20,20]});
-reusableProp('candles',{box:70,n:4});reusableProp('torch',{box:80,n:3});reusableProp('mushrooms',{box:96,turn:TAU,n:8});reusableProp('bush',{box:120,turn:TAU,sizeBy:['r',34,34]});
+reusableProp('candles',{box:70,n:4,make:L=>inkCandles(L)});reusableProp('torch',{box:80,n:3});reusableProp('mushrooms',{box:96,turn:TAU,n:8});reusableProp('bush',{box:120,turn:TAU,sizeBy:['r',34,34]});
 reusableProp('barrel',{box:104,turn:.5,sizeBy:['r',24,24]});reusableProp('barrelSide',{box:[140,112],n:4});reusableProp('crate',{box:120,n:4,sizeBy:['size',50,50]});
 reusableProp('sack',{box:96,turn:.6,n:4});reusableProp('stool',{box:76,turn:TAU,n:4});reusableProp('chair',{box:84,n:4});reusableProp('papers',{box:110,turn:TAU,n:4});

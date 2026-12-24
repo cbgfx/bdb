@@ -27,12 +27,10 @@ registerScenicProp('shelfFungus',{cat:'vegetation',name:'Shelf fungus',desc:'Tie
  params:{tone:{def:'ochre',values:['ochre','rust','pale'],desc:'colour'}},n:4,box:90,turn:TAU,foot:[60,40],
  place:'On stumps, logs and the foot of damp walls; the flat edge (top of the artwork) goes against the wood or wall. Rotate to suit.',
  make:(L,o)=>{const c={ochre:[196,148,78],rust:[168,88,52],pale:[214,200,170]}[o.tone||'ochre'],n=3+(R()*3|0);
-  ink(L,line([-34,-12],[34,-12]),3,'#2a1a1050');
-  for(let i=0;i<n;i++){const x=rr(-16,16),y=-12+i*rr(3,6),w=rr(20,32)*(1-i*.1),h=w*rr(.6,.8),p=new Path2D();p.moveTo(x-w,y);p.bezierCurveTo(x-w,y+h*1.2,x+w,y+h*1.2,x+w,y);p.closePath();
-   dropShadow(L,p,6);const g=L.a.createLinearGradient(x,y,x,y+h);g.addColorStop(0,rgb(c,.62));g.addColorStop(.6,rgb(c,1.05));g.addColorStop(1,rgb(c,1.3));fill(L,p,g,mat(206,70));
-   clipTo(L,p,()=>{for(let b=1;b<4;b++){const q=new Path2D();q.moveTo(x-w*b/4,y);q.bezierCurveTo(x-w*b/4,y+h*1.2*b/4,x+w*b/4,y+h*1.2*b/4,x+w*b/4,y);ink(L,q,1.1,rgb(c,.55+b*.1),mat(190+b*10,50))}
-    for(let k=0;k<9;k++){const a=Math.PI*(k+.5)/9;ink(L,line([x,y],[x-Math.cos(a)*w,y+Math.sin(a)*h*.9]),.6,'#2a180c40')}});
-   ink(L,p,1.6)}}});
+  // broad shelves first, smaller ones over the gaps; every one grows from the same line at the top
+  const row=[[-21,17],[21,15],[0,21],[-34,8],[-11,12],[13,13],[35,8],[2,8.5]].slice(0,5+n-2);
+  for(const[X,r0]of row){const x=X+rr(-3,3),r=r0*rr(.92,1.1),y=-13,edge=k=>{const p=new Path2D(),m=12;p.moveTo(x-r*k,y);for(let i=1;i<=m;i++){const a=Math.PI*(1-(i-.5)/m),b=Math.PI*(1-i/m),u=k*(1+.07*k);p.quadraticCurveTo(x+Math.cos(a)*r*u*1.04,y+Math.sin(a)*r*u*1.12,x+Math.cos(b)*r*k,y+Math.sin(b)*r*k*1.02)}p.closePath();return p},p=edge(1);
+   Inked.body(L,p,c.map(v=>Math.min(255,v*1.28+18)),190+r0*.6,{d:.8,ink:1.8,drop:6,shine:30});for(const[k,q]of[[.84,1.02],[.64,.8],[.42,1.06],[.22,.7]]){const e=edge(k);fill(L,e,rgb(c,q),mat(196+r0*.6,30));ink(L,e,.8,rgb(c,.42))}}}});
 
 registerScenicProp('glowcaps',{cat:'vegetation',name:'Glowcaps',desc:'A clump of slender mushrooms whose caps shine with their own cold light.',
  params:{color:{def:'cyan',values:['cyan','violet','green','amber'],desc:'light colour'}},n:6,box:96,turn:TAU,foot:[56,56],
@@ -88,11 +86,11 @@ registerScenicProp('brambles',{cat:'vegetation',name:'Brambles',desc:'A thorny t
  n:4,box:140,turn:TAU,mirror:true,foot:[110,90],
  place:'Hedge gaps, ruin edges, overgrown paths. Difficult terrain; tears cloth. About two squares.',
  make:(L,o)=>{ScenicBrush.softShadow(L,ScenicBrush.blobPath(0,0,40,10,.2,32),16,'#000a');
-  for(let i=0;i<16;i++){const a=R()*TAU,l=rr(30,58),b=rr(-.8,.8),pts=[0,.33,.66,1].map(t=>[Math.cos(a+b*t)*l*t+rr(-3,3),Math.sin(a+b*t)*l*t*.8+rr(-3,3)]),p=line(...pts);
-   ink(L,p,3.2,'#140a0c',mat(170));ink(L,p,1.8,rgb([116,56,58],rr(.8,1.2)),mat(190,30));
-   for(let t=.2;t<1;t+=.18){const[x,y]=pts[Math.min(3,Math.round(t*3))];ink(L,line([x,y],[x+rr(-4,4),y+rr(-4,4)]),.8,'#d8c0a0')}
-   const[x,y]=pts[3];if(R()<.8){const q=new Path2D();q.ellipse(x,y,8,4.4,a,0,TAU);fill(L,q,rgb([70,112,58],rr(.8,1.2)),mat(200,40));ink(L,q,1,'#0a140a')}
-   if(R()<.4)for(let k=0;k<3;k++){const bx=x+rr(-5,5),by=y+rr(-5,5);fill(L,circle(bx,by,2.2),k?'#2a0c28':'#6a1428',mat(210,160));fill(L,circle(bx-.7,by-.7,.7),'#ffffffa0')}}}});
+  // canes that arch from the middle or right across and root again, with leaves in threes, thorns and berries
+  const canes=[];for(let i=0;i<10;i++){const a=i/10*TAU+rr(-.25,.25),b=a+(i%3?rr(.5,1.1):rr(2.3,2.9)),r=rr(8,18),q=rr(44,56),A=i%3?[Math.cos(a)*r,Math.sin(a)*r*.8]:[Math.cos(a)*q,Math.sin(a)*q*.8],B=[Math.cos(b)*q,Math.sin(b)*q*.8],C=[Math.cos((a+b)/2)*q*(i%3?.95:.25)+rr(-6,6),Math.sin((a+b)/2)*q*(i%3?.8:.2)+rr(-6,6)];canes.push(t=>{const u=1-t;return[u*u*A[0]+2*u*t*C[0]+t*t*B[0],u*u*A[1]+2*u*t*C[1]+t*t*B[1]]})}
+  canes.forEach((f,i)=>{const pts=[];for(let k=0;k<=14;k++)pts.push(f(k/14));const top=176+i*5;for(let k=1;k<14;k++){const[x,y]=pts[k],[X,Y]=pts[k+1],a=Math.atan2(Y-y,X-x)+(k%2?1:-1)*1.15;ink(L,line([x,y],[x+Math.cos(a)*4.4,y+Math.sin(a)*4.4]),1.6,INK);ink(L,line([x,y],[x+Math.cos(a)*3.4,y+Math.sin(a)*3.4]),.7,'#e2b48c')}Inked.rod(L,line(...pts),2.3,[138,66,62].map(v=>v*rr(.88,1.15)),top,{k:.9});
+   for(const t of[.2,.42,.64,.84,1]){const[x,y]=f(t),[X,Y]=f(t-.04),a=Math.atan2(y-Y,x-X)+(t===1?0:R()<.5?1.2:-1.2),g=[84,134,62].map(v=>v*rr(.82,1.14));for(const e of[-.85,.85,0])at(L,x,y,()=>Inked.leaf(L,e?rr(7,8.6):rr(9,11),g,.42,top+6),a+e)}
+   if(i%2){const[x,y]=f(rr(.45,.75));for(let k=0;k<5;k++){const b=[x+Math.cos(k*TAU/5)*3.2,y+Math.sin(k*TAU/5)*3.2];at(L,...b,()=>Food.plum(L,2.5,k%4?[74,34,86]:[186,40,62]))}at(L,x,y,()=>Food.plum(L,2.5,[92,44,104]))}})}});
 
 registerScenicProp('mossCarpet',{cat:'vegetation',name:'Moss patch',desc:'A soft cushion of moss with a feathered edge, lighter on top, for stone and old wood.',
  params:{tone:{def:'green',values:['green','gold','grey'],desc:'colour'}},n:4,box:130,turn:TAU,mirror:true,foot:[100,80],

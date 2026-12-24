@@ -109,5 +109,10 @@ Append `?diag=1` to any adventure's `file://` URL (or set `localStorage.setItem(
 
 Run `git ls-files -- dungeons "adventure imports"` from the repository root. Empty output confirms those folders are absent from the index. Use `git check-ignore` on representative local source, HTML, map and session paths. Run the browser suites against a source-only copy outside the repository to catch private dependencies. Verify local frozen checksums separately and review prior revisions before sharing a Git clone.
 
+## Trusting a result
+- Run a map's own test with nothing heavy beside it. The check that a settled scene does not shade its whole floor again measures one second: on a computer that is also building maps, pictures that are still loading fall into that second and fail it. Run it again alone before looking for a fault; if it still fails, it is real.
+- A borrowed floor must look the same in both adventures. Build both first, then compare the assembled tiles' pixels, not the stored records: each package stores common pieces in its own way. Leave out the 18-unit margin round each tile, which is never shown.
+- Judge new artwork in a wall or a scene, at the angle and width a map uses, lit and unlit. A piece that looks right alone on the gallery's page can be wrong in place.
+
 ## Cleanup
 Isolated tests leave dungeon and skill deliverables untouched. Test browsers delete their own profiles on close. Crash leftovers and older unmanaged directories are outside screenshot and log cleanup. The gallery build commands deliberately regenerate their gallery outputs when explicitly invoked.

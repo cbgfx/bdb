@@ -195,64 +195,47 @@ reusableProp('wineBottles', { n: 6, box: 64, turn: TAU });
 
 /* Wooden serving platter with roasted meat, bread slices & greens */
 PROPS.foodPlatter = (L, o = {}) => {
- const p = smooth([[-21, -10], [0, -15], [21, -10], [24, 0], [21, 10], [0, 15], [-21, 10], [-24, 0]]);
- dropShadow(L, p, 6);
- wood(L, p, -24, -15, 48, 30, [144, 98, 56], { top: 204, knots: 0, ink: 2 });
- // garnished greens
- for (let i = 0; i < 6; i++) {
-  fill(L, circle(rr(-14, 14), rr(-7, 7), rr(3, 5)), rgb([74, 118, 54], rr(.85, 1.15)), mat(210, 30));
- }
- // golden roast joint
- const roast = smooth([[-12, -5], [0, -8], [11, -4], [12, 4], [2, 8], [-11, 5]]);
- fill(L, roast, '#a65424', mat(224, 95));
- ink(L, roast, 1.6);
- ink(L, line([-6, -3], [6, -1]), 1.6, '#d88c48');
- // exposed bone end
- fill(L, circle(13, 0, 3), '#ede4cc', mat(220, 40));
- ink(L, circle(13, 0, 3), 1.2);
- // two crusty bread slices
- for (const [bx, by] of [[-14, 4], [-11, -6]]) {
-  fill(L, circle(bx, by, 4.2), '#d8a85e', mat(214, 20));
-  ink(L, circle(bx, by, 4.2), 1.2);
- }
+ Food.board(L, 51, 34, [152, 98, 56], { oval: true });
+ const t = (o.look ?? R() * 3 | 0) % 3;
+ for (const [x, y, a] of [[-17, -5, 2.8], [-12, -11, -2], [13, -11, -.9], [19, -2, 0], [12, 11, 1], [-12, 11, 2.2], [0, -13, -1.5], [1, 13, 1.6]]) at(L, x, y, () => Inked.leaf(L, 7, [94, 146, 58].map(v => v * rr(.88, 1.1)), .36), a);
+ if (t === 0) at(L, 0, 0, () => Food.fowl(L, 33)); else if (t === 1) at(L, -1, 0, () => Food.ham(L, 34)); else { at(L, 1, -1.5, () => Food.fish(L, 38)); for (const x of [-7, -1, 5]) at(L, x, 8, () => Food.lemon(L, 2.8), R()) }
+ for (const [x, y] of [[-18, 5], [-13, 10], [15, -8], [9, -11.6]]) at(L, x, y, () => Food.potato(L, 3.5), R() * TAU);
+ for (const [x, y, a] of [[15, 8, .5], [-15, -8, 3.4]]) at(L, x, y, () => Food.carrot(L, 10, false), a);
 };
-reusableProp('foodPlatter', { n: 5, box: 84, turn: TAU });
+reusableProp('foodPlatter', { n: 5, box: 84, turn: TAU, make: (L, o, i) => PROPS.foodPlatter(L, { ...o, look: i }) });
 
 /* Round copper/wood tavern serving tray carrying tankards & a bowl */
 PROPS.servingTray = (L, o = {}) => {
- const r = 18;
- dropShadow(L, circle(0, 0, r), 6);
- wood(L, circle(0, 0, r), -r, -r, r * 2, r * 2, [118, 74, 44], { top: 202, knots: 0, ink: 2 });
- bronze(L, circle(0, 0, r - 1), 2.8, 214);
- // two mugs and a stew bowl
- for (const [x, y] of [[-6, -5], [7, -3]]) {
-  fill(L, circle(x, y, 5), rgb(TONE.iron, .9), mat(218, 190));
-  fill(L, circle(x, y, 3.4), '#d88c30', mat(212, 120));
-  ink(L, circle(x, y, 5), 1.4);
- }
- fill(L, circle(0, 7, 6.2), '#c8bda4', mat(216, 80));
- fill(L, circle(0, 7, 4.4), '#8a4822', mat(210, 120));
- ink(L, circle(0, 7, 6.2), 1.4);
+ const r = 19;
+ Food.board(L, r * 2, r * 2, [136, 86, 50], { round: true });
+ Inked.rod(L, circle(0, 0, r - 1), 2, [206, 144, 66], 214, { shine: 200 });
+ at(L, -8, -6, () => Food.mug(L, 5.7, 'ale'), 2.9); at(L, 5, -9, () => Food.mug(L, 5.7, R() < .5 ? 'ale' : 'wine'), -.6);
+ at(L, -4, 8, () => Food.bowl(L, 6.8, 'stew', { spoon: -.2 })); at(L, 11, 3, () => Food.bun(L, 4.4));
 };
 reusableProp('servingTray', { n: 4, box: 68, turn: TAU });
 
 /* Hanging painted tavern sign on wrought-iron bracket (protruding from top wall) */
 PROPS.tavernSign = (L, o = {}) => {
- // iron bracket arm
- iron(L, line([0, -24], [0, 18]), 4.5, 224);
- iron(L, line([-12, -22], [12, -22]), 5.5, 232);
- // timber signboard hanging slightly askew
- at(L, 0, 4, () => {
-  const b = slab(-26, -12, 52, 24, .8, 3);
-  dropShadow(L, b, 10);
-  wood(L, b, -26, -12, 52, 24, o.color || [124, 78, 44], { top: 222, knots: 0, ink: 2.2 });
-  bronze(L, box(-22, -8, 44, 16, 2), 1.6, 230);
-  // painted golden tankard emblem
-  fill(L, box(-5, -5, 10, 10, 2), '#e8b648', mat(232, 160));
-  ink(L, box(-5, -5, 10, 10, 2), 1.2);
- }, rr(-.08, .08));
+ const c = o.color || [146, 94, 54], what = o.emblem || 'tankard', iron3 = [104, 110, 128];
+ // wall plate, arm and two scrolls of wrought iron
+ Inked.body(L, box(-13, -26, 26, 6, 1.6), iron3, 226, { d: 1, shine: 180, ink: 1.6, drop: 6 }); for (const x of [-9.5, 9.5]) fill(L, circle(x, -23, 1.2), '#e2e6f0', mat(236, 200));
+ for (const s of [-1, 1]) { const p = new Path2D(); p.moveTo(s * 1, -20); p.bezierCurveTo(s * 14, -19, s * 15, -10, s * 8, -11); p.bezierCurveTo(s * 5, -12, s * 7, -15.6, s * 9, -14); Inked.rod(L, p, 1.9, iron3, 222, { shine: 180, k: .8 }) }
+ Inked.rod(L, line([0, -20], [0, -6]), 3.2, iron3, 228, { shine: 190 });
+ Inked.rod(L, line([-22, -11.5], [22, -11.5]), 2.4, iron3, 226, { shine: 180, k: .8 });
+ for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ink(L, circle(s * 20, -11 + i * 2.6, 1.5), 1.1, '#c2c8d4', mat(222, 200));
+ // the board, cut to a shape, with a painted field and a gilt line
+ at(L, 0, 7, () => {
+  const b = new Path2D(); b.moveTo(-28, -11); b.quadraticCurveTo(-14, -11, -9, -14); b.lineTo(9, -14); b.quadraticCurveTo(14, -11, 28, -11); b.quadraticCurveTo(24, 0, 28, 11); b.quadraticCurveTo(14, 11, 9, 15); b.lineTo(-9, 15); b.quadraticCurveTo(-14, 11, -28, 11); b.quadraticCurveTo(-24, 0, -28, -11); b.closePath();
+  dropShadow(L, b, 11); wood(L, b, -28, -14, 56, 29, c, { top: 226, knots: 0, ink: 2.2 });
+  const f = at0 => { at(L, 0, .4, at0, 0, .82) }; f(() => { fill(L, b, { tankard: '#2f5a4e', moon: '#263b66', crown: '#7a2430', fish: '#2d5f72' }[what] || '#2f5a4e', mat(228, 40)); ink(L, b, 1.6, '#e6b95c', mat(234, 180)) });
+  if (what === 'moon') { const m = new Path2D(); m.arc(-1, 0, 9, .7, 5.3); m.quadraticCurveTo(-3, 0, -1 + Math.cos(.7) * 9, Math.sin(.7) * 9); m.closePath(); Inked.body(L, m, [246, 226, 150], 236, { d: 1, ink: 1.3, drop: 0, shine: 120 }); for (const [x, y, r] of [[9, -4, 2], [13, 3, 1.4], [-15, -2, 1.5]]) fill(L, poly(ngon(8, r, 0).map((v, i) => [x + v[0] * (i % 2 ? .4 : 1.2), y + v[1] * (i % 2 ? .4 : 1.2)])), '#fdf0c0', mat(236, 100)) }
+  else if (what === 'crown') { Inked.body(L, poly([[-11, 7], [-13, -6], [-6, 0], [0, -9], [6, 0], [13, -6], [11, 7]]), [236, 184, 78], 236, { d: 1.2, ink: 1.5, drop: 0, shine: 180 }); ink(L, line([-10, 4], [10, 4]), 1.2, '#8a4f1c'); for (const [x, y] of [[-13, -7], [0, -10], [13, -7]]) { fill(L, circle(x, y, 1.8), '#f8e6b0', mat(240, 160)); ink(L, circle(x, y, 1.8), .9) } }
+  else if (what === 'fish') Food.fish(L, 34, [226, 176, 92]);
+  else { // a tankard in profile, foam running over
+   const h = new Path2D(); h.moveTo(6, -4); h.bezierCurveTo(14, -5, 14, 7, 6, 5.6); Inked.rod(L, h, 2.4, [228, 170, 76], 234, { shine: 160 }); Inked.body(L, poly([[-7.4, -6], [7.4, -6], [6.4, 10], [-6.4, 10]]), [232, 176, 80], 236, { d: 1.4, ink: 1.5, drop: 0, shine: 160 }); for (const y of [-1, 6.4]) ink(L, line([-6.8, y], [6.8, y]), 1.3, '#8a4f1c'); const m = smooth([[-9.4, -6], [-8, -10.4], [-3.6, -10], [0, -12.4], [4.4, -10], [8.6, -9.6], [9.2, -5], [5, -4], [3, -1.4], [.8, -4.2], [-5, -3.6]]); Inked.body(L, m, [255, 246, 222], 242, { d: .9, ink: 1.4, drop: 0 }) }
+ }, rr(-.04, .04));
 };
-reusableProp('tavernSign', { n: 3, box: [96, 88], turn: 0 });
+reusableProp('tavernSign', { n: 3, box: [100, 96], turn: 0 });
 
 /* Tabletop cluster of ivory dice, playing cards & brass coins */
 PROPS.diceCards = (L, o = {}) => {
@@ -289,21 +272,23 @@ reusableProp('diceCards', { n: 6, box: 60, turn: TAU });
 
 /* Wall-mounted wooden notice board with pinned parchment bills (wall at top: 88 x 22) */
 PROPS.noticeBoard = (L, o = {}) => {
- const w = o.w || 88, hw = w / 2;
- const b = box(-hw, -10, w, 20, 2);
- dropShadow(L, b, 8);
- wood(L, b, -hw, -10, w, 20, [96, 62, 38], { top: 218, knots: 0, ink: 2.2 });
- // cork/plank interior
- fill(L, box(-hw + 4, -6, w - 8, 12, 1), '#8c6844', mat(212, 15));
- // pinned parchment notices peeking down
- for (let x = -hw + 12; x < hw - 10; x += rr(15, 22)) {
-  at(L, x, 2, () => {
-   const n = box(-6, -6, 12, 13, 1);
-   fill(L, n, pick(['#e8dbb2', '#dfd0a2', '#f0e4be']), mat(224, 15));
-   ink(L, n, 1.1);
-   fill(L, circle(0, -4, 1.4), '#c4342c', mat(232, 160));
-  }, rr(-.25, .25));
- }
- ink(L, b, 2.2);
+ const w = o.w || 88, hw = w / 2, h = 27, c = [142, 92, 54];
+ const b = box(-hw, -h / 2, w, h, 2);
+ dropShadow(L, b, 9);
+ fill(L, b, '#c08d56', mat(196, 6)); clipTo(L, b, () => { for (let i = 0; i < w * 2.4; i++) fill(L, circle(rr(-hw, hw), rr(-h / 2, h / 2), rr(.4, 1)), R() < .5 ? '#8a5a2e90' : '#e6b87a90'); fill(L, box(-hw, -h / 2, w, 6.4), '#2a120850') });
+ // bills in a ragged row: text, a face, a sealed writ, a map
+ const n = Math.max(3, Math.round(w / 17)), first = R() * 4 | 0;
+ for (let i = 0; i < n; i++) at(L, -hw + 5 + (w - 10) * (i + .5) / n, rr(-1.4, 1.8), () => {
+  const pw = rr(11, 14.5), ph = rr(14, 18), k = (first + i) % 4, p = poly([[-pw / 2, -ph / 2], [pw / 2, -ph / 2 + rr(-.6, .6)], [pw / 2, ph / 2 - (k === 1 ? 3 : 0)], [pw / 2 - (k === 1 ? 3 : 0), ph / 2], [-pw / 2, ph / 2 + rr(-.6, .6)]]);
+  Inked.body(L, p, pick([[244, 228, 188], [232, 210, 164], [250, 240, 212]]), 208, { d: .9, ink: 1.2, drop: 4, shine: 8, light: .2 });
+  const text = (y0, y1) => { for (let y = y0; y < y1; y += 2.1) ink(L, line([-pw / 2 + 2, y], [pw / 2 - rr(2, 5), y]), .7, '#5a3f28c0') };
+  if (k === 1) { ink(L, line([-pw * .28, -ph / 2 + 3], [pw * .28, -ph / 2 + 3]), 1.4, '#7a2a20'); ink(L, circle(0, -.6, 2.5), .9, '#4a3220'); fill(L, arcLine(0, -.8, 2.7, Math.PI, TAU), '#4a3220'); ink(L, arcLine(0, 5.6, 4, -2.8, -.35), .9, '#4a3220') }
+  else if (k === 2) { text(-ph / 2 + 3.4, ph / 2 - 6); Inked.body(L, Inked.lump(2.2, 7, .1), [186, 44, 40], 222, { d: .5, ink: .9, drop: 2, shine: 120 }) }
+  else if (k === 3) { ink(L, smooth([[-3, -3], [1, -5], [4, -1], [1, 3], [-4, 2]]), .9, '#6a4a2c'); ink(L, line([-2, 4], [2, 6]), .9, '#a83428'); ink(L, line([2, 4], [-2, 6]), .9, '#a83428') }
+  else text(-ph / 2 + 3.4, ph / 2 - 1.6);
+  fill(L, circle(rr(-.6, .6), -ph / 2 + 1.5, 1.3), pick(['#c8382e', '#3f72b0', '#dcae3c']), mat(232, 160)); ink(L, circle(0, -ph / 2 + 1.5, 1.4), .7);
+ }, rr(-.1, .1));
+ for (const y of [-h / 2 - 3, h / 2 - 2]) wood(L, box(-hw - 3, y, w + 6, 5, 1.4), -hw - 3, y, w + 6, 5, c, { top: 222, knots: 0, ink: 1.7 });
+ for (const x of [-hw - 3, hw - 2]) wood(L, box(x, -h / 2 - 3, 5, h + 6, 1.4), x, -h / 2 - 3, 5, h + 6, c.map(v => v * .88), { top: 226, knots: 0, ink: 1.7 });
 };
-reusableProp('noticeBoard', { n: 4, box: [126, 54], turn: 0 });
+reusableProp('noticeBoard', { n: 4, box: o => [(o.w || 88) + 40, 64], turn: 0 });

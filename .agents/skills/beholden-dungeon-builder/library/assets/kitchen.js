@@ -31,7 +31,9 @@ PROPS.stoneOven = (L, o = {}) => {
  fill(L, mouth, '#120a0a', mat(90));
  ink(L, mouth, 2.4);
  // wooden baker's peel leaning beside the apron
- wood(L, box(32, 8, 8, 36, 2), 32, 8, 8, 36, [154, 112, 68], { top: 186, knots: 0, ink: 1.6 });
+ wood(L, box(33.5, 22, 5, 28, 2), 33.5, 22, 5, 28, [154, 112, 68], { top: 186, knots: 0, ink: 1.6 });
+ wood(L, slab(27, 2, 18, 22, .6, 5), 27, 2, 18, 22, [184, 138, 86], { top: 190, knots: 0, ink: 1.7 });
+ at(L, 36, 12.5, () => Food.boule(L, 7));
 };
 reusableProp('stoneOven', { n: 3, box: [152, 144], turn: 0 });
 
@@ -59,161 +61,104 @@ PROPS.cookingHearth = (L, o = {}) => {
  }
  // iron spit rod with roasting joint
  iron(L, line([-52, 2], [52, 2]), 3.5, 222);
- const meat = smooth([[-16, -6], [0, -9], [16, -6], [18, 3], [14, 10], [-14, 10], [-18, 3]]);
- fill(L, meat, '#9c4a1e', mat(232, 95));
- ink(L, meat, 1.8);
+ at(L, 0, 2, () => Food.fowl(L, 36));
  // copper kettle on hearth apron
- const kx = -54, ky = 44;
- dropShadow(L, circle(kx, ky, 12), 6);
- stone(L, circle(kx, ky, 12), kx - 12, ky - 12, 24, 24, [184, 112, 62], { top: 214, ink: 1.9, hatch: 1, shine: 215 });
- bronze(L, line([kx - 9, ky], [kx + 9, ky]), 2.8, 228);
+ at(L, -54, 44, () => {
+  Inked.rod(L, line([9, 0], [16, -3]), 4, [196, 112, 56], 214, { shine: 200 });
+  Inked.body(L, circle(0, 0, 11.5), [214, 124, 64], 218, { d: 1.8, shine: 215, ink: 1.8, drop: 6 });
+  ink(L, circle(0, 0, 6.6), 1.1, '#6a2c12'); Inked.body(L, circle(0, 0, 2), [238, 176, 92], 236, { d: .5, ink: 1.1, shine: 200 });
+  Inked.rod(L, line([0, -10.4], [0, 10.4]), 2, [84, 84, 98], 242, { shine: 180 });
+ }, -.35);
 };
 reusableProp('cookingHearth', { n: 3, box: [216, 160], turn: 0 });
 
 /* Cast-iron skillet, copper saucepan & lidded stewpot cluster */
 PROPS.potsPans = (L, o = {}) => {
- // cast-iron frying skillet
- at(L, -10, -4, () => {
-  dropShadow(L, circle(0, 0, 12), 6);
-  iron(L, line([10, 0], [26, 0]), 4.2, 214);
-  fill(L, circle(0, 0, 12), '#2c2c34', mat(208, 155));
-  iron(L, circle(0, 0, 11), 2.5, 224);
-  fill(L, circle(0, 0, 8.5), '#1e1c22', mat(188, 120));
-  ink(L, circle(0, 0, 12), 1.8);
- }, -.4);
- // copper saucepan
- at(L, 12, 10, () => {
-  dropShadow(L, circle(0, 0, 9.5), 5);
-  bronze(L, line([-8, 0], [-20, 0]), 3.4, 218);
-  stone(L, circle(0, 0, 9.5), -10, -10, 20, 20, [188, 114, 62], { top: 216, ink: 1.8, hatch: 1, shine: 210 });
-  fill(L, circle(0, 0, 6.8), '#5a2e14', mat(192, 150));
- }, .7);
- // small iron stewpot with lid
- at(L, 8, -13, () => {
-  dropShadow(L, circle(0, 0, 9), 5);
-  fill(L, circle(0, 0, 9), '#3c3e48', mat(218, 165));
-  ink(L, circle(0, 0, 9), 1.8);
-  iron(L, line([-4, 0], [4, 0]), 2.8, 232);
- }, .2);
+ // cast-iron skillet with eggs frying
+ at(L, -11, -5, () => {
+  Inked.rod(L, line([11, 0], [27, 0]), 3.4, [74, 78, 92], 208, { shine: 150 }); fill(L, circle(25.6, 0, 1), '#100c10');
+  Inked.body(L, circle(0, 0, 12.4), [78, 82, 96], 214, { d: 1.6, shine: 150, ink: 1.8, drop: 6 });
+  fill(L, circle(0, 0, 9.8), '#25232b', mat(176, 130)); ink(L, circle(0, 0, 9.8), 1.2);
+  for (const [x, y] of [[-3.6, -2], [3.4, 2.6]]) { const p = smooth(ngon(9, 4.7, R()).map(v => [x + v[0] * rr(.85, 1.15), y + v[1] * rr(.85, 1.15)])); fill(L, p, '#fdf6e4', mat(188, 60)); ink(L, p, .9, '#8a5a34'); at(L, x, y, () => Inked.body(L, circle(0, 0, 1.9), [248, 176, 44], 204, { d: .5, ink: .8, drop: 0, shine: 160 })) }
+ }, -.5);
+ // copper saucepan of stew
+ at(L, 11, 11, () => {
+  Inked.rod(L, line([-9, 0], [-23, 0]), 2.6, [150, 96, 50], 214, { shine: 160 });
+  Inked.body(L, circle(0, 0, 9.8), [212, 122, 62], 222, { d: 1.4, shine: 210, ink: 1.7, drop: 5 });
+  at(L, 0, 0, () => Food.bowl(L, 9.6, 'stew', { color: [226, 140, 78], spoon: false }), 0, .92);
+ }, 3.75);
+ // small lidded stewpot, two lugs
+ at(L, 11, -13, () => {
+  for (const s of [-1, 1]) Inked.rod(L, line([s * 8, 0], [s * 11.4, 0]), 3.4, [70, 74, 88], 204);
+  Inked.body(L, circle(0, 0, 9), [92, 98, 114], 220, { d: 1.4, shine: 165, ink: 1.8, drop: 5 }); ink(L, circle(0, 0, 6.8), 1, '#23222cc0');
+  Inked.body(L, circle(0, 0, 2.3), [196, 140, 72], 240, { d: .6, shine: 200, ink: 1.2, drop: 3 });
+ }, .3);
 };
 reusableProp('potsPans', { n: 4, box: 84, turn: TAU });
 
 /* Wooden cutting board with butcher's knife & chopped vegetables */
 PROPS.cuttingBoard = (L, o = {}) => {
- const b = slab(-18, -12, 36, 24, .8, 3);
- dropShadow(L, b, 5);
- wood(L, b, -18, -12, 36, 24, [168, 128, 78], { top: 204, knots: 0, ink: 1.8 });
- // knife score marks
- for (let i = 0; i < 6; i++) {
-  ink(L, line([rr(-12, 8), rr(-8, 8)], [rr(-10, 10), rr(-8, 8)]), .7, '#5a3a1e66');
- }
- // chopped carrots & herbs
- for (let i = 0; i < 6; i++) {
-  fill(L, circle(rr(-12, -2), rr(-6, 6), rr(1.8, 3)), '#e07a28', mat(212, 40));
- }
- for (let i = 0; i < 5; i++) {
-  fill(L, circle(rr(-4, 6), rr(-7, 5), rr(1.6, 2.8)), '#5c9a46', mat(212, 30));
- }
- // steel cleaver / kitchen knife angled across board
- at(L, 8, 2, () => {
-  const blade = poly([[-4, -10], [4, -10], [5, 2], [-3, 2]]);
-  fill(L, blade, '#cad2de', mat(220, 235));
-  ink(L, blade, 1.3);
-  wood(L, box(-2, 2, 4.5, 10, 1), -2, 2, 4.5, 10, [86, 52, 34], { top: 224, knots: 0, ink: 1.2 });
- }, .45);
+ Food.board(L, 37, 25, [188, 134, 80], { grip: true });
+ for (let i = 0; i < 6; i++) { const x = rr(-13, 9), y = rr(-8, 8); ink(L, line([x, y], [x + rr(4, 8), y + rr(-2, 2)]), .7, '#5a3a1e80') }
+ // a carrot half sliced, a cut onion and chopped herbs
+ at(L, -11.5, -5.5, () => Food.carrot(L, 15, true, 2.3), .1);
+ for (let i = 0; i < 5; i++) at(L, .4 + i * 3, -5.2 + rr(-1.2, 1.2), () => { Food.slicedRound(L, 2.1, [250, 168, 74], [228, 118, 38]); fill(L, circle(0, 0, .6), '#d8842c') });
+ at(L, -12.5, 5.2, () => { Food.slicedRound(L, 4.6, [246, 234, 214], [170, 70, 100]); for (const k of [.55, .36, .18]) ink(L, circle(0, 0, 4.6 * k), .7, '#b8779a') });
+ for (let i = 0; i < 12; i++) at(L, rr(-6, 0), rr(3, 9), () => Inked.lens(L, 0, 0, R() * 3, 2.4, .9, pick(['#7fae48', '#5d9138', '#9cc25e']), '#26401a', .5));
+ at(L, 9, 5, () => Food.cleaver(L, 23), -.42);
 };
 reusableProp('cuttingBoard', { n: 5, box: 72, turn: TAU });
 
 /* Crusty hearth bread loaves on a linen cloth */
 PROPS.breadLoaves = (L, o = {}) => {
- const cl = slab(-18, -14, 36, 28, 1.4, 3);
- dropShadow(L, cl, 4);
- cloth(L, cl, -18, -14, 36, 28, [204, 192, 166], 55);
- ink(L, cl, 1.4);
- // round boule loaf
- at(L, -6, -1, () => {
-  dropShadow(L, circle(0, 0, 9.5), 4);
-  stone(L, circle(0, 0, 9.5), -10, -10, 20, 20, [196, 138, 66], { top: 222, ink: 1.7, hatch: 1, shine: 24 });
-  ink(L, line([-5, -3], [5, 3]), 1.4, '#f0d8a4');
-  ink(L, line([-4, 4], [4, -4]), 1.4, '#f0d8a4');
- });
- // elongated crusty baton
- at(L, 9, 2, () => {
-  const p = smooth([[-5, -10], [0, -12], [5, -10], [6, 0], [5, 10], [0, 12], [-5, 10], [-6, 0]]);
-  dropShadow(L, p, 4);
-  stone(L, p, -7, -12, 14, 24, [188, 128, 58], { top: 220, ink: 1.6, hatch: 1, shine: 24 });
-  for (const y of [-5, 0, 5]) ink(L, line([-3, y - 1], [3, y + 1]), 1.3, '#f0d8a4');
- }, .2);
+ Food.linen(L, 40, 31, [234, 222, 194], pick([[178, 60, 52], [70, 104, 148], [98, 128, 70]]));
+ const t = (o.look ?? R() * 3 | 0) % 3;
+ if (t === 0) { at(L, -8, -4, () => Food.boule(L, 10)); at(L, 9, 1, () => Food.baton(L, 27, 9), 1.35); at(L, -6, 10.5, () => Food.bun(L, 4.4)) }
+ else if (t === 1) { at(L, -2, -8, () => Food.baton(L, 30, 8.6), -.12); at(L, 0, 2, () => Food.baton(L, 30, 8.6), .06); at(L, -9, 11, () => Food.bun(L, 4.4)); at(L, 5, 11, () => Food.bun(L, 4.6)) }
+ else { at(L, -7, -2, () => Food.boule(L, 11)); for (const [x, y, a] of [[7, -8, .3], [10, -.5, .5], [8.5, 8, .2]]) at(L, x, y, () => Food.slice(L, 11), a) }
 };
-reusableProp('breadLoaves', { n: 4, box: 70, turn: TAU });
+reusableProp('breadLoaves', { n: 4, box: 70, turn: TAU, make: (L, o, i) => PROPS.breadLoaves(L, { ...o, look: i }) });
 
 /* Waxed yellow cheese wheel with a cut wedge */
 PROPS.cheeseWheel = (L, o = {}) => {
- const r = 13;
- // main wheel with wedge missing
- const p = new Path2D();
- p.moveTo(0, 0);
- p.arc(0, 0, r, .35, TAU - .35);
- p.closePath();
- dropShadow(L, p, 5);
- fill(L, p, '#e4b43e', mat(218, 65));
- ink(L, p, 2);
- // red wax rind along outer arc
- const rind = new Path2D();
- rind.arc(0, 0, r - 1.2, .35, TAU - .35);
- ink(L, rind, 2.8, '#b8382e', mat(222, 110));
- // separated wedge
- at(L, 7, 1, () => {
-  const w = poly([[0, 0], [11, -3.5], [11, 3.5]]);
-  dropShadow(L, w, 3);
-  fill(L, w, '#f2ca58', mat(218, 65));
-  ink(L, w, 1.5);
- }, .12);
+ Food.board(L, 37, 37, [160, 106, 60], { round: true });
+ const t = (o.look ?? R() * 3 | 0) % 3;
+ at(L, -3, -2, () => Food.cheese(L, 12.5, { kind: t }));
+ if (t === 1) at(L, -2, 13.4, () => Food.knife(L, 21, .9), .16); else at(L, 1, 12.6, () => Food.grapes(L, 13), .3);
 };
-reusableProp('cheeseWheel', { n: 4, box: 64, turn: TAU });
+reusableProp('cheeseWheel', { n: 4, box: 64, turn: TAU, make: (L, o, i) => PROPS.cheeseWheel(L, { ...o, look: i }) });
 
 /* Wicker basket overflowing with apples, greens & root vegetables */
 PROPS.produceBasket = (L, o = {}) => {
  const r = o.r || 19;
- dropShadow(L, circle(0, 0, r), 9);
- wood(L, circle(0, 0, r), -r, -r, r * 2, r * 2, [156, 118, 68], { top: 204, knots: 0, ink: 2.4 });
- // woven rim detail
- ink(L, circle(0, 0, r - 2.5), 3.4, '#c49252', mat(218, 25));
- ink(L, circle(0, 0, r - 5), 1.4, '#4a3016');
- // colourful fruit & veg piled inside
- const produce = [[188, 52, 44], [94, 146, 56], [216, 126, 38], [218, 184, 58], [148, 64, 116]];
- for (let i = 0; i < 12; i++) {
-  const a = R() * TAU, d = R() * (r - 8), pr = rr(3.2, 5.4);
-  const px = Math.cos(a) * d, py = Math.sin(a) * d;
-  fill(L, circle(px, py, pr), rgb(pick(produce), rr(.85, 1.15)), mat(222, 90));
-  ink(L, circle(px, py, pr), 1.2);
- }
+ Food.basket(L, r);
+ Food.heap(L, r * .86, [
+  ['cabbage', 'apple', 'carrot', 'onion', 'turnip', 'apple', 'potato', 'carrot', 'onion', 'apple'],
+  ['apple', 'pear', 'apple', 'plum', 'pear', 'lemon', 'apple', 'grapes', 'apple', 'plum'],
+  ['potato', 'carrot', 'onion', 'potato', 'mushroom', 'carrot', 'turnip', 'cabbage', 'onion', 'potato']][(o.look ?? R() * 3 | 0) % 3]);
 };
-reusableProp('produceBasket', { n: 5, box: 76, turn: TAU, sizeBy: ['r', 19, 19] });
+reusableProp('produceBasket', { n: 5, box: 76, turn: TAU, sizeBy: ['r', 19, 19], make: (L, o, i) => PROPS.produceBasket(L, { ...o, look: i, r: 19 }) });
 
 /* Wooden board with salted ham hock or whole fish */
 PROPS.meatFishPlatter = (L, o = {}) => {
- const b = slab(-20, -11, 40, 22, .8, 3);
- dropShadow(L, b, 6);
- wood(L, b, -20, -11, 40, 22, [138, 92, 54], { top: 202, knots: 0, ink: 2 });
- if (o.kind === 'fish' || (o.kind === undefined && R() < .5)) {
-  // silver-blue whole fish with tail fin
-  const body = smooth([[-15, 0], [-4, -7], [8, -4], [16, 0], [8, 4], [-4, 7]]);
-  const tail = poly([[13, 0], [19, -6], [18, 6]]);
-  fill(L, tail, '#7e96a6', mat(212, 140)); ink(L, tail, 1.3);
-  fill(L, body, '#9cb4c4', mat(220, 175)); ink(L, body, 1.6);
-  fill(L, circle(-10, -1.5, 1.5), '#141218');
-  ink(L, line([-3, -4], [-3, 4]), 1.1, '#506472');
+ const kind = o.kind && o.kind !== 'auto' ? o.kind : ['fish', 'fowl', 'ham', 'sausages'][(o.look ?? R() * 4 | 0) % 4];
+ Food.board(L, 44, 25, [156, 102, 58]);
+ if (kind === 'fish') {
+  at(L, 1, -1, () => Food.fish(L, 36), -.08);
+  for (const [x, y] of [[-6, 8], [0, 8.8]]) at(L, x, y, () => Food.lemon(L, 3.2), R());
+  at(L, 12, 7.6, () => Food.sprig(L, 4.4));
+ } else if (kind === 'fowl') {
+  for (const [x, y, a] of [[-16, -6, 2.6], [-15, 6, 3.4], [15, -8, -.5], [13, 8.6, .7]]) at(L, x, y, () => Food.sprig(L, 5), a);
+  at(L, -1, 0, () => Food.fowl(L, 30));
+ } else if (kind === 'sausages') {
+  at(L, -5, 0, () => Food.sausages(L, 3, 20)); at(L, 14, -4, () => Food.onion(L, 5)); at(L, 15, 6, () => Food.sprig(L, 4.4));
  } else {
-  // cured ham shank
-  const ham = smooth([[-13, -6], [-2, -8], [10, -4], [12, 3], [2, 8], [-12, 6]]);
-  fill(L, ham, '#b85c4a', mat(222, 70));
-  ink(L, ham, 1.7);
-  fill(L, circle(-7, 0, 4.5), '#e4c8b0', mat(224, 40));
-  fill(L, circle(-7, 0, 2), '#f2ead8', mat(226, 40));
+  at(L, 3, -1, () => Food.ham(L, 32), .08);
+  for (const [x, y] of [[-16, -3], [-15.4, 3.4]]) at(L, x, y, () => Food.hamSlice(L, 4.6), R());
+  at(L, 9, 9, () => Food.sprig(L, 4));
  }
 };
-reusableProp('meatFishPlatter', { n: 5, box: 78, turn: TAU });
+reusableProp('meatFishPlatter', { n: 5, box: 78, turn: TAU, make: (L, o, i) => PROPS.meatFishPlatter(L, { ...o, look: i }) });
 
 /* Cluster of ceramic spice crocks, salt cellar & olive oil cruets */
 PROPS.spiceJars = (L, o = {}) => {

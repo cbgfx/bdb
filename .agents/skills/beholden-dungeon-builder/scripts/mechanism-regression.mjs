@@ -31,6 +31,7 @@ const ctx={rooms:['works','vault'],objects:room.objects.map(o=>o.id),liquids,atm
 const v=R.validate(specs,ctx);
 ok('the fixture validates: '+specs.length+' mechanisms',!v.errors.length&&!v.warnings.length,JSON.stringify(v));
 ok('its scene states validate',!R.validateScenes(adventure.scenes,{...ctx,mechanisms:specs}).errors.length);
+ok('the Astral Sea is a liquid with a surface of its own, not water',/^EFFECTS\.nebula=/m.test(fs.readFileSync(fileURLToPath(new URL('../engine/light.js',import.meta.url)),'utf8'))&&liquids.includes('astral'));
 ok('presets: five liquids and five atmospheres in the library',['water','magicWater','lava','acid','blood'].every(n=>liquids.includes(n))&&['corruption','consecration','instability','haunting','arcane'].every(n=>atmospheres.includes(n)));
 const T=(id,extra={})=>({id,type:'transform',asset:'leverArm',x:0,y:0,stops:['a','b'],...extra});
 const errs=(list,c=ctx)=>R.validate(list,c).errors.join('\n');

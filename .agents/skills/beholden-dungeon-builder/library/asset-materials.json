@@ -104,13 +104,18 @@
     "examTable": [
       [
         "stone",
-        0.9,
+        0.85,
         "table"
       ],
       [
         "iron",
-        0.1,
+        0.08,
         "rings"
+      ],
+      [
+        "leather",
+        0.07,
+        "straps"
       ]
     ],
     "mortarPestle": [
@@ -254,13 +259,18 @@
     "marketStall": [
       [
         "wood",
-        0.6,
+        0.5,
         "frame and counter"
       ],
       [
         "cloth",
-        0.4,
+        0.35,
         "canopy"
+      ],
+      [
+        "organic",
+        0.15,
+        "wares"
       ]
     ],
     "masonryArch": "masonry",
@@ -676,13 +686,18 @@
     "cheeseWheel": [
       [
         "organic",
-        0.9,
+        0.6,
         "cheese"
       ],
       [
         "wax",
-        0.1,
+        0.05,
         "rind"
+      ],
+      [
+        "wood",
+        0.35,
+        "board"
       ]
     ],
     "cookingHearth": [

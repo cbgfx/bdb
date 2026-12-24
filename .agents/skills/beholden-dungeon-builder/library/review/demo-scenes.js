@@ -252,10 +252,11 @@ const FurnishedScenes=[
   place(L, 'noticeBoard', 870, 200);
   for (const p of ['jamb', 'leaf']) paintAssetPart(L, 'swingDoor', p, 680, 921);
   place(L, 'tavernSign', 800, 960);
+  place(L, 'marketStall', 1240, 985, { w: 150, h: 72, goods: 'produce', canopy: 'emerald' }); place(L, 'marketStall', 1440, 985, { w: 150, h: 72, goods: 'bread', canopy: 'ochre' });
 
   // Dining tables
   place(L, 'roundTable', 460, 635, { n: 0 }); place(L, 'foodPlatter', 460, 630); place(L, 'tankardCluster', 430, 655);
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .4; place(L, 'chair', 460 + Math.cos(a) * 66, 635 + Math.sin(a) * 66, { rot: a - TAU / 4 }); }
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .4; place(L, 'chair', 460 + Math.cos(a) * 66, 635 + Math.sin(a) * 66, { rot: a + TAU / 4 }); }
   place(L, 'roundTable', 860, 670, { n: 0 }); place(L, 'diceCards', 860, 670); place(L, 'wineBottles', 892, 654);
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4; place(L, 'stool', 860 + Math.cos(a) * 66, 670 + Math.sin(a) * 66); }
   place(L, 'longTable', 890, 385, { w: 215, h: 66, n: 0 }); place(L, 'foodPlatter', 845, 385); place(L, 'wineBottles', 945, 385);

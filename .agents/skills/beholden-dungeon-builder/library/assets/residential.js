@@ -28,7 +28,7 @@ PROPS.doubleBed = (L, o = {}) => {
  const q = slab(-hw + 4, -hh + 44, w - 8, h - 46, 2, 5);
  cloth(L, q, -hw + 4, -hh + 44, w - 8, h - 46, cc, 340);
  ink(L, box(-hw + 11, -hh + 51, w - 22, h - 60, 3), 1.8, o.trim || '#d8b064');
- for (let i = 0; i < 6; i++) {
+ for (let i = 0; i < (L.inked ? 0 : 6); i++) {
   ink(L, line([rr(-hw + 12, hw - 22), rr(-hh + 54, hh - 16)], [rr(-hw + 20, hw - 12), rr(-hh + 58, hh - 10)]), 1.5, '#00000042', mat(126));
  }
  ink(L, q, 2.2);
@@ -129,10 +129,8 @@ PROPS.cabinet = (L, o = {}) => {
  for (const sx of [-1, 1]) {
   fill(L, circle(sx * (hw - 6), 0, 2.2), rgb(TONE.bronze, 1.1), mat(218, 200));
  }
- const vx = rr(-hw + 16, hw - 16);
- fill(L, circle(vx, 0, 6.5), '#748e98', mat(220, 140));
- ink(L, circle(vx, 0, 6.5), 1.5);
- fill(L, circle(vx, 0, 3), '#242e34', mat(170));
+ const set = [() => Food.jug(L, 6.6, pick([[92, 124, 142], [176, 100, 62], [216, 200, 164]]), [40, 26, 22]), () => Food.candle(L, 5.8), () => Food.bowl(L, 7.4, 'berries', { spoon: false }), () => { for (const [x, y, c0] of [[-2.4, 0, [70, 96, 150]], [1.8, .6, [170, 58, 52]]]) at(L, x, y, () => { Inked.body(L, box(-5, -7, 10, 14, .8), c0, 214, { d: .8, ink: 1.3 }); ink(L, line([-3.4, -7], [-3.4, 7]), .9, '#ecd08a') }, y * .5) }], k = R() * 4 | 0, m = w > 80 ? 3 : 2;
+ for (let i = 0; i < m; i++) at(L, -hw + 13 + (w - 26) * i / (m - 1), rr(-1.5, 1.5), () => set[(k + i) % 4](), rr(-.2, .2));
 };
 reusableProp('cabinet', { n: 4, box: [126, 78], turn: 0 });
 
@@ -254,43 +252,26 @@ reusableProp('tapestry', { n: 4, box: [152, 54], turn: 0 });
 
 /* Cured fur pelt rug (head, four legs, raked fur strokes from spine) */
 PROPS.furPelt = (L, o = {}) => {
- const w = o.w || 150, h = o.h || 84, hw = w / 2, hh = h / 2;
- const c = o.color || [132, 98, 66];
- const p = smooth([
-  [-hw * .62, -hh * .78], [-hw * .95, -hh * .95], [-hw * .78, -hh * .45], [-hw * .86, 0],
-  [-hw * .78, hh * .45], [-hw * .98, hh * .95], [-hw * .6, hh * .78], [0, hh * .9],
-  [hw * .55, hh * .8], [hw * .92, hh * 1.02], [hw * .8, hh * .42], [hw * .98, hh * .18],
-  [hw * 1.16, 0], [hw * .98, -hh * .18], [hw * .8, -hh * .42], [hw * .92, -hh * 1.02],
-  [hw * .55, -hh * .8], [0, -hh * .9]
- ]);
- dropShadow(L, p, 8);
- fill(L, p, rgb(c, .8), mat(150, 6));
+ const w = o.w || 150, h = o.h || 84, hw = w / 2, hh = h / 2, c = (o.color || [132, 98, 66]).map(v => Math.min(255, v * 1.12));
+ // hide with four legs and a tail; its edge is combed into tufts
+ const hide = [[-.8, -.16], [-1.02, -.1], [-1.2, -.04], [-1.2, .04], [-1.02, .1], [-.8, .16], [-.76, .5], [-1.0, .84], [-1.06, 1.16], [-.86, 1.24], [-.7, .98], [-.5, .66], [-.1, .74], [.3, .66], [.48, .98], [.66, 1.26], [.86, 1.14], [.78, .8], [.68, .5], [.78, .24], [.78, -.24], [.68, -.5], [.78, -.8], [.86, -1.14], [.66, -1.26], [.48, -.98], [.3, -.66], [-.1, -.74], [-.5, -.66], [-.7, -.98], [-.86, -1.24], [-1.06, -1.16], [-1.0, -.84], [-.76, -.5]].map(v => [v[0] * hw, v[1] * hh]);
+ const tufts = (pts, step, out) => { const q = [], n = pts.length; for (let i = 0; i < n; i++) { const a = pts[(i + n - 1) % n], b = pts[i], d = pts[(i + 1) % n], s = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e = [(b[0] + d[0]) / 2, (b[1] + d[1]) / 2], m = Math.max(2, Math.round((Math.hypot(b[0] - s[0], b[1] - s[1]) + Math.hypot(e[0] - b[0], e[1] - b[1])) / step)); for (let k = 0; k < m; k++) { const t = k / m, u = 1 - t; q.push([u * u * s[0] + 2 * u * t * b[0] + t * t * e[0], u * u * s[1] + 2 * u * t * b[1] + t * t * e[1]]) } }
+  const p = new Path2D(); q.forEach((v, i) => { const z = q[(i + 1) % q.length], dx = z[0] - v[0], dy = z[1] - v[1], l = Math.hypot(dx, dy) || 1, k = out * rr(.6, 1.25); if (!i) p.moveTo(...v); p.quadraticCurveTo(v[0] + dx * .2 + dy / l * k * .6, v[1] + dy * .2 - dx / l * k * .6, v[0] + dx * .85 + dy / l * k, v[1] + dy * .85 - dx / l * k); p.lineTo(...z) }); p.closePath(); return p };
+ // claws under the paws
+ for (const sy of [-1, 1]) for (const x of [-.94, .72]) for (const k of [-1, 0, 1]) Inked.lens(L, x * hw + k * 4.4, sy * hh * 1.1, TAU / 4 - k * sy * .22, 13, 2.6, '#efe2c4', INK, 1.1, 150);
+ const p = tufts(hide.slice().reverse(), 5.4, -3.4);
+ Inked.body(L, p, c, 158, { d: 2.6, ink: 2, drop: 8, shine: 6 });
  clipTo(L, p, () => {
-  const g = L.a.createRadialGradient(0, 0, 4, 0, 0, Math.max(hw, hh) * 1.1);
-  g.addColorStop(0, rgb(c, 1.25)); g.addColorStop(.55, rgb(c, 1)); g.addColorStop(1, rgb(c, .62));
-  L.a.fillStyle = g; L.a.fill(p);
-  for (let i = 0; i < 14; i++) {
-   const sx = rr(-hw * .8, hw * .8), sy = rr(-hh * .65, hh * .65);
-   fill(L, smooth(ngon(7, rr(8, 16), R(), rr(5, 10)).map(v => [v[0] + sx, v[1] + sy])), rgb(c, .55), mat(146));
-  }
-  const n = Math.min(1800, Math.round(w * h / 9));
-  for (let i = 0; i < n; i++) {
-   const px = rr(-hw * 1.1, hw * 1.15), py = rr(-hh * 1.05, hh * 1.05), d = py > 0 ? 1 : -1, l = rr(5, 12);
-   ink(L, line([px, py], [px + rr(-2.5, 2.5) + px * .02, py + d * l]), rr(.9, 1.8),
-    R() < .45 ? rgb(c, .5) : R() < .5 ? rgb(c, 1.45) : rgb(c, 1.1), mat(rr(140, 162)));
-  }
-  ink(L, line([-hw * .9, 0], [hw * 1.05, 0]), 9, rgb(c, .45), mat(140));
-  for (let i = 0; i < 40; i++) {
-   const px = rr(-hw * .9, hw);
-   ink(L, line([px, rr(-3, 3)], [px + rr(-2, 2), rr(-9, 9)]), 1.4, rgb(c, .38), mat(140));
-  }
+  // darker saddle along the spine, then locks of fur combed outwards
+  const s = tufts([[-hw * .9, -hh * .06], [-hw * .5, -hh * .24], [0, -hh * .3], [hw * .5, -hh * .26], [hw * .8, -hh * .12], [hw * .8, hh * .12], [hw * .5, hh * .26], [0, hh * .3], [-hw * .5, hh * .24], [-hw * .9, hh * .06]].reverse(), 5, -5); fill(L, s, rgb(c, .68), mat(168, 6));
+  for (let i = 0; i < w * h / 62; i++) { const x = rr(-hw * .95, hw * .78), y = rr(-hh, hh), d = y > 0 ? 1 : -1, l = rr(5, 9), q = new Path2D(); q.moveTo(x, y); q.quadraticCurveTo(x - 2.4, y + d * l * .5, x - 1, y + d * l); ink(L, q, rr(1, 1.7), R() < .55 ? rgb(c, .56) : rgb(c, 1.32)) }
  });
- for (let i = 0; i < 56; i++) {
-  const a = R() * TAU, px = Math.cos(a) * hw * 1.02, py = Math.sin(a) * hh * 1.02;
-  ink(L, line([px * .94, py * .94], [px * 1.04, py * 1.06]), 1.2, rgb(c, .7), mat(150));
- }
- ink(L, p, 2.2, '#1a100acc');
- fill(L, circle(hw * 1.02, -hh * .08, 2.6), '#1a1010', mat(152));
- fill(L, circle(hw * 1.02, hh * .08, 2.6), '#1a1010', mat(152));
+ ink(L, p, 2);
+ // the head: ears, muzzle, closed eyes
+ at(L, hw * .92, 0, () => { const k = Math.min(1.5, h / 68);
+  for (const s of [-1, 1]) at(L, -7.5 * k, s * 14 * k, () => { const e = circle(0, 0, 5 * k); Inked.body(L, e, c.map(v => v * .8), 176, { d: 1, ink: 1.7, drop: 4 }); fill(L, circle(.8, 0, 2.3 * k), rgb(c, .45)) });
+  Inked.body(L, smooth([[-15, -10], [-5, -14.5], [5, -11], [10, -6], [18, -5], [21, 0], [18, 5], [10, 6], [5, 11], [-5, 14.5], [-15, 10]].map(v => [v[0] * k, v[1] * k])), c, 190, { d: 1.8, ink: 1.9, drop: 6 });
+  fill(L, smooth([[7, -6], [14, -5], [18, 0], [14, 5], [7, 6], [4, 0]].map(v => [v[0] * k, v[1] * k])), rgb(c, 1.35), mat(200, 10)); Inked.body(L, smooth([[14, -3], [18.4, -2.4], [19.4, 0], [18.4, 2.4], [14, 3]].map(v => [v[0] * k, v[1] * k])), [58, 40, 38], 212, { d: .6, ink: 1.1, drop: 0, shine: 120 });
+  for (const s of [-1, 1]) { ink(L, arcLine(3.4 * k, s * 5.8 * k, 2.4 * k, s > 0 ? -.4 : -2.4 - .3, s > 0 ? 2.7 : .4), 1.4, '#20120e'); ink(L, line([-10 * k, s * 2.4 * k], [0, s * 1.6 * k]), 1, rgb(c, .55)) } });
 };
 reusableProp('furPelt', { n: 4, box: [220, 136], turn: TAU, shade: [6, 10] });

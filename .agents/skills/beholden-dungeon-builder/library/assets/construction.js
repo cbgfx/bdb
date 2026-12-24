@@ -111,53 +111,46 @@
 /* Market stall: striped scalloped canopy, timber counter and displayed wares */
 PROPS.marketStall = (L, o = {}) => {
  const w = o.w || 168, h = o.h || 84, hw = w / 2, hh = h / 2;
- const palettes = {
-  crimson: [[176, 56, 56], [238, 224, 198]],
-  cobalt: [[58, 96, 168], [236, 228, 212]],
-  emerald: [[66, 134, 82], [234, 226, 198]],
-  ochre: [[196, 144, 52], [244, 232, 202]]
+ const palettes = { crimson: [[190, 58, 54], [240, 226, 196]], cobalt: [[62, 104, 172], [238, 230, 210]], emerald: [[70, 140, 84], [238, 230, 200]], ochre: [[206, 148, 48], [246, 234, 202]] };
+ const [c1, c2] = palettes[o.canopy || 'crimson'] || palettes.crimson, goods = o.goods || 'mixed';
+ // the counter juts out in front of the awning: two boards and a lip
+ const cy = hh - 12, counter = box(-hw + 4, cy, w - 8, 31, 3);
+ dropShadow(L, counter, 9);
+ for (const [y, d] of [[cy, 15.5], [cy + 15.5, 15.5]]) wood(L, box(-hw + 4, y, w - 8, d - .4, 1.5), -hw + 4, y, w - 8, d, [146, 98, 58], { top: 180, ink: 1.6, knots: .3 });
+ ink(L, counter, 2.4);
+ const crate = (list, c) => { const q = box(-9, -9, 18, 18, 1.5); dropShadow(L, q, 4); wood(L, q, -9, -9, 18, 18, [170, 120, 70], { top: 198, knots: 0, ink: 1.6 }); const n = box(-7, -7, 14, 14, 1); fill(L, n, '#2e1b10', mat(160)); clipTo(L, n, () => { for (let i = 0; i < 9; i++) at(L, (i % 3 - 1) * 4.7 + rr(-.4, .4), ((i / 3 | 0) - 1) * 4.7 + rr(-.4, .4), () => list(c), R() * TAU) }); ink(L, n, 1.2) };
+ const wares = {
+  produce: [() => crate(c => Food.apple(L, 2.9, c), [206, 50, 44]), () => crate(c => Food.apple(L, 2.9, c), [156, 182, 60]), () => crate(() => Food.onion(L, 2.9)), () => at(L, 0, 0, () => Food.cabbage(L, 8.4)), () => crate(() => Food.potato(L, 2.7)), () => { for (const y of [-6, 0, 6]) at(L, 1, y, () => Food.carrot(L, 17, true, 2.5), rr(-.1, .1)) }, () => Food.pumpkin(L, 8.4), () => crate(() => Food.plum(L, 2.7))],
+  bread: [() => { Food.linen(L, 17, 18); at(L, 0, 0, () => Food.boule(L, 7)) }, () => { for (const y of [-5, 4]) at(L, 0, y, () => Food.baton(L, 19, 7), rr(-.1, .1)) }, () => crate(() => Food.bun(L, 2.9)), () => Food.pie(L, 7.6), () => at(L, 0, 0, () => Food.boule(L, 8.6)), () => crate(() => Food.egg(L, 2.1))],
+  fish: [() => { for (const y of [-5.4, 0, 5.4]) at(L, 0, y, () => Food.fish(L, 20), rr(-.06, .06)) }, () => at(L, 0, 0, () => Food.fish(L, 23, [196, 128, 108]), -.5), () => crate(() => Food.lemon(L, 2.6)), () => { for (const y of [-4, 4]) at(L, 0, y, () => Food.fish(L, 21, [172, 148, 118]), Math.PI + rr(-.08, .08)) }],
+  butcher: [() => at(L, 0, 0, () => Food.ham(L, 22), -.4), () => at(L, 0, 0, () => Food.sausages(L, 3, 15)), () => { at(L, -3, -4, () => Food.steak(L, 13)); at(L, 3, 5, () => Food.steak(L, 13), .5) }, () => at(L, 0, 0, () => Food.fowl(L, 20), .2)],
+  cloth: [[186, 60, 62], [70, 108, 168], [214, 164, 66], [94, 140, 84], [140, 84, 146]].map(c => () => { for (const x of [-4.4, 4.4]) { const q = box(x - 4, -9, 8, 18, 3.6), k = x < 0 ? c : c.map(v => v * .8 + 30); Inked.body(L, q, k, 196, { d: 1.2, shine: 12 }); ink(L, line([x + 1.4, -8], [x + 1.4, 8]), .8, rgb(k, .6)) } }),
+  pottery: [[170, 96, 58], [92, 124, 142], [214, 196, 158], [122, 136, 90]].map(c => () => { at(L, -3.4, -2.6, () => Food.jug(L, 5.4, c, [40, 26, 22]), 2); at(L, 4.6, 4.4, () => Food.bowl(L, 4.4, 'empty', { color: c, spoon: false })) })
  };
- const [c1, c2] = palettes[o.canopy || 'crimson'] || palettes.crimson;
- const counter = box(-hw + 4, hh - 4, w - 8, 16, 3);
- dropShadow(L, counter, 8);
- wood(L, counter, -hw + 4, hh - 4, w - 8, 16, [124, 86, 54], { top: 180, ink: 2.2 });
- for (let i = 0; i < Math.floor(w / 22); i++) {
-  const gx = -hw + 14 + i * 22, pk = R();
-  if (pk < .33) {
-   fill(L, circle(gx, hh + 4, 7), rgb(pick([[200, 70, 60], [220, 170, 60], [110, 170, 80]])), mat(200, 60));
-   ink(L, circle(gx, hh + 4, 7), 1.4);
-  } else if (pk < .66) {
-   const q = box(gx - 7, hh - 2, 14, 12, 2);
-   fill(L, q, rgb(pick([[90, 120, 170], [160, 110, 170], [200, 180, 140]])), mat(200, 40));
-   ink(L, q, 1.4);
-  } else {
-   const q = box(gx - 5, hh - 3, 10, 14, 4);
-   fill(L, q, rgb([150, 200, 220], 1), mat(220, 200, 40));
-   ink(L, q, 1.3);
-  }
- }
- const can = new Path2D();
- can.moveTo(-hw, -hh); can.lineTo(hw, -hh); can.lineTo(hw, hh - 6);
- for (let i = 0; i < 8; i++) {
-  const xa = hw - i * w / 8, xb = hw - (i + 1) * w / 8;
-  can.quadraticCurveTo((xa + xb) / 2, hh + 6, xb, hh - 6);
- }
+ wares.mixed = [wares.produce[0], () => at(L, 0, 0, () => Food.cheese(L, 8.4)), wares.bread[4], wares.produce[3], wares.fish[0], wares.produce[1], wares.pottery[1], wares.produce[5], wares.bread[2]];
+ const set = wares[goods] || wares.mixed, n = Math.max(3, Math.floor((w - 14) / 22)), first = R() * set.length | 0;
+ for (let i = 0; i < n; i++) at(L, -hw + 7 + (w - 14) * (i + .5) / n, hh + 7.5, () => set[(first + i) % set.length](), rr(-.05, .05));
+ // striped awning with a scalloped edge, sagging between its ribs
+ const by = hh - 7, m = Math.max(6, Math.round(w / 21)), s = w / m, can = new Path2D();
+ can.moveTo(-hw, -hh); can.lineTo(hw, -hh); can.lineTo(hw, by);
+ for (let i = m; i > 0; i--) can.quadraticCurveTo(-hw + (i - .5) * s, by + 9, -hw + (i - 1) * s, by);
  can.closePath();
- dropShadow(L, can, 10);
- fill(L, can, rgb(c1), mat(205, 30));
+ dropShadow(L, can, 11);
+ fill(L, can, rgb(c1), mat(214, 14));
  clipTo(L, can, () => {
-  for (let i = 0; i < w / 16; i++) if (i % 2) fill(L, box(-hw + i * 16, -hh, 16, h + 10), rgb(c2), mat(205, 30));
-  fill(L, box(-hw, -hh, w, h / 2), '#ffffff1c', mat(214, 30));
-  for (let i = 0; i < 90; i++) ink(L, line([rr(-hw, hw), rr(-hh, hh)], [rr(-hw, hw), rr(-hh, hh)]), .35, R() < .5 ? '#0003' : '#fff2');
+  for (let i = 0; i < m; i++) {
+   const x = -hw + i * s; if (i % 2) fill(L, box(x, -hh, s, h + 14), rgb(c2), null);
+   ink(L, line([x, -hh], [x, by]), 1, '#2a101080', mat(200));
+   const g = L.a.createLinearGradient(x, 0, x + s, 0); g.addColorStop(0, '#fff6dc2e'); g.addColorStop(.5, '#fff6dc00'); g.addColorStop(.5, '#1c081800'); g.addColorStop(1, '#1c08182e'); fill(L, box(x, -hh, s, h + 14), g);
+  }
+  // it slopes: the ridge at the back is lit, the valance in front hangs in shade
+  fill(L, box(-hw, -hh, w, 9), '#fff6dc38', mat(228, 14)); ink(L, line([-hw, -hh + 9], [hw, -hh + 9]), 1, '#2a101068');
+  fill(L, box(-hw, by - 6, w, 18), '#1c081838', mat(196, 14)); ink(L, line([-hw, by - 6], [hw, by - 6]), 1.2, '#2a101090');
  });
- ink(L, line([-hw, 0], [hw, 0]), 1.4, '#0004', mat(220));
  ink(L, can, 2.4);
- for (const [px, py] of [[-hw, -hh], [hw, -hh]]) {
-  fill(L, circle(px, py, 4), '#4a321c', mat(230));
-  ink(L, circle(px, py, 4), 1.4);
- }
+ for (const x of [-hw + 1, hw - 1]) for (const y of [-hh + 1, by - 5]) { const p = circle(x, y, 3.6); dropShadow(L, p, 4); fill(L, p, '#7c5230', mat(236, 20)); ink(L, p, 1.5); fill(L, circle(x - .9, y - .9, 1), '#e2b880') }
 };
-reusableProp('marketStall', { n: 4, box: [220, 148], turn: TAU, shade: [8, 12] });
+reusableProp('marketStall', { n: 3, box: o => [(o.w || 168) + 52, (o.h || 84) + 72], turn: 0, shade: [8, 12] });
 
 /* Hipped slate or tile roof seen from above, with four lit slopes, ridge tiles and optional chimney */
 PROPS.hippedRoof = (L, o = {}) => {

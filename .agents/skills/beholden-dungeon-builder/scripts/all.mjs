@@ -26,7 +26,7 @@ async function execute(name,args,timeout){
  console.log((skipped?'NOT RUN ':failed?'FAILED ':'OK     ')+name+'  '+(output.match(/ALL PASS.*|ENGINE MATCHES.*|PASS canonical artwork|PASS material registry.*|NOT RUN.*/)||[''])[0]+'  '+Math.round((Date.now()-t0)/1000)+' s  '+log);
 }
 const SHADOW=['regression','reuse-regression'];   // both compile examples/shadow-temple/v1.1, as its own example test does
-for(const suite of ['check-materials','regression','corrections-regression','tiles-regression','reuse-regression','asset-regression','resource-regression','prepared-art-regression','incremental-regression','ground-regression','stamp-regression','spell-regression','environment-regression','mechanism-regression','rte-regression','session-regression','interaction-regression'])
+for(const suite of ['check-materials','regression','corrections-regression','tiles-regression','reuse-regression','asset-regression','resource-regression','prepared-art-regression','incremental-regression','borrow-regression','ground-regression','stamp-regression','spell-regression','environment-regression','mechanism-regression','rte-regression','session-regression','interaction-regression'])
  run(suite,[path.join(D,suite+'.mjs')],{lane:SHADOW.includes(suite)?'shadow-temple':suite});
 for(const d of dirs){const id=path.relative(E,d).replace(/[\\/]/g,'-');run('example-'+id,[path.join(D,'test.mjs'),d],{lane:id.startsWith('shadow-temple')?'shadow-temple':id})}
 // legacy authored layers through the baked compositor (README: Verification Suites)

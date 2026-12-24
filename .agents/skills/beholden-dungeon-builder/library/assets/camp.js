@@ -118,8 +118,6 @@ function tentCanopySprite(style = 'undyed') {
 PROPS.trainingDummy = (L, o = {}) => {
  const mode = o.mode || pick(['straw', 'shield', 'battered']);
  const oak = pick(TONE.wood);
- // trampled bare dirt scuff ring around the base
- fill(L, circle(0, 0, 28), 'rgba(72,56,38,.36)', mat(118, 6));
 
  // heavy crossed-timber X-base weighted on the ground
  for (const ang of [TAU / 8, -TAU / 8]) {
@@ -384,32 +382,16 @@ reusableProp('bedroll', { n: 5, box: [82, 112], turn: .08 });
 /* Field A-frame military weapon & shield rack (~108 x 40) */
 PROPS.campRack = (L, o = {}) => {
  const oak = pick(TONE.wood);
- // lashed A-frame timber trestle legs
- for (const sx of [-42, 42]) {
-  wood(L, slab(sx - 4, -15, 8, 30, .5, 2), sx - 4, -15, 8, 30, oak.map(v => v * .82), { top: 196, knots: 0, ink: 1.7 });
- }
- // resting spears, halberd & kite shield leaning against the crosspole
- for (let x = -32; x <= 32; x += 15) {
-  at(L, x, 0, () => {
-   wood(L, box(-2, -19, 4, 38, 1), -2, -19, 4, 38, [138, 96, 56], { top: 214, knots: 0, ink: 1.2 });
-   fill(L, poly([[0, -24], [4, -14], [-4, -14]]), '#ccd4e2', mat(228, 230));
-   ink(L, poly([[0, -24], [4, -14], [-4, -14]]), 1.2);
-  }, rr(-.1, .1));
- }
- // top horizontal ridge pole with rope lashings
- const rail = slab(-50, -4, 100, 8, .5, 2);
- dropShadow(L, rail, 9);
- wood(L, rail, -50, -4, 100, 8, oak, { top: 232, knots: 0, ink: 2 });
- for (const sx of [-42, 42]) ink(L, line([sx - 3, -5], [sx + 3, 5]), 2.6, '#c4a874', mat(238));
- // leaning painted round buckler on left end
- at(L, -46, 8, () => {
-  dropShadow(L, circle(0, 0, 11), 5);
-  wood(L, circle(0, 0, 11), -11, -11, 22, 22, [118, 46, 42], { top: 218, knots: 0, ink: 1.8 });
-  iron(L, circle(0, 0, 10.5), 2, 226);
-  fill(L, circle(0, 0, 3.6), '#c4ccd8', mat(236, 220));
- });
+ // two trestles, each a lashed pair of poles
+ for (const sx of [-43, 43]) for (const a of [-.2, .2]) at(L, sx, 0, () => { dropShadow(L, box(-2.6, -20, 5.2, 40, 2), 6); wood(L, box(-2.6, -20, 5.2, 40, 2), -2.6, -20, 5.2, 40, oak.map(v => v * .85), { top: 184, knots: 0, ink: 1.6 }) }, a);
+ const rail = box(-52, -3.4, 104, 6.8, 3);
+ dropShadow(L, rail, 9); wood(L, rail, -52, -3.4, 104, 6.8, oak, { top: 206, knots: .3, ink: 1.9 });
+ const arms = [() => Gear.spear(L, 50), () => Gear.sword(L, 44), () => Gear.spear(L, 50), () => Gear.axe(L, 42), () => Gear.spear(L, 50), () => Gear.mace(L, 38)], first = R() * 6 | 0;
+ for (let i = 0; i < 5; i++) at(L, -22 + i * 14, rr(-1, 1), () => arms[(first + i) % 6](), rr(-.09, .09));
+ for (const sx of [-43, 43]) for (const d of [-2.4, 0, 2.4]) Inked.rod(L, line([sx + d - 1, -4.6], [sx + d + 1, 4.6]), 1.5, [214, 184, 124], 226, { k: .6 });
+ at(L, -43, 9, () => Gear.shield(L, 12.5, pick([[178, 54, 50], [60, 96, 160], [84, 126, 74]])), rr(-.3, .3));
 };
-reusableProp('campRack', { n: 4, box: [152, 86], turn: 0 });
+reusableProp('campRack', { n: 4, box: [156, 92], turn: 0 });
 
 /* Weathered military supply crate — closed iron-banded or pry-opened revealing straw & rations (54 x 54) */
 PROPS.supplyCrate = (L, o = {}) => {

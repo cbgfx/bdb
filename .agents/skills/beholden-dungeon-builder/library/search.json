@@ -123,7 +123,21 @@
   "footstool": ["ottoman"],
   "pouf": ["ottoman","cushion"],
   "furniture": ["couch","armchair","chaiseLongue","fancyChair"],
-  "rug": ["ornateRug","rug","carpetRunner","furPelt"]
+  "rug": ["ornateRug","rug","carpetRunner","furPelt"],
+  "food": ["foodPlatter","breadLoaves","cheeseWheel","produceBasket","meatFishPlatter","servingTray","banquetTable","cuttingBoard","marketStall"],
+  "meal": ["foodPlatter","servingTray","meatFishPlatter","longTable","roundTable"],
+  "bread": ["breadLoaves","marketStall"],
+  "fruit": ["produceBasket","marketStall"],
+  "vegetable": ["produceBasket","cuttingBoard"],
+  "fish": ["meatFishPlatter","foodPlatter","marketStall"],
+  "meat": ["meatFishPlatter","foodPlatter","marketStall"],
+  "chicken": ["foodPlatter","meatFishPlatter"],
+  "sausage": ["meatFishPlatter"],
+  "butcher": ["marketStall","meatFishPlatter"],
+  "baker": ["marketStall","stoneOven","breadLoaves"],
+  "sword": ["weaponRack","campRack"],
+  "backpack": ["abandonedGear"],
+  "inn": ["tavernSign"]
  },
  "settings": {
   "tavern": {"also":["pub","alehouse"],"assets":"tavernCounter barStool liquorStand cradledKeg tappedTavernKeg smallAleKeg largeBeerCask uprightBarrel weatheredBarrel tankardCluster wineBottles servingTray foodPlatter diceCards noticeBoard tavernSign roundTable longTable chair bench stool hearth candles oilLamp planks rug crate brokenFurniture bottleCluster banquetTable armchair ornateRug"},

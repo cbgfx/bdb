@@ -89,7 +89,12 @@ function wood(L,p,x,y,w,h,base,o={}){
  ink(L,p,o.ink||2.1);
 }
 /* woven cloth: fill, threads, ink */
-function cloth(L,p,x,y,w,h,c,n=190){if(L.fine)return fineCloth(L,p,x,y,w,h,c);fill(L,p,rgb(c),mat(142));L.a.save();L.a.clip(p);for(let i=0;i<n;i++)ink(L,line([x+R()*w,y+R()*h],[x+R()*w,y+R()*h]),.35,R()<.5?'#0004':'#ffd9b022');L.a.restore()}
+function cloth(L,p,x,y,w,h,c,n=190){if(L.fine)return fineCloth(L,p,x,y,w,h,c);if(L.inked)return inkCloth(L,p,x,y,w,h,c);fill(L,p,rgb(c),mat(142));L.a.save();L.a.clip(p);for(let i=0;i<n;i++)ink(L,line([x+R()*w,y+R()*h],[x+R()*w,y+R()*h]),.35,R()<.5?'#0004':'#ffd9b022');L.a.restore()}
+
+/* cloth of reusable artwork: flat colour, shade along the far edges and a few folds that run in from the edge and taper off */
+function inkCloth(L,p,x,y,w,h,c){fill(L,p,rgb(c),mat(146,10));const S=Math.min(w,h);if(S<9)return;clipTo(L,p,()=>{const e=Math.min(4,S*.07);L.a.save();L.a.translate(-e*.5,-e*.5);ink(L,p,e*2,'rgba(24,6,18,.24)');L.a.restore();L.a.save();L.a.translate(e*.45,e*.45);ink(L,p,e*.9,'rgba(255,240,214,.2)');L.a.restore();
+  const n=Math.max(2,Math.min(8,Math.round((w+h)/30)));for(let i=0;i<n;i++){const s=i%4,u=.14+.72*((i*.37+R()*.2)%1),l=S*rr(.3,.55),f=S*rr(-.16,.16),t=Math.max(1.1,Math.min(3,S*.045)),[X,Y,dx,dy]=s===0?[x+w*u,y+h,0,-1]:s===1?[x,y+h*u,1,0]:s===2?[x+w*u,y,0,1]:[x+w,y+h*u,-1,0],at2=(k,o)=>[X+dx*l*k-dy*(f*k*k+o),Y+dy*l*k+dx*(f*k*k+o)],q=new Path2D();
+   q.moveTo(...at2(-.05,-t));q.quadraticCurveTo(...at2(.55,-t*.3),...at2(1,0));q.quadraticCurveTo(...at2(.55,t*.7),...at2(-.05,t));q.closePath();L.a.save();L.a.translate(-t*.8,-t*.8);fill(L,q,'rgba(255,240,214,.2)');L.a.restore();fill(L,q,'rgba(24,6,18,.34)',mat(128,8))}})}
 
 /* the same two for reusable artwork (L.fine, engine/reuse.js), painted more richly */
 function fineMetal(L,p,w,hi,tone,lit){ink(L,p,w+3,INK,mat(hi-70));ink(L,p,w,rgb(tone,.5),mat(hi-22,190));

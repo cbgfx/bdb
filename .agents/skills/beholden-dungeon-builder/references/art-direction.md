@@ -27,6 +27,7 @@ Seven habits produce the style. Losing any one is visible.
 | Desert tomb | `TONE.sand` | `[.5,.45,.36]` | `[1,.7,.36]` | turquoise |
 | Overgrown ruin | `TONE.moss` | `[.4,.48,.38]` | few | spore green, pollen gold |
 | Tavern | `planks` | `[.5,.43,.38]` | `[1,.68,.36]`, many | little or none |
+| Astral harbour (tested) | rock `[104,96,116]`, earth `[134,104,98]` | set by the floor's `sky` | lanterns `[1,.74,.42]` | violet and blue mist; star-lanterns `[.64,.88,1]` |
 | Woodland at dusk (tested) | `meadow`, `planks` inside | `[.42,.41,.55]` | hearth `[1,.6,.3]`, lantern | none; fireflies |
 
 Only the tested rows have been proven in a finished dungeon; adjust the rest by eye. `ambient` values between .3 and .6 stay playable.
@@ -61,6 +62,7 @@ The user chose this look (Inkarnate's inked watercolour style) over a softer pai
 - Flat colour inside, with one darker and one lighter tone at most. Blurred modelling, fine brush noise and soft edges do not belong to the style.
 - Joints between floor stones are mortar in a darker tone of the stones, never black: black reads as a hole or a missing texture.
 - Everything is seen from above. An arch is its piers and the backs of its stones, not its front; a wheel that stands upright is a bar with its handles showing at the ends.
+- An opening in a wall shows what is really there from above: cheeks, a sill outside, a board inside, and the glass as a thin framed strip in the middle. A plain dark rectangle reads as a hole or a box.
 - What is laid in a row comes as a middle piece that joins without a seam, and an end piece (`pierDeck`, `pierEnd`).
 - Leaves, coins, stones and planks are drawn one by one where they show, not suggested by texture.
 - The royal set (`throne` and its companions) is the one exception: it sets `REUSE.kinds[id].finish=1` and keeps the soft painted finish.

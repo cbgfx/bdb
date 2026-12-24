@@ -5,7 +5,7 @@
 // Folder: adventure.json (modular) or dungeon.js (legacy), dungeon.css, library.js, assets/ (images),
 //   data/ (JSON made by tools such as trace-map.mjs: data/geometry.json becomes DATA.geometry)
 // Both forms are assembled by runtime/compose.mjs. A standalone page never changes; a package gains from runtime updates.
-import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import{fileURLToPath,pathToFileURL}from'node:url';
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import vm from 'node:vm';import{fileURLToPath,pathToFileURL}from'node:url';
 import {adventureContent,readAdventure} from './adventure.mjs';
 import {artworkModules,artworkScripts,canonicalArtworkId,composePage,composeSources,modularSource} from '../runtime/compose.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -38,20 +38,35 @@ export function captureLibrary(){
 }
 // Only the files in data/ are included; nothing in the folder is shown to players unless dungeon.js draws it.
 const readData=dir=>{const d=path.join(dir,'data');if(!fs.existsSync(d))return null;const o={};for(const f of fs.readdirSync(d))if(f.endsWith('.json'))o[path.basename(f,'.json')]=json(path.join(d,f));return o};
+/* Borrowed floors (adventure.json "from") bring the shared files of their adventure: library.js, artwork.json, data/, assets/ and
+   dungeon.css. Everything shares one script, so a name both libraries declare stops the build instead of one silently winning. */
+function joinLibraries(list){
+ const seen=new Map();
+ for(const{home,text}of list)for(const m of text.matchAll(/^(?:(?:async )?function\*? *|class +|const +|let +|var +|PROPS\.)([\w$]+)/gm)){
+  if(seen.has(m[1])&&seen.get(m[1])!==home)throw Error(`library.js of ${path.basename(seen.get(m[1]))} and of ${path.basename(home)} both declare ${m[1]}. Rename one of them.`);
+  seen.set(m[1],home);
+ }
+ const joined=list.map(l=>l.text).filter(Boolean).join('\n');
+ if(list.length>1)try{new vm.Script(joined)}catch(e){throw Error('The library.js files of '+list.map(l=>path.basename(l.home)).join(' and ')+' do not fit together: '+e.message)}
+ return joined;
+}
+const joinRecords=(records,what,same)=>{const all={};for(const r of records)for(const[k,v]of Object.entries(r||{})){if(Object.hasOwn(all,k)&&!same(all[k],v))throw Error(`Two adventures bring a different ${what} ${k}. Rename one of them.`);all[k]=v}return all};
 export function captureBuild(dir,adventure=readAdventure(dir)){
  dir=path.resolve(dir);
  const src=path.join(dir,'dungeon.js');
  if(!adventure&&!fs.existsSync(src))throw Error('No adventure.json or dungeon.js in '+dir);
- const code=adventure?null:rd(src),opt=f=>fs.existsSync(path.join(dir,f))?rd(path.join(dir,f)):'';
- const assets={},files={},ad=path.join(dir,'assets');
- if(fs.existsSync(ad)){for(const f of fs.readdirSync(ad)){const e=path.extname(f).toLowerCase();if(MIME[e]){const name=path.basename(f,path.extname(f)),bytes=fs.readFileSync(path.join(ad,f));files[name]={file:f,bytes};assets[name]=`data:${MIME[e]};base64,`+bytes.toString('base64')}}
+ const code=adventure?null:rd(src),opt=(f,home=dir)=>fs.existsSync(path.join(home,f))?rd(path.join(home,f)):'';
+ const homes=[...(adventure?.borrowed||[]),dir],assets={},files={};
+ for(const home of homes){const ad=path.join(home,'assets');if(!fs.existsSync(ad))continue;
+  for(const f of fs.readdirSync(ad)){const e=path.extname(f).toLowerCase();if(MIME[e]){const name=path.basename(f,path.extname(f)),bytes=fs.readFileSync(path.join(ad,f));if(files[name]&&home!==homes[0]&&!files[name].bytes.equals(bytes))throw Error(`Two adventures bring a different image ${name}. Rename one of them.`);files[name]={file:f,bytes};assets[name]=`data:${MIME[e]};base64,`+bytes.toString('base64')}}
   if(Object.keys(assets).length&&!fs.existsSync(path.join(ad,'CREDITS.md')))console.warn('WARNING: assets/ has no CREDITS.md. Record the source and licence of each image.')}
- const framework=captureFramework(),artwork=opt('artwork.json'),library=opt('library.js'),data=readData(dir);
- const requested=[...new Set([...(artwork?JSON.parse(artwork.replace(/^\uFEFF/,'')):[]),...(adventure?.assets||[])])];
+ const framework=captureFramework(),artwork=homes.map(h=>opt('artwork.json',h)).filter(Boolean),library=joinLibraries(homes.map(home=>({home,text:opt('library.js',home)})));
+ const parts=homes.map(readData),data=parts.some(Boolean)?joinRecords(parts,'data file',(a,b)=>JSON.stringify(a)===JSON.stringify(b)):null;
+ const requested=[...new Set([...artwork.flatMap(t=>JSON.parse(t.replace(/^\uFEFF/,''))),...(adventure?.assets||[])])];
  const title=adventure?.cfg.title||(code.match(/title\s*:\s*(['"`])(.*?)\1/)||[])[2]||path.basename(dir);
  const id=adventure?.cfg.id||(code.match(/\bDungeon\(\s*\{\s*id\s*:\s*['"`]([\w-]+)/)||code.match(/\bid\s*:\s*['"`]([\w-]+)/)||[])[1]||path.basename(dir);   // the dungeon's id, not a room's
  return {dir,id,title,adventure,code,framework,library,assets,files,requested,modules:artworkModules(libraryManifest(),requested),
-  artworkLib:[...artworkSources(requested),library],dataObject:data,data:data?`const DATA=${JSON.stringify(data)};`:'',css:opt('dungeon.css')};
+  artworkLib:[...artworkSources(requested),library],dataObject:data,data:data?`const DATA=${JSON.stringify(data)};`:'',css:homes.map(h=>opt('dungeon.css',h)).filter(Boolean).join('\n')};
 }
 export function build(dir,out,{write=true,prepared=null,compiler=false,bundle=captureBuild(dir)}={}){
  const {adventure,framework,artworkLib,data,code,title,id}=bundle;

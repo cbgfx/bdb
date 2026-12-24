@@ -94,7 +94,7 @@ function dirtPath(L,pts,o={}){
  const v=viewOf(L);for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2),v)}
  for(const side of[-.22,.22]){const q=along(p,4).filter(([x,y])=>!near(x,y,.8)).map(([x,y,d])=>[x-Math.sin(d)*w*side+rr(-1,1),y+Math.cos(d)*w*side+rr(-1,1)]);ink(L,line(...q),5,'#3a281640',mat(92));L.a.save();L.a.translate(1.2,1.6);ink(L,line(...q),1.6,'#e8c89a26');L.a.restore()}
  for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6);region(L,cx-r,cy-r,r*2,r*2,()=>{const q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})},20)}
- const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));if(!near(x,y,.7))edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95});
+ const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));if(!near(x,y,.7))edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95,tone:o.grass});
 }
 const speck=(L,x,y,v)=>{const c=R()<.5?'#20140a38':'#f0d8a824',w=rr(.8,2.6),h=rr(.6,1.8);if(inView(v,x,y,w,h)){L.a.fillStyle=c;L.a.fillRect(x,y,w,h)}};   // v: viewOf(L), to skip marks a tile cannot see
 
@@ -133,11 +133,21 @@ PROPS.tree=(L,o)=>{
  leafCrown(L,r,c)
 };
 /* fern clump: fronds with leaflets */
-PROPS.fern=(L,o)=>{const r=o.r||26,c=o.color||[74,112,60];dropShadow(L,circle(0,0,r*.6),8);for(let i=0;i<(o.n||7);i++){const t=i/(o.n||7)*TAU+rr(-.3,.3),l=r*rr(.75,1.1),bend=rr(-.25,.25),pt=s=>[Math.cos(t+bend*s)*l*s,Math.sin(t+bend*s)*l*s];const sp=line(...[0,.25,.5,.75,1].map(pt));ink(L,sp,1.6,rgb(c,.6),mat(170));for(let s=.15;s<.95;s+=.09){const[x,y]=pt(s),q=(1-s)*l*.28+2;for(const k of[-1,1]){const u=t+bend*s+k*1.1,lf=line([x,y],[x+Math.cos(u)*q,y+Math.sin(u)*q]);ink(L,lf,2.6,rgb(c,rr(.85,1.2)),mat(185+s*30,30))}}ink(L,sp,.8,'#0a140a99')}};
+PROPS.fern=(L,o)=>{const r=o.r||26,c=o.color||[96,142,68],n=o.n||8,s0=R()*TAU;dropShadow(L,circle(0,0,r*.6),8);for(let i=0;i<n;i++){const k=(i*3)%n,t=s0+k/n*TAU+rr(-.16,.16),l=r*(i<n/2?rr(1.02,1.18):rr(.72,.88)),bend=rr(-.3,.3),lit=c.map(v=>v*(i<n/2?rr(.78,.88):rr(.98,1.12))),pt=s=>[Math.cos(t+bend*s)*l*s,Math.sin(t+bend*s)*l*s],top=176+i*5;
+ // leaflets in pairs, longest a third of the way out, all in one ink outline
+ const leaves=[];for(let s=.16;s<.97;s+=.095){const[x,y]=pt(s),q=l*.3*Math.sin(Math.min(1,s*1.9+.25)*Math.PI*.5)*(1-s*.78);for(const e of[-1,1]){const u=t+bend*s*1.6+e*(1.18-s*.35),p=new Path2D(),X=x+Math.cos(u)*q,Y=y+Math.sin(u)*q,w=l*.052,ox=-Math.sin(u)*w,oy=Math.cos(u)*w;p.moveTo(x,y);p.quadraticCurveTo((x*2+X)/3+ox,(y*2+Y)/3+oy,X,Y);p.quadraticCurveTo((x*2+X)/3-ox,(y*2+Y)/3-oy,x,y);p.closePath();leaves.push([p,e])}}
+ const rib=line(...[0,.25,.5,.75,1].map(pt));for(const[p]of leaves)ink(L,p,1.9,'#10200c',mat(top-40));ink(L,rib,2.6,'#10200c');for(const[p,e]of leaves)fill(L,p,rgb(lit,e<0?1.1:.94),mat(top,16));ink(L,rib,1,rgb(lit,1.4),mat(top+8))}
+ for(let i=0;i<4;i++){const a=R()*TAU;Inked.rod(L,arcLine(Math.cos(a)*2,Math.sin(a)*2,1.8,a,a+4),1,[156,176,84],226,{k:.6})}};
 /* wild or garden flowers. colors: list of petal colours */
-PROPS.flowers=(L,o)=>{const cols=o.colors||[[232,214,120],[214,120,170],[240,236,228],[150,140,220]],s=o.spread||22;for(let i=0;i<(o.n||9);i++){const x=rr(-s,s),y=rr(-s*.7,s*.7),c=pick(cols),r=rr(2.4,4);for(let k=0;k<4;k++){const t=R()*TAU;ink(L,line([x,y],[x+Math.cos(t)*6,y+Math.sin(t)*6]),1.6,'#3e6a34',mat(150))}for(let k=0;k<5;k++){const t=k/5*TAU;fill(L,circle(x+Math.cos(t)*r*.8,y+Math.sin(t)*r*.8,r*.62),rgb(c,rr(.9,1.1)),mat(200,40,30))}fill(L,circle(x,y,r*.4),'#e8b030',mat(210))}};
+PROPS.flowers=(L,o)=>{const cols=o.colors||[[246,214,96],[226,112,164],[250,244,232],[146,128,220]],s=o.spread||22,n=o.n||9,put=[];
+ for(let i=0;i<n;i++){let p,k=0;do p=[rr(-s,s),rr(-s*.7,s*.7)];while(k++<10&&put.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<s*.36));put.push(p)}
+ for(const[x,y]of put){const a=R()*TAU;for(let k=0;k<4;k++)at(L,x,y,()=>Inked.leaf(L,rr(6.5,9),[92,140,62].map(v=>v*rr(.85,1.12)),.2,164),a+k*TAU/4+rr(-.4,.4))}
+ for(const[x,y]of put){const c=pick(cols),r=rr(3.2,4.6),m=pick([5,5,6]),a=R()*TAU;at(L,x,y,()=>{const petal=k=>{const t=k/m*TAU,p=new Path2D();p.ellipse(Math.cos(t)*r*.72,Math.sin(t)*r*.72,r*.62,r*.46,t,0,TAU);return p};for(let k=0;k<m;k++)ink(L,petal(k),2,INK,mat(170));for(let k=0;k<m;k++){const p=petal(k),t=k/m*TAU;fill(L,p,rgb(c,k%2?1:.93),mat(206,30));ink(L,line([Math.cos(t)*r*.4,Math.sin(t)*r*.4],[Math.cos(t)*r*.95,Math.sin(t)*r*.95]),.55,rgb(c,.62))}Inked.body(L,circle(0,0,r*.36),c[0]>240&&c[2]<120?[178,96,40]:[244,184,56],222,{d:.4,ink:.8,drop:0})},a)}};
 /* tree stump with rings; axe:true leaves an axe in it */
-PROPS.stump=(L,o)=>{const r=o.r||26,c=o.color||[150,108,66],p=smooth(ngon(10,r,R(),r*rr(.85,1)));dropShadow(L,p,12);fill(L,p,'#3a2a1c',mat(190));ink(L,p,6,'#4a3626',mat(160));wood(L,smooth(ngon(10,r*.84,R(),r*.8)),-r,-r,r*2,r*2,c,{top:225,knots:0,ink:1.6});for(let k=1;k<5;k++)ink(L,smooth(ngon(11,r*.84*k/5,R(),r*.8*k/5).map(v=>[v[0]+rr(-1,1),v[1]+rr(-1,1)])),.9,'#4a2e1a77');for(let i=0;i<4;i++)crack(L,0,0,r*.7,R()*TAU,1);
+PROPS.stump=(L,o)=>{const r=o.r||26,c=o.color||[196,148,92],m=5+(R()*2|0),z=R()*TAU,pts=[];for(let i=0;i<m*4;i++){const a=z+i/(m*4)*TAU,k=[1.3,1.06,.95,1.06][i%4]*rr(.96,1.04);pts.push([Math.cos(a)*r*k,Math.sin(a)*r*k])}
+ // bark running out into the roots, then the sawn face with its rings
+ const p=smooth(pts);dropShadow(L,p,12);Inked.body(L,p,[112,78,50],168,{d:r*.07,ink:2.1,drop:0,shine:10});clipTo(L,p,()=>{for(let i=0;i<34;i++){const a=i/34*TAU+rr(-.05,.05);ink(L,line([Math.cos(a)*r*.8,Math.sin(a)*r*.8],[Math.cos(a+rr(-.05,.05))*r*rr(1,1.2),Math.sin(a)*r*rr(1,1.2)]),rr(.9,1.7),i%3?'#2e1a10b0':'#c08c5a90')}});
+ const f=Inked.lump(r*.83,12,.03);wood(L,f,-r,-r,r*2,r*2,c,{top:222,knots:0,ink:1.8});for(let k=1;k<6;k++)ink(L,smooth(ngon(11,r*.8*k/6,R(),r*.77*k/6).map(v=>[v[0]+r*.05+rr(-.6,.6),v[1]+rr(-.6,.6)])),k===5?1.3:.9,'#7a4a2690');for(let i=0;i<3;i++)crack(L,r*.05,0,r*rr(.4,.7),z+i*2.1,1.2);
  if(o.axe){at(L,0,0,()=>{wood(L,box(-2,-3,46,6,2),-2,-3,46,6,[150,110,70],{top:235,ink:1.6,knots:0});const b=poly([[-10,-12],[4,-9],[4,9],[-10,12],[-6,0]]);fill(L,b,rgb(TONE.iron),mat(240,220));ink(L,b,1.8);ink(L,line([-9,-10],[-9,10]),1.4,'#e8eef8')},o.axe===true?.5:o.axe)}};
 /* reusable plants (engine/reuse.js): a tree's shadow is kept apart, so it falls where shadow:[dx,dy] says */
 reusableProp('tree',{n:4,box:300,sizeBy:['r',110,100],free:['shadow'],shade:o=>o.shadow||[(o.r||110)*.5,(o.r||110)*.16]});
@@ -197,7 +207,11 @@ function gardenBed(L,x,y,w,h,o={}){
  const t=6;for(const q of[[x-t,y-t,w+t*2,t],[x-t,y+h,w+t*2,t],[x-t,y,t,h],[x+w,y,t,h]])wood(L,slab(...q,.5,2),...q,[132,98,64],{top:205,ink:1.6,knots:.4});
 }
 /* rain barrel with a dark water surface */
-PROPS.waterButt=(L,o)=>{const r=o.r||26;PROPS.barrel(L,{r,color:o.color});fill(L,circle(0,0,r-7),'#0e1a22',mat(110,230));const g=L.a.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#5a7a8a55');g.addColorStop(1,'#00000000');L.a.fillStyle=g;L.a.fill(circle(0,0,r-7));ink(L,circle(0,0,r-7),1.6);ink(L,circle(-r*.25,-r*.2,r*.25),1,'#b8d0e066')};
+PROPS.waterButt=(L,o)=>{const r=o.r||26,c=o.color||[142,96,58];dropShadow(L,circle(0,0,r),14);Inked.body(L,circle(0,0,r),[112,120,138],206,{d:1.8,shine:180,ink:2.2,drop:0});
+ // stave ends round the water
+ const n=16;for(let i=0;i<n;i++){const a=i/n*TAU,b=a+TAU/n,p=new Path2D();p.arc(0,0,r*.92,a,b);p.arc(0,0,r*.76,b,a,true);p.closePath();fill(L,p,rgb(c,rr(.9,1.2)),mat(222,30));ink(L,p,1.1)}
+ const w=circle(0,0,r*.76);fill(L,w,'#33606e',mat(130,245));clipTo(L,w,()=>{L.a.save();const q=new Path2D();q.rect(-90,-90,180,180);q.arc(r*.1,r*.1,r*.74,0,TAU,true);L.a.fillStyle='#0c1c2880';L.a.fill(q,'evenodd');L.a.restore();const x=rr(-5,5),y=rr(-5,5);for(const k of[.2,.4,.62])ink(L,arcLine(x,y,r*k,k*4,k*4+4.4),1.1,'#b6dee0a8')});ink(L,w,1.7);
+ at(L,rr(-7,7),rr(-7,7),()=>Inked.leaf(L,8,[196,132,54],.34,150),R()*TAU)};
 /* split logs stacked against a wall; length along x, depth along y (wall at the top) */
 PROPS.woodpile=(L,o)=>{const w=o.w||150,d=o.d||44,b=box(-w/2,-d/2,w,d,4);dropShadow(L,b,10);fill(L,b,'#1a100a',mat(120));for(let row=0;row<3;row++)for(let x=-w/2+8;x<w/2-6;x+=rr(14,19)){const y=-d/2+7+row*(d-12)/2.4+rr(-2,2),r=rr(6.5,9),p=smooth(ngon(R()<.5?3:7,r,R(),r*rr(.85,1)).map(v=>[v[0]+x,v[1]+y]));wood(L,p,x-r,y-r,r*2,r*2,[188,146,98],{top:215-row*12,knots:0,ink:1.5});ink(L,circle(x,y,r*.45),.8,'#5a3a1e88');fill(L,box(x-r-1,y-r-1,3,r*2+2),'#4a3020',mat(190))}ink(L,b,2)};
 /* iron lantern on a short post; put flame or candleGlow on it in fx */
@@ -228,11 +242,27 @@ function cottageWalls(L,pts,o={}){
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]);if(!p)return;const m=p.d+turn(p,s)/2,k=T/2/Math.cos(turn(p,s)/2);post(s.a[0]+Math.sin(m)*k,s.a[1]-Math.cos(m)*k)});
  if(!o.closed)for(const[s,e]of[[segs[0],0],[segs[segs.length-1],1]]){const x=e?s.b[0]:s.a[0],y=e?s.b[1]:s.a[1],k=e?-11:11;post(x+Math.sin(s.d)*T/2+Math.cos(s.d)*k,y-Math.cos(s.d)*T/2+Math.sin(s.d)*k)}
 }
-/* casement window set into a 42-thick wall: the wall runs along x, outside at the top (y -42 to 0).
-   Glass is left dark here; draw the 'windowGlass' sprite over it so it can glow */
-PROPS.window=(L,o)=>{const w=o.w||56,T=42;stone(L,slab(-w/2-4,-T-4,w+8,12,1,3),-w/2-4,-T-4,w+8,12,[150,142,132],{top:225,ink:1.6,hatch:1});fill(L,box(-w/2,-T+6,w,T-12),'#140e10',mat(90));for(const q of[[-w/2-3,-T,6,T],[w/2-3,-T,6,T]])wood(L,box(...q,1),...q,[96,64,44],{top:240,ink:1.6,knots:0});ink(L,box(-w/2,-T,w,T),2)};
-/* the leaded glass of a window, for a sprite: painted to glow warm, so glow 0 = dark night glass */
-function windowGlass(w=56){return spriteLayer(w,20,L=>{const p=box(-w/2+3,-7,w-6,14,1);fill(L,p,'#ffb860',mat(120,200,255));clipTo(L,p,()=>{for(let x=-w;x<w;x+=9){ink(L,line([x,-8],[x+16,8]),1,'#2a1a14',mat(160));ink(L,line([x+16,-8],[x,8]),1,'#2a1a14',mat(160))}});ink(L,p,1.6)})}
+/* casement window set into a 42-thick wall, seen from above: stone cheeks, a sill outside, a window board inside and the
+   glass standing in its frame in the middle of the wall. The wall runs along x with its inner line at y 0 and the outside
+   at the top (y -42), so x,y is a point on the line given to walls(), not the middle of the wall as for a door.
+   The glass is left dark here; draw the 'windowGlass' sprite over it, 21 units outward, so it can glow */
+PROPS.window=(L,o)=>{
+ const w=o.w||56,T=42,G=-T/2,cheek=[[138,130,124],[124,117,112],[148,139,130]];
+ fill(L,box(-w/2-9,-T-1,w+18,T+2),'#1b1518',mat(92));
+ for(const s of[-1,1]){const x=s<0?-w/2-9:w/2+1;for(const[y,h]of[[-T-1,20],[G,22]])stone(L,slab(x,y,8,h,.8,2),x,y,8,h,pick(cheek),{top:204,ink:1.6,hatch:0})}
+ const sill=[-w/2-1,-T-3,w+2,17],board=[-w/2-1,G+6,w+2,16];
+ stone(L,slab(...sill,.7,2),...sill,[164,156,146],{top:176,ink:1.8,hatch:2,shine:26});
+ wood(L,box(...board,1),...board,[134,94,60],{top:176,ink:1.8,knots:0});
+ const fr=[-w/2-1,G-7,w+2,14];wood(L,box(...fr,1),...fr,[92,60,40],{top:214,ink:1.8,knots:0});
+ fill(L,box(-w/2+3,G-4,w-6,8,1),'#26303f',mat(150,150));ink(L,box(-w/2+3,G-4,w-6,8,1),1.2);
+};
+/* the leaded glass of a window from above, for a sprite: painted to glow warm, so glow 0 = dark night glass */
+function windowGlass(w=56){return spriteLayer(w,20,L=>{
+ const x=-w/2+3,W=w-6,p=box(x,-4,W,8,1),n=Math.max(2,Math.round(W/24)*2);
+ fill(L,p,'#e6ac5a',mat(150,200,255));
+ clipTo(L,p,()=>{fill(L,box(x,-4,W,3.2),'#ffdc98',mat(150,200,255));
+  for(let i=1;i<n;i++){const m=i*2===n;ink(L,line([x+W*i/n,-5],[x+W*i/n,5]),m?3.4:1.5,'#2f1e16',mat(m?214:176))}});
+ ink(L,p,1.5)})}
 /* open hearth against a wall: the wall at the top, the fire opening down. Add a 'coals' sprite and flame() for the fire */
 PROPS.hearth=(L,o)=>{const w=o.w||150,d=o.d||70,fs=[[128,120,116],[114,108,108],[140,128,118]];
  dropShadow(L,box(-w/2-10,d/2-4,w+20,40,6),8);{let x=-w/2-10;while(x<w/2+9){const l=Math.min(rr(34,50),w/2+10-x),q=[x,d/2-4,l-1.5,rr(34,40)];stone(L,slab(...q,1.4,5),...q,pick(fs),{top:160,ink:2,hatch:3});x+=l}}
@@ -359,6 +389,10 @@ function thatchRoof(w,h,o={}){const pad=o.pad||70;return spriteLayer(w+pad*2,h+p
   ink(L,line([-rl/2,0],[rl/2,0]),1,'#fff0c860');ink(L,p,2.1)},horiz?0:TAU/4);
 })}
 /* kitchen dresser against a wall (wall at the top): crocks, jugs and plates */
-PROPS.dresser=(L,o)=>{const w=o.w||130,c=o.color||pick(TONE.darkwood),b=box(-w/2,-16,w,32,2);dropShadow(L,b);fill(L,b,'#120a08',mat(120));wood(L,box(-w/2+4,-12,w-8,24),-w/2+4,-12,w-8,24,c.map(v=>v*1.15),{top:190,ink:1.4,knots:0});
- let x=-w/2+12;while(x<w/2-12){const t=R();if(t<.35){const p=box(x-2,-12,4,18,2);fill(L,p,'#d8cdb4',mat(220,80));ink(L,p,1.2);x+=7}else if(t<.7){const r=rr(6,8.5);dropShadow(L,circle(x+r,2,r),4);fill(L,circle(x+r,2,r),rgb(pick([[150,92,60],[120,110,96],[176,140,96]])),mat(225,90));ink(L,circle(x+r,2,r),1.4);fill(L,circle(x+r,2,r*.45),'#1a1010',mat(120));x+=r*2+4}else{const r=rr(4,6);fill(L,circle(x+r,0,r),rgb([96,120,110],rr(.8,1.2)),mat(220,160));ink(L,circle(x+r,0,r),1.2);x+=r*2+4}}
- wood(L,box(-w/2,-16,w,6),-w/2,-16,w,6,c.map(v=>v*1.25),{top:225,ink:1.6,knots:0});ink(L,b,2.4)};
+PROPS.dresser=(L,o)=>{const w=o.w||130,c=o.color||[126,82,50],hw=w/2,b=box(-hw,-17,w,35,2);dropShadow(L,b,14);
+ wood(L,box(-hw,-10,w,28,2),-hw,-10,w,28,c,{top:192,ink:1.8,knots:.3});fill(L,box(-hw+3,-10,w-6,6),'#140a0866');ink(L,line([-hw+3,14.4],[hw-3,14.4]),1,'#1c0f0a80');
+ // plates on edge in the rack behind, crockery on the board in front
+ for(let x=-hw+9;x<hw-8;x+=4.6)if(R()<.86){const q=box(x-1.5,-13,3,11,1.4);Inked.body(L,q,pick([[232,222,196],[176,196,206],[214,150,92]]),212,{d:.5,ink:1.1,drop:2,shine:120})}
+ const set=[()=>Food.jug(L,6.6,undefined,[40,26,22]),()=>Food.mug(L,4.6,'empty'),()=>Food.bowl(L,6.2,'empty',{spoon:false}),()=>{for(const k of[1,.92,.84])at(L,0,0,()=>Food.plate(L,7.4*k,'none',{color:[226,214,188]}))},()=>{const c=pick([[170,104,62],[104,130,142],[196,176,130]]);Inked.body(L,circle(0,0,6.4),c,220,{d:1.1,shine:120,ink:1.5});ink(L,circle(0,0,4.6),.9,rgb(c,.5));Inked.body(L,circle(0,0,1.7),c.map(v=>v*1.15),236,{d:.4,ink:1,drop:2})},()=>Food.bowl(L,6,'berries',{spoon:false})];
+ const n=Math.max(3,Math.floor((w-10)/17.5)),first=R()*set.length|0;for(let i=0;i<n;i++)at(L,-hw+6+(w-12)*(i+.5)/n,5.4,()=>set[(first+i)%set.length](),rr(-.9,.9));
+ wood(L,box(-hw-2,-18,w+4,6,1.5),-hw-2,-18,w+4,6,c.map(v=>v*1.16),{top:226,ink:1.7,knots:0});for(const x of[-hw-1,hw-4])wood(L,box(x,-16,5,34,1.5),x,-16,5,34,c.map(v=>v*.86),{top:216,ink:1.6,knots:0});ink(L,b,2)};

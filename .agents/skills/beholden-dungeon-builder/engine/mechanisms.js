@@ -258,6 +258,12 @@ function joinHooks(list){
  return out;
 }
 const MECH_LIQUIDS=typeof CANONICAL_LIQUIDS==='object'?CANONICAL_LIQUIDS.presets:{};
+/* the moving surface of a liquid preset, for a room that shapes it with a mask of its own: liquidSurface('astral',0,0,FW,FH,{mask:'voidMask'}) in draw() */
+function liquidSurface(preset,x,y,w,h,{mask,look,amt=1,flow,source,front=0,depth=1}={}){
+ const P=typeof preset==='string'?{...MECH_LIQUIDS[preset],...look}:preset,lit=P.emission>=.99?1:.55+.45*torch,col=c=>c.map(v=>v*lit);
+ effect(P.surface||'liquid',x,y,w,h,{mask,amt,k:P.opacity??.75,c1:col(P.deep),c2:col(P.shallow),c3:P.highlight.map(v=>v*(.6+.4*lit)),
+  p1:[...(flow||P.flow||[0,0]),P.distortion??.5,P.ripples??0],p2:[P.reflection??0,P.emission??0,P.scale??1,P.crust??0],p3:[...(source||[0,0]),front,depth]});
+}
 const MECH_ATMOSPHERES=typeof CANONICAL_ATMOSPHERES==='object'?CANONICAL_ATMOSPHERES.presets:{};
 const MECH_TINTS=typeof CANONICAL_ATMOSPHERES==='object'?CANONICAL_ATMOSPHERES.tints||{}:{};
 /* the artwork a declared transform names: a canonical asset part, or a whole prop. The compiler prepares it under mech:<id> */
@@ -516,9 +522,7 @@ const BDB_MECH=window.BDB_MECH=(()=>{
   let front=0,amt=1;
   if(m.spec.source&&cover<1){const[sx,sy]=m.spec.source;front=Math.max(Math.hypot(x-sx,y-sy),Math.hypot(x+w-sx,y-sy),Math.hypot(x-sx,y+h-sy),Math.hypot(x+w-sx,y+h-sy))*cover+48*cover}
   else if(cover<1)amt=cover;
-  const lit=P.emission>=.99?1:.55+.45*torch,col=c=>c.map(v=>v*lit);
-  effect('liquid',x,y,w,h,{mask:s,amt,k:P.opacity??.75,c1:col(P.deep),c2:col(P.shallow),c3:P.highlight.map(v=>v*(.6+.4*lit)),
-   p1:[...(m.spec.flow||P.flow||[0,0]),P.distortion??.5,P.ripples??0],p2:[P.reflection??0,P.emission??0,P.scale??1,P.crust??0],p3:[...(m.spec.source||[0,0]),front,depth]});
+  liquidSurface(P,x,y,w,h,{mask:s,amt,flow:m.spec.flow,source:m.spec.source,front,depth});
   if(P.mist)effect('mist',x,y,w,h,{mask:s,c1:P.mist.colour,amt:(P.mist.amount??1)*cover});
  }
  function drawAura(m){

@@ -228,7 +228,7 @@
       "id": "apothecaryShelf",
       "name": "Apothecary Bottle Shelf",
       "category": "Alchemy and laboratories",
-      "description": "Wall-mounted dark wood shelf stocked with stoppered glass potions, jars, and dried herbs.",
+      "description": "Two stepped shelves crowded with stoppered bottles, lidded jars and bundled herbs, some of the bottles faintly glowing.",
       "module": "alchemy",
       "generator": "PROPS.apothecaryShelf",
       "type": "prop",
@@ -546,7 +546,7 @@
       "id": "examTable",
       "name": "Stone Examination Table",
       "category": "Alchemy and laboratories",
-      "description": "Heavy carved stone lab table with perimeter drainage groove, iron rings, and instrument tray.",
+      "description": "Heavy stone lab table with a drainage groove, iron rings, buckled leather straps and an instrument tray.",
       "module": "alchemy",
       "generator": "PROPS.examTable",
       "type": "prop",
@@ -1365,7 +1365,7 @@
       "id": "marketStall",
       "name": "Striped Market Stall",
       "category": "Architecture and construction",
-      "description": "Merchant stall with a striped scalloped canvas canopy, corner posts, timber counter, and displayed wares.",
+      "description": "Merchant stall with a striped, scalloped awning on four posts and a timber counter in front, laid out with mixed wares, produce, bread, fish, meat, cloth or pottery. Its front faces down.",
       "module": "construction",
       "generator": "PROPS.marketStall",
       "type": "prop",
@@ -1403,6 +1403,19 @@
             "ochre"
           ],
           "kind": "enum"
+        },
+        "goods": {
+          "default": "mixed",
+          "values": [
+            "mixed",
+            "produce",
+            "bread",
+            "fish",
+            "butcher",
+            "cloth",
+            "pottery"
+          ],
+          "kind": "enum"
         }
       },
       "dimensions": [
@@ -1411,7 +1424,7 @@
       ],
       "footprint": [
         168,
-        96
+        103
       ],
       "variants": {
         "count": 4,
@@ -1425,6 +1438,29 @@
           },
           {
             "canopy": "ochre"
+          },
+          {
+            "goods": "produce",
+            "canopy": "emerald"
+          },
+          {
+            "goods": "bread",
+            "canopy": "ochre"
+          },
+          {
+            "goods": "fish",
+            "canopy": "cobalt"
+          },
+          {
+            "goods": "butcher"
+          },
+          {
+            "goods": "cloth",
+            "canopy": "ochre"
+          },
+          {
+            "goods": "pottery",
+            "canopy": "cobalt"
           }
         ]
       },
@@ -2037,7 +2073,7 @@
       "id": "window",
       "name": "Window",
       "category": "Architecture and construction",
-      "description": "Existing Beholden window artwork.",
+      "description": "Casement window from above: stone cheeks, sill, window board and framed glass.",
       "module": "countryside.js",
       "type": "legacy-prop",
       "generator": "PROPS.window",
@@ -2059,7 +2095,7 @@
         "separateShadow": null
       },
       "estimatedBytes": 164736,
-      "placement": "See the canonical painting and library API.",
+      "placement": "On the inner wall line, outside at the top; the windowGlass sprite goes 21 units further out.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
@@ -2189,7 +2225,7 @@
       "id": "armourStand",
       "name": "Plate Armour Stand",
       "category": "Blacksmiths and workshops",
-      "description": "Wooden display stand holding steel pauldrons, cuirass, and greathelm.",
+      "description": "Cross-footed stand with breastplate, layered pauldrons and a plumed helm, facing down.",
       "module": "blacksmith",
       "generator": "PROPS.armourStand",
       "type": "prop",
@@ -2204,8 +2240,8 @@
         }
       },
       "dimensions": [
-        48,
-        44
+        56,
+        46
       ],
       "variants": {
         "count": 3,
@@ -2325,14 +2361,14 @@
       "id": "grindingWheel",
       "name": "Sandstone Grinding Wheel",
       "category": "Blacksmiths and workshops",
-      "description": "Foot- or hand-cranked sandstone sharpening wheel seated in a wooden water trough.",
+      "description": "Hand-cranked sandstone wheel on its edge in a wooden water trough.",
       "module": "blacksmith",
       "generator": "PROPS.grindingWheel",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        64,
-        46
+        62,
+        54
       ],
       "variants": {
         "count": 3,
@@ -2361,7 +2397,7 @@
       "id": "ingotStack",
       "name": "Stacked Metal Ingots",
       "category": "Blacksmiths and workshops",
-      "description": "Neatly stacked bars of iron, bronze, or gold with specular sheen.",
+      "description": "Cast bars of iron, bronze or gold stacked crosswise, each with a stamped top.",
       "module": "blacksmith",
       "generator": "PROPS.ingotStack",
       "type": "prop",
@@ -2393,8 +2429,8 @@
         }
       },
       "dimensions": [
-        34,
-        30
+        40,
+        32
       ],
       "variants": {
         "count": 4,
@@ -2423,14 +2459,14 @@
       "id": "quenchTrough",
       "name": "Wooden Quench Trough",
       "category": "Blacksmiths and workshops",
-      "description": "Iron-banded timber trough filled with dark reflective quenching water.",
+      "description": "Iron-strapped timber trough of quenching water with a pair of tongs left in it.",
       "module": "blacksmith",
       "generator": "PROPS.quenchTrough",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        76,
-        42
+        78,
+        44
       ],
       "variants": {
         "count": 3,
@@ -2459,14 +2495,14 @@
       "id": "scrapMetal",
       "name": "Scrap Metal Pile",
       "category": "Blacksmiths and workshops",
-      "description": "Tangled heap of iron offcuts, bent bands, and broken gears.",
+      "description": "Heap of offcuts: rusty plate, a snapped cog, a bent bar, a horseshoe, a broken blade and nails.",
       "module": "blacksmith",
       "generator": "PROPS.scrapMetal",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        46,
-        40
+        48,
+        42
       ],
       "variants": {
         "count": 5,
@@ -2495,14 +2531,14 @@
       "id": "smithTools",
       "name": "Hammers & Tongs",
       "category": "Blacksmiths and workshops",
-      "description": "Crossed blacksmithing tongs and heavy iron cross-peen hammer.",
+      "description": "Cross-peen hammer over a pair of tongs, with a chisel and nails.",
       "module": "blacksmith",
       "generator": "PROPS.smithTools",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        40,
-        34
+        44,
+        42
       ],
       "variants": {
         "count": 5,
@@ -2576,7 +2612,7 @@
       "id": "toolRack",
       "name": "Wall Tool Rack",
       "category": "Blacksmiths and workshops",
-      "description": "Wall-mounted timber rail holding hanging hammers and chisels.",
+      "description": "Wall-mounted timber rail with hammers, tongs, saws, chisels and horseshoes on pegs.",
       "module": "blacksmith",
       "generator": "PROPS.toolRack",
       "type": "prop",
@@ -2592,7 +2628,7 @@
       },
       "dimensions": [
         112,
-        24
+        36
       ],
       "variants": {
         "count": 3,
@@ -2621,7 +2657,7 @@
       "id": "weaponRack",
       "name": "Standing Weapon Rack",
       "category": "Blacksmiths and workshops",
-      "description": "Timber floor rack holding longswords, spears, and battleaxes.",
+      "description": "Timber rack with two rails holding swords, spears, axes and maces side by side.",
       "module": "blacksmith",
       "generator": "PROPS.weaponRack",
       "type": "prop",
@@ -2636,8 +2672,8 @@
         }
       },
       "dimensions": [
-        124,
-        42
+        126,
+        52
       ],
       "variants": {
         "count": 4,
@@ -4735,14 +4771,14 @@
       "id": "breadLoaves",
       "name": "Hearth Bread Loaves",
       "category": "Kitchens and food",
-      "description": "Crusty scored boule and baton loaves resting on a linen bread cloth.",
+      "description": "Scored round loaves, batons, rolls and cut slices on a fringed, striped linen cloth.",
       "module": "kitchen",
       "generator": "PROPS.breadLoaves",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        38,
-        30
+        47,
+        35
       ],
       "variants": {
         "count": 4,
@@ -4771,14 +4807,14 @@
       "id": "cheeseWheel",
       "name": "Waxed Cheese Wheel",
       "category": "Kitchens and food",
-      "description": "Red-waxed golden cheese wheel with a freshly cut wedge.",
+      "description": "A cheese wheel with a cut wedge on a round board, with grapes or a knife. Waxed red, golden or white.",
       "module": "kitchen",
       "generator": "PROPS.cheeseWheel",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        34,
-        28
+        40,
+        40
       ],
       "variants": {
         "count": 4,
@@ -4843,14 +4879,14 @@
       "id": "cuttingBoard",
       "name": "Cutting Board & Cleaver",
       "category": "Kitchens and food",
-      "description": "Scored wooden chopping board with steel cleaver and diced carrots/herbs.",
+      "description": "Handled chopping board with a half-sliced carrot, a cut onion, herbs and a steel cleaver.",
       "module": "kitchen",
       "generator": "PROPS.cuttingBoard",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        38,
-        26
+        55,
+        30
       ],
       "variants": {
         "count": 5,
@@ -4879,7 +4915,7 @@
       "id": "meatFishPlatter",
       "name": "Meat & Fish Prep Board",
       "category": "Kitchens and food",
-      "description": "Wooden board holding either a cured ham shank or a whole silver fish.",
+      "description": "Wooden board with a whole fish and lemon, a carved ham, a roast bird or a string of sausages.",
       "module": "kitchen",
       "generator": "PROPS.meatFishPlatter",
       "type": "prop",
@@ -4889,15 +4925,17 @@
           "values": [
             "auto",
             "fish",
-            "ham"
+            "ham",
+            "fowl",
+            "sausages"
           ],
           "kind": "enum",
           "useGeneratorDefault": true
         }
       },
       "dimensions": [
-        40,
-        22
+        48,
+        29
       ],
       "variants": {
         "count": 5,
@@ -4926,14 +4964,14 @@
       "id": "potsPans",
       "name": "Pots, Skillet & Saucepan",
       "category": "Kitchens and food",
-      "description": "Cast-iron frying skillet, copper saucepan, and lidded stewpot.",
+      "description": "Iron skillet with eggs frying, a copper saucepan of stew and a small lidded pot.",
       "module": "kitchen",
       "generator": "PROPS.potsPans",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        48,
-        42
+        64,
+        60
       ],
       "variants": {
         "count": 4,
@@ -4962,7 +5000,7 @@
       "id": "produceBasket",
       "name": "Produce Wicker Basket",
       "category": "Kitchens and food",
-      "description": "Round wicker basket overflowing with apples, greens, and root vegetables.",
+      "description": "Round wicker basket heaped with vegetables, with orchard fruit or with roots.",
       "module": "kitchen",
       "generator": "PROPS.produceBasket",
       "type": "prop",
@@ -4974,8 +5012,8 @@
         }
       },
       "dimensions": [
-        38,
-        38
+        42,
+        42
       ],
       "variants": {
         "count": 5,
@@ -5308,7 +5346,7 @@
       "id": "mapTable",
       "name": "Cartographer's Map Table",
       "category": "Libraries and studies",
-      "description": "Wide table with pinned regional chart, brass corner weights, dividers, and rolled map.",
+      "description": "Planked chart table with an inked map of a coast, hills, woods and a marked place, held by brass weights, with dividers, rolled charts and a candle.",
       "module": "library-study",
       "generator": "PROPS.mapTable",
       "type": "prop",
@@ -9032,14 +9070,14 @@
       "id": "campRack",
       "name": "Field Weapon & Shield Rack",
       "category": "Military and camp",
-      "description": "Lashed A-frame timber trestle holding spears and a leaning round buckler.",
+      "description": "Two lashed trestles and a pole with spears, swords, axes and maces leaning on it and a painted round shield.",
       "module": "camp",
       "generator": "PROPS.campRack",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        108,
-        44
+        116,
+        52
       ],
       "variants": {
         "count": 4,
@@ -9773,7 +9811,7 @@
       "id": "cabinet",
       "name": "Carved Wooden Cabinet",
       "category": "Residential furniture",
-      "description": "Sideboard cabinet with inlaid panel, optional cloth runner, and ceramic vase.",
+      "description": "Sideboard cabinet with inlaid panel, optional cloth runner, and a jug, candle, bowl of berries or books standing on it.",
       "module": "residential",
       "generator": "PROPS.cabinet",
       "type": "prop",
@@ -10818,14 +10856,14 @@
       "id": "abandonedGear",
       "name": "Abandoned Adventurer Gear",
       "category": "Storage and environmental details",
-      "description": "Dropped leather backpack, coiled hemp rope, and dented dark lantern.",
+      "description": "Dropped leather backpack with a blanket roll, a coil of hemp rope and an iron lantern.",
       "module": "storage-details",
       "generator": "PROPS.abandonedGear",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        54,
-        46
+        66,
+        52
       ],
       "variants": {
         "count": 4,
@@ -10938,7 +10976,7 @@
       "id": "brokenFurniture",
       "name": "Splintered Broken Furniture",
       "category": "Storage and environmental details",
-      "description": "Shattered timber chair/crate planks and bent iron strap.",
+      "description": "A smashed stool: its split seat, turned legs, splinters and a pulled nail.",
       "module": "storage-details",
       "generator": "PROPS.brokenFurniture",
       "type": "prop",
@@ -10953,8 +10991,8 @@
         }
       },
       "dimensions": [
-        58,
-        52
+        70,
+        60
       ],
       "variants": {
         "count": 5,
@@ -11873,14 +11911,14 @@
       "id": "foodPlatter",
       "name": "Roast Food Platter",
       "category": "Taverns and inns",
-      "description": "Wooden serving board with roast joint, crusty bread, and greens.",
+      "description": "Oval serving board with a roast bird, a ham or a whole fish among potatoes, carrots and leaves.",
       "module": "tavern",
       "generator": "PROPS.foodPlatter",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        48,
-        30
+        54,
+        42
       ],
       "variants": {
         "count": 5,
@@ -11955,7 +11993,7 @@
       "id": "noticeBoard",
       "name": "Inn Notice Board",
       "category": "Taverns and inns",
-      "description": "Wall-mounted cork and timber board pinned with parchment quest bills.",
+      "description": "Framed cork board pinned with written bills, a wanted face, a sealed writ and a sketched map.",
       "module": "tavern",
       "generator": "PROPS.noticeBoard",
       "type": "prop",
@@ -11970,8 +12008,8 @@
         }
       },
       "dimensions": [
-        88,
-        20
+        94,
+        34
       ],
       "variants": {
         "count": 4,
@@ -12000,14 +12038,14 @@
       "id": "servingTray",
       "name": "Copper Tavern Serving Tray",
       "category": "Taverns and inns",
-      "description": "Round bronze-rimmed serving tray carrying two mugs and a stew bowl.",
+      "description": "Round rimmed tray with two mugs, a bowl of stew with its spoon and a roll.",
       "module": "tavern",
       "generator": "PROPS.servingTray",
       "type": "prop",
       "parameters": {},
       "dimensions": [
-        36,
-        36
+        42,
+        42
       ],
       "variants": {
         "count": 4,
@@ -12248,35 +12286,54 @@
       "id": "tavernSign",
       "name": "Hanging Tavern Sign",
       "category": "Taverns and inns",
-      "description": "Painted wooden inn signboard suspended from a wrought-iron bracket.",
+      "description": "Shaped inn signboard with a painted emblem, hung on chains from a wrought-iron bracket.",
       "module": "tavern",
       "generator": "PROPS.tavernSign",
       "type": "prop",
       "parameters": {
         "color": {
           "default": [
-            124,
-            78,
-            44
+            146,
+            94,
+            54
           ],
           "values": [
             [
-              124,
-              78,
-              44
+              146,
+              94,
+              54
             ]
+          ],
+          "kind": "enum"
+        },
+        "emblem": {
+          "default": "tankard",
+          "values": [
+            "tankard",
+            "moon",
+            "crown",
+            "fish"
           ],
           "kind": "enum"
         }
       },
       "dimensions": [
-        56,
-        46
+        58,
+        54
       ],
       "variants": {
         "count": 3,
         "options": [
-          {}
+          {},
+          {
+            "emblem": "moon"
+          },
+          {
+            "emblem": "crown"
+          },
+          {
+            "emblem": "fish"
+          }
         ]
       },
       "components": [],
@@ -14325,7 +14382,7 @@
       "id": "liquidGround",
       "name": "Painted liquid",
       "category": "Flooring and terrain surfaces",
-      "description": "Still water, river, dark or magical water, lava, acid or blood filling any shape, with a lit shore. The open surface repeats and is stored once, so it suits lakes and seas.",
+      "description": "Still water, river, dark or magical water, the Astral Sea, lava, acid or blood filling any shape, with a lit shore. The open surface repeats and is stored once, so it suits lakes and seas.",
       "module": "liquids.js",
       "type": "legacy-painter",
       "generator": "liquidGround",
@@ -14337,6 +14394,7 @@
             "darkWater",
             "river",
             "magicWater",
+            "astral",
             "lava",
             "acid",
             "blood"

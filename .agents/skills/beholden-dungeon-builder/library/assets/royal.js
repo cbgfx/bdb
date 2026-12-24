@@ -142,13 +142,12 @@ registerScenicProp('banquetTable',{cat:'royal',name:'Banquet table',desc:'A long
   if(o.laid===false)return;
   const n=Math.max(1,Math.round(w/130)),seats=Math.floor(w/48);
   for(let i=0;i<seats;i++)for(const s of[-1,1]){const u=x+w*(i+.5)/seats,y=s*27;
-   dropShadow(L,circle(u,y,8.6),3);fill(L,circle(u,y,8.6),rgb(TONE.silver,.95),mat(222,220));ink(L,circle(u,y,8.6),1.2);ink(L,circle(u,y,5.8),.8,'#40465480');fill(L,circle(u-2.6,y-3,2),'#ffffff70');
-   const k=R();if(k<.7){fill(L,ScenicBrush.blobPath(u-1,y+1,3.6,7,.2),pick(['#9a5424','#b87838','#7a3a20']),mat(230,60));fill(L,circle(u+2.8,y-1.6,1.8),pick(['#6a8a3a','#c8a040']),mat(230))}
-   for(const e of[-1,1])ink(L,line([u+e*12,y-5],[u+e*12,y+5]),1.3,'#d4d8e0',mat(214,220));
-   const gx=u+13,gy=y-s*8.5;dropShadow(L,circle(gx,gy,3.6),2);fill(L,circle(gx,gy,3.6),rgb(TONE.gold),mat(236,230));fill(L,circle(gx,gy,2.3),'#5a1020',mat(214,200));ink(L,circle(gx,gy,3.6),1)}
+   at(L,u,y,()=>Food.plate(L,8.8,['roast','fish','stewed','bread'][(i*2+(s>0)+(R()*2|0))%4],{color:[186,194,208]}),R()<.5?0:Math.PI);
+   at(L,u-11.6,y,()=>Food.fork(L,11),s*TAU/4);at(L,u+11.6,y,()=>Food.knife(L,12),s*TAU/4);
+   at(L,u+13.5,y-s*11,()=>Food.goblet(L,3.9))}
   for(let i=0;i<n;i++){const u=x+w*(i+.5)/n;dropShadow(L,circle(u,0,7.5),6);ScenicBrush.metalFill(L,circle(u,0,7.5),TONE.gold,{b:[u-8,-8,16,16],top:228,ink:1.4});ScenicBrush.candle(L,u,0,3.2)}
-  for(let i=0;i<n*2;i++){const u=x+w*(i+.5)/(n*2)+(i%2?9:-9)*(n>1?1:.4),k=(i+(R()*3|0))%3,q=smooth([[u-15,-4],[u-9,-8],[u+9,-8],[u+15,-4],[u+15,4],[u+9,8],[u-9,8],[u-15,4]]);dropShadow(L,q,4);ScenicBrush.metalFill(L,q,TONE.silver,{b:[u-15,-8,30,16],top:222,ink:1.3,k:.9});
-   if(k===0){const m=smooth([[u-10,-2],[u-3,-5.4],[u+6,-4],[u+9,0],[u+5,4.6],[u-5,5]]);fill(L,m,'#9c5226',mat(242,110));fill(L,smooth([[u-6,-2],[u,-4],[u+4,-2],[u-1,0]]),'#e0a05a70');ink(L,m,1.2);ink(L,line([u+8,0],[u+13,-1]),2,'#ecdcb8',mat(238))}
-   else for(let j=0;j<(k===1?7:10);j++){const a=R()*TAU,d=Math.sqrt(R())*5,v=[u+Math.cos(a)*d*1.7,Math.sin(a)*d],s=k===1?rr(2.4,3.2):rr(1.5,2.1);fill(L,circle(...v,s),k===1?pick(['#b83028','#c8802c','#8aa03a']):pick(['#5a2a62','#6c3474','#472050']),mat(240,120));ink(L,circle(...v,s),.7);fill(L,circle(v[0]-s*.3,v[1]-s*.35,s*.28),'#ffffffa0')}}}});
+  for(let i=0;i<n*2;i++){const u=x+w*(i+.5)/(n*2)+(i%2?9:-9)*(n>1?1:.4),q=smooth([[-17,-5],[-10,-9.4],[10,-9.4],[17,-5],[17,5],[10,9.4],[-10,9.4],[-17,5]]);
+   at(L,u,0,()=>{Inked.body(L,q,[190,198,212],216,{d:1,shine:210,ink:1.4,drop:5});at(L,0,0,()=>ink(L,q,.8,'#4a506080'),0,.86);
+    [()=>Food.fowl(L,25),()=>{for(const[a,b,k]of[[-10,0,0],[-5,-4,1],[-4,3.6,2],[1,0,0],[6,-4,2],[6.4,3.4,1],[11,0,0]])at(L,a,b,()=>k===1?Food.pear(L,7.6):Food.apple(L,3.3,[[206,50,44],0,[222,160,54]][k]),R()*TAU)},()=>at(L,2,0,()=>Food.ham(L,25)),()=>{at(L,-5,0,()=>Food.grapes(L,15,[132,62,136]),.2);at(L,7,0,()=>Food.grapes(L,14,[156,182,78]),3)}][(i+(o.look|0))%4]()})}}});
 /* the royal set keeps the soft painted finish (engine/reuse.js) */
 for(const id of['throne','dais','carpetRunner','royalBanner','crownDisplay','ropeBarrier','banquetTable'])if(REUSE.kinds[id])REUSE.kinds[id].finish=1;

@@ -11,6 +11,9 @@ The build copies the engine and library into each HTML file, so changing this sk
    If dungeons will place many of it (scenery, fungi, plants, common props), register it as reusable artwork after its definition: `reusableProp('name',{box,turn,sizeBy})`, or `reusable('name',{n,box,make})` for a plain generator (see Reusable artwork in `engine-api.md`). Choose `n` small (3 to 12), `box` large enough for outline and shadow, and `turn:0` if its painted shading has a direction. Use `dropShadow` or `castShadow` for its cast shadow, never a shadow baked with `shadowOffset`, so the shadow stays apart and falls the same way when it is turned. `reuse-regression.mjs` proves variants stay few, and are the same whatever order they are made in.
    Add its ID to the settings it suits in `library/search.json`, and add synonyms for other words people would use for it.
 4. Run `node scripts/asset-gallery.mjs`, then inspect the asset in the canonical offline gallery under both lighting conditions. Review its independently moving components if applicable.
+   If the asset is in `library/bank.json`, run `node scripts/bank.mjs`, then `node scripts/runtime.mjs`, and rebuild every adventure that uses it; an old package cannot open once its shared picture is gone.
+   When you replace a built `.bdb`, keep the name it already has. Some differ from their folder's name.
+   Keep each file's line endings. In Git Bash `sed -i` strips the CR from CRLF files; edit those with Node or an editor.
 5. Run `node scripts/asset-regression.mjs` and the affected dungeon regressions. Automated compatibility does not establish artistic acceptance.
 6. If it was a new kind of interaction, add it to `mechanics.md`.
 7. Raise `VERSION` by one step (0.1.2 to 0.1.3) for each approved phase, never to 1.x, and note it in `CHANGELOG.md`.

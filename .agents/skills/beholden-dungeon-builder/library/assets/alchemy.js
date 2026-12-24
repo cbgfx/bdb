@@ -127,54 +127,21 @@ reusableProp('driedHerbs', { n: 5, box: 72, turn: TAU });
 
 /* Generalized wall-mounted apothecary shelf (wall at top: w x 40) */
 PROPS.apothecaryShelf = (L, o = {}) => {
- const w = o.w || 168, h = 40;
- const c = o.color || pick(TONE.darkwood);
- const frame = box(-w / 2, -h / 2, w, h, 3);
- dropShadow(L, frame, 14);
- fill(L, frame, '#140c0a', mat(126));
- wood(L, box(-w / 2 + 5, -h / 2 + 6, w - 10, h - 10, 1), -w / 2 + 5, -h / 2 + 6, w - 10, h - 10, c.map(v => v * .78), { top: 158, ink: 1.4, knots: .15 });
- const bottleColors = [[54, 182, 108], [156, 76, 206], [218, 134, 48], [64, 152, 212], [188, 56, 62], [186, 172, 92], [72, 176, 168], [134, 92, 60]];
- let x = -w / 2 + 15;
- while (x < w / 2 - 14) {
-  const t = R();
-  if (t < .12) { x += rr(14, 22); continue; }
-  if (t < .68) {
-   const r = rr(5.5, 9), y = rr(-5, 6), col = pick(bottleColors), glowing = R() < .26;
-   dropShadow(L, circle(x, y, r), 4);
-   fill(L, circle(x, y, r), rgb(col, .95), mat(202, 230, glowing ? 150 : 12));
-   ink(L, circle(x, y, r), 1.6);
-   ink(L, line([x - r * .55, y - r * .35], [x - r * .2, y - r * .62]), 1.6, '#ffffffb0');
-   fill(L, circle(x, y, r * .36), '#b88e5a', mat(218, 20));
-   ink(L, circle(x, y, r * .36), 1.1);
-   x += r * 2 + rr(3.5, 7);
-  } else if (t < .86) {
-   const r = rr(8.5, 11), y = rr(-3, 4), jar = circle(x, y, r);
-   dropShadow(L, jar, 5);
-   stone(L, jar, x - r, y - r, r * 2, r * 2, pick([[154, 126, 94], [118, 102, 92], [132, 138, 122]]), { top: 206, ink: 1.7, hatch: 1, shine: 85 });
-   fill(L, circle(x, y, r * .55), '#6b482e', mat(214, 30));
-   ink(L, circle(x, y, r * .55), 1.2);
-   x += r * 2 + rr(4, 7);
-  } else {
-   const bw = rr(14, 20), y = rr(-4, 5);
-   at(L, x + bw * .3, y, () => {
-    const p = smooth([[-bw * .5, -4], [0, -7], [bw * .5, -3], [bw * .45, 4], [0, 7], [-bw * .5, 4]]);
-    dropShadow(L, p, 4);
-    fill(L, p, pick(['#5c7846', '#726a3c', '#4a684a']), mat(194, 15));
-    ink(L, p, 1.5);
-    ink(L, line([0, -6], [0, 6]), 2.2, '#b89460', mat(202));
-   }, rr(-.4, .4));
-   x += bw + rr(4, 8);
-  }
- }
- for (const q of [[-w / 2, -h / 2, w, 7], [-w / 2, -h / 2, 7, h], [w / 2 - 7, -h / 2, 7, h]]) {
-  wood(L, box(...q, 1), ...q, c.map(v => v * 1.18), { top: 222, ink: 2, knots: .2 });
- }
- for (const sx of [-1, 1]) {
-  const bx = sx > 0 ? w / 2 - 9 : -w / 2 + 1;
-  fill(L, box(bx, -h / 2 + 1, 8, 8, 1), rgb(TONE.bronze, .95), mat(232, 210));
-  ink(L, box(bx, -h / 2 + 1, 8, 8, 1), 1.3);
- }
- ink(L, frame, 2.8);
+ const w = o.w || 168, h = 44, hw = w / 2, c = o.color || [118, 76, 46], hues = [[54, 182, 108], [156, 76, 206], [226, 138, 48], [64, 152, 220], [196, 56, 62], [206, 186, 84], [72, 184, 176]];
+ const frame = box(-hw, -h / 2, w, h, 3);
+ dropShadow(L, frame, 14); fill(L, frame, '#1c100c', mat(120));
+ // two shelves, the back one a step higher
+ for (const [y, t] of [[-15, 176], [3, 160]]) wood(L, box(-hw + 4, y, w - 8, 16, 1), -hw + 4, y, w - 8, 16, c.map(v => v * (y < 0 ? .95 : 1.15)), { top: t, ink: 1.5, knots: .2 });
+ const jar = (c0, lid) => { Inked.body(L, circle(0, 0, 6.4), c0, 212, { d: 1.1, shine: 130, ink: 1.5 }); if (lid) { ink(L, circle(0, 0, 4.4), .9, rgb(c0, .5)); Inked.body(L, circle(0, 0, 1.8), c0.map(v => v * 1.2), 230, { d: .4, ink: 1, drop: 2 }) } else { fill(L, circle(0, 0, 4.5), rgb(pick(hues), .7), mat(180)); ink(L, circle(0, 0, 4.5), 1); for (let i = 0; i < 6; i++) fill(L, circle(rr(-2.6, 2.6), rr(-2.6, 2.6), rr(.5, 1)), '#ffffff60') } };
+ const herbs = () => { for (let i = 0; i < 5; i++) at(L, -3, 0, () => Inked.leaf(L, rr(9, 12), pick([[96, 146, 72], [126, 152, 78], [82, 122, 78]]), .24), (i - 2) * .3); Inked.rod(L, line([-2, -2.6], [-2, 2.6]), 1.6, [214, 184, 124], 216, { k: .7 }) };
+ for (const y of [-7.6, 10.6]) for (let x = -hw + 12; x < hw - 9;) { const t = R(); let s = 6.4;
+  if (t < .62) { const r = rr(4.6, 6.4), hot = R() < .3; s = r; vial(L, x, y, r, pick(hues), { stop: pick(['cork', 'cork', 'wax', 'glass']), glow: hot ? 110 : 0 }) }
+  else if (t < .8) at(L, x, y, () => jar(pick([[206, 184, 146], [150, 108, 76], [108, 132, 142]]), R() < .5));
+  else if (t < .9 && x < hw - 20) { at(L, x, y, herbs, rr(-.1, .1)); s = 9 }
+  x += s * 2 + rr(1.6, 3) }
+ for (const q of [[-hw, -h / 2, w, 7], [-hw, -h / 2, 6, h], [hw - 6, -h / 2, 6, h]]) wood(L, box(...q, 1), ...q, c.map(v => v * 1.2), { top: 226, ink: 1.9, knots: 0 });
+ for (const x of [-hw + 1, hw - 9]) { const q = box(x, -h / 2 + 1, 8, 8, 1.4); Inked.body(L, q, [206, 152, 74], 234, { d: .8, shine: 200, ink: 1.2, drop: 0 }); fill(L, circle(x + 4, -h / 2 + 5, 1), '#5a3414') }
+ ink(L, frame, 2.4);
 };
 reusableProp('apothecaryShelf', { n: 4, box: o => [(o.w || 168) + 40, 82], turn: 0 });
 
@@ -234,12 +201,13 @@ PROPS.examTable = (L, o = {}) => {
  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
   iron(L, circle(sx * (hw - 4), sy * (hh - 4), 4.5), 2.4, 212);
  }
+ // leather straps, buckled
+ for (const x of [-4, 34]) { Inked.rod(L, line([x, -hh + 1], [x, hh - 1]), 5, [126, 74, 42], 214); for (let y = -hh + 7; y < hh - 5; y += 6) fill(L, circle(x, y, .8), '#2a140c'); const q = box(x - 4, 5, 8, 7, 1.2); ink(L, q, 3.4, INK, mat(200)); ink(L, q, 1.7, '#c9a35a', mat(228, 210)) }
  // surgical/alchemical tray on one end
  const tr = box(-hw + 14, -14, 24, 28, 2);
  fill(L, tr, '#9ea4b2', mat(212, 210));
  ink(L, tr, 1.5);
- ink(L, line([-hw + 19, -8], [-hw + 33, -8]), 1.6, '#dce2ee', mat(220, 240));
- ink(L, line([-hw + 19, 0], [-hw + 31, 4]), 1.6, '#dce2ee', mat(220, 240));
+ at(L, -hw + 20, 0, () => Food.knife(L, 21, .8), -TAU / 4); at(L, -hw + 26, -1, () => Gear.chisel(L, 20)); at(L, -hw + 32.5, 1, () => Gear.tongs(L, 20));
 };
 reusableProp('examTable', { n: 3, box: [178, 106], turn: 0 });
 

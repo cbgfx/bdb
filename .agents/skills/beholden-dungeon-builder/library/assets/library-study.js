@@ -160,38 +160,37 @@ reusableProp('lectern', { n: 3, box: [86, 82], turn: 0 });
 
 /* Wide cartographer's map table with pinned regional chart, compass & dividers (176 x 96) */
 PROPS.mapTable = (L, o = {}) => {
- const w = o.w || 176, h = o.h || 96, hw = w / 2, hh = h / 2;
- const c = o.color || [118, 76, 44];
+ const w = o.w || 176, h = o.h || 96, hw = w / 2, hh = h / 2, c = o.color || [138, 90, 54];
  const b = box(-hw, -hh, w, h, 4);
  dropShadow(L, b, 22);
- wood(L, b, -hw, -hh, w, h, c, { top: 194, ink: 3 });
- // large pinned parchment map
- const mp = slab(-hw + 16, -hh + 12, w - 36, h - 24, 1.8, 3);
- dropShadow(L, mp, 4);
- fill(L, mp, '#e6d5a6', mat(202, 16));
- ink(L, mp, 1.8);
- // hand-drawn coastline, river & compass rose on the map
+ for (let i = 0; i < 4; i++) { const q = [-hw, -hh + i * h / 4, w, h / 4 - .4]; wood(L, box(...q, 1), ...q, c, { top: 190, ink: 1.6, knots: .4 }) }
+ ink(L, b, 2.8);
+ const mw = w - 44, mh = h - 22, mx = -hw + 12, my = -hh + 11, mp = slab(mx, my, mw, mh, 1.6, 2), X = u => mx + mw * u, Y = v => my + mh * v;
+ dropShadow(L, mp, 5); fill(L, mp, '#ecd9a8', mat(202, 12));
  clipTo(L, mp, () => {
-  const sea = smooth([[-hw + 14, -hh + 10], [-20, -hh + 10], [-10, -8], [-28, 18], [-12, hh - 10], [-hw + 14, hh - 10]]);
-  fill(L, sea, '#8ca8b444', mat(200));
-  ink(L, line([-20, -hh + 10], [-10, -8], [-28, 18], [-12, hh - 10]), 1.4, '#5a442c');
-  ink(L, line([10, -24], [24, -6], [42, 8], [58, 22]), 1.3, '#446e84aa');
+  // sea with wave ticks, the coast inked, an island
+  const coast = [[.3, -.1], [.36, .12], [.29, .26], [.4, .4], [.33, .56], [.24, .66], [.31, .82], [.4, 1.1]].map(v => [X(v[0]), Y(v[1])]), land = new Path2D(); land.moveTo(...coast[0]); for (let i = 1; i < coast.length; i++) land.quadraticCurveTo(...coast[i], ...(i < coast.length - 1 ? [(coast[i][0] + coast[i + 1][0]) / 2, (coast[i][1] + coast[i + 1][1]) / 2] : coast[i]));
+  const sea = new Path2D(land); sea.lineTo(X(-.1), Y(1.1)); sea.lineTo(X(-.1), Y(-.1)); sea.closePath(); fill(L, sea, '#8fb9bd');
+  const isle = smooth(ngon(8, mh * .1, 1).map(v => [X(.13) + v[0] * rr(.9, 1.4), Y(.36) + v[1] * rr(.8, 1.1)])); fill(L, isle, '#ecd9a8'); ink(L, isle, 1.2, '#4a3220');
+  for (let i = 0; i < 9; i++) { const x = X(rr(.03, .24)), y = Y(rr(.06, .6)); ink(L, line([x, y], [x + 2, y - 1.2], [x + 4, y], [x + 6, y - 1.2]), .8, '#4a7c88') }
+  ink(L, land, 3.4, '#d9ba7a'); ink(L, land, 1.5, '#4a3220');
+  for (let k = 1; k < 5; k++) { ink(L, line([X(k / 5), my], [X(k / 5), my + mh]), .5, '#7a5a3450'); ink(L, line([mx, Y(k / 5)], [mx + mw, Y(k / 5)]), .5, '#7a5a3450') }
+  // river from the hills, woods, a road to the marked place
+  const rv = new Path2D(); rv.moveTo(X(.72), Y(.2)); rv.bezierCurveTo(X(.62), Y(.4), X(.6), Y(.2), X(.52), Y(.42)); rv.quadraticCurveTo(X(.46), Y(.52), X(.37), Y(.44)); ink(L, rv, 2.2, '#5f97a6');
+  for (const [u, v] of [[.64, .16], [.7, .11], [.76, .17], [.82, .12], [.72, .23]]) { const x = X(u), y = Y(v), s = 5; ink(L, line([x - s, y + s], [x, y - s * .7], [x + s, y + s]), 1.4, '#4a3220'); fill(L, poly([[x, y - s * .7], [x + s, y + s], [x + .6, y + s]]), '#8a6a4470') }
+  for (let i = 0; i < 11; i++) { const x = X(rr(.42, .6)), y = Y(rr(.66, .88)); fill(L, circle(x, y, 2.3), '#7f9a56'); ink(L, circle(x, y, 2.3), .9, '#3f4a24') }
+  L.a.save(); L.a.setLineDash([3, 2.6]); const rd = new Path2D(); rd.moveTo(X(.4), Y(.46)); rd.bezierCurveTo(X(.52), Y(.62), X(.66), Y(.4), X(.82), Y(.62)); ink(L, rd, 1.4, '#9c3a28'); L.a.restore();
+  for (const s of [-1, 1]) ink(L, line([X(.83) - 3.4, Y(.64) - 3.4 * s], [X(.83) + 3.4, Y(.64) + 3.4 * s]), 2.2, '#b62e22');
   // compass rose
-  at(L, -46, 16, () => {
-   ink(L, circle(0, 0, 10), 1, '#6a4a2c');
-   ink(L, line([0, -13], [0, 13]), 1.1, '#8c3428');
-   ink(L, line([-13, 0], [13, 0]), 1.1, '#6a4a2c');
-  });
+  at(L, X(.12), Y(.78), () => { ink(L, circle(0, 0, 7.4), .9, '#4a3220'); for (let i = 0; i < 8; i++) at(L, 0, 0, () => { const l = i % 2 ? 6 : 10.5; fill(L, poly([[0, -l], [1.9, -1.9], [0, 0]]), i === 0 ? '#b62e22' : '#4a3220'); fill(L, poly([[0, -l], [-1.9, -1.9], [0, 0]]), '#f6e8c0'); ink(L, poly([[0, -l], [1.9, -1.9], [0, 0], [-1.9, -1.9]]), .5, '#4a3220') }, i * TAU / 8) });
+  ink(L, box(mx + 3, my + 3, mw - 6, mh - 6), .9, '#4a3220b0');
  });
- // 4 brass corner weights holding down the map
- for (const [wx, wy] of [[-hw + 22, -hh + 18], [hw - 26, -hh + 18], [-hw + 22, hh - 18], [hw - 26, hh - 18]]) {
-  fill(L, circle(wx, wy, 4), rgb(TONE.bronze, 1.1), mat(218, 210));
-  ink(L, circle(wx, wy, 4), 1.2);
- }
- // brass drafting dividers & rolled map scroll on right edge
- bronze(L, line([52, -16], [62, 10], [72, -14]), 2.2, 220);
- fill(L, box(hw - 16, -hh + 16, 10, h - 32, 4), '#dfd0a4', mat(214, 18));
- ink(L, box(hw - 16, -hh + 16, 10, h - 32, 4), 1.5);
+ ink(L, mp, 1.6);
+ // weights on the corners, dividers stepping along the road, rolled maps and a light
+ for (const [x, y] of [[X(.03), Y(.05)], [X(.97), Y(.05)], [X(.97), Y(.95)]]) Inked.body(L, circle(x, y, 3.8), [214, 156, 74], 220, { d: .9, shine: 210, ink: 1.4 });
+ for (const s of [-1, 1]) Inked.rod(L, line([X(.7), Y(.66)], [X(.7) + s * 6.5, Y(.66) + 21]), 1.6, [222, 166, 80], 222, { shine: 200, k: .8 }); Inked.body(L, circle(X(.7), Y(.66), 2.6), [236, 184, 96], 230, { d: .6, shine: 210, ink: 1.2, drop: 2 });
+ for (const [x, c1] of [[hw - 23, [236, 220, 178]], [hw - 13, [222, 200, 150]]]) { const q = box(x, -hh + 10, 8, h * .56, 3.4); Inked.body(L, q, c1, 216, { d: 1.2, ink: 1.5, shine: 10 }); Inked.rod(L, line([x + .6, -hh + 10 + h * .27], [x + 7.4, -hh + 10 + h * .27]), 1.8, [186, 52, 46], 224, { k: .6 }) }
+ at(L, hw - 14, hh - 14, () => Food.candle(L, 6.4));
 };
 reusableProp('mapTable', { n: 3, box: [218, 138], turn: 0 });
 

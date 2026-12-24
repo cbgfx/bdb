@@ -2,6 +2,20 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## Unreleased
+
+- **Astral Sea is a liquid.** Preset `astral`: drifting violet and blue mist, silver veils and stars, for `liquidGround`, liquid mechanisms and the new `liquidSurface()`.
+- **An adventure can borrow a floor from another one.** `"from"` on a floor in `adventure.json` brings that floor with its rooms, art and behaviour, read from its own adventure at every build. New suite `borrow-regression`.
+- **Windows as seen from above.** `window` has stone cheeks, a sill, a window board and a framed strip of glass instead of a dark box, and `windowGlass` has upright panes. Its point is still the inner wall line; the reference now says so.
+- **Guidance:** settlements that grew instead of being planned, the Astral Sea's look, clear ground before every entrance.
+- **Food painted again.** New `library/food.js`: bread, pies, cheese, fruit, vegetables, meat, fish, dishes, cups and cutlery in ink and flat colour. breadLoaves, cheeseWheel, produceBasket, meatFishPlatter, cuttingBoard, foodPlatter, servingTray, potsPans, stoneOven, cookingHearth and banquetTable use it, and the looks of one kind now show different food. `meatFishPlatter` also takes `kind: fowl` or `sausages`.
+- **Tables are laid properly:** plates with a meal and cutlery, bowls, mugs and candles on roundTable and longTable, no longer on top of each other.
+- **`marketStall` has real wares:** `goods` is mixed, produce, bread, fish, butcher, cloth or pottery. It keeps the direction it is given; it used to be turned at random. Its counter reaches 7 units further forward.
+- **Cloth without scribbles.** Blankets, cushions, banners and other cloth in reusable artwork have a few clean folds instead of random lines.
+- **Redrawn:** the smithy (weaponRack, toolRack, smithTools, scrapMetal, ingotStack, quenchTrough, grindingWheel, anvil, armourStand, the vice on smithWorkbench), campRack, tavernSign (new `emblem`: tankard, moon, crown, fish), noticeBoard, abandonedGear, brokenFurniture, examTable, apothecaryShelf, mapTable, cabinet, dresser, chair, furPelt, candles, ritualVessels, statue (all three figures, truly from above), shelfFungus, brambles, fern, flowers, stump and waterButt.
+- New shared brushes for this style in `library/inked.js`.
+- **The shared artwork was repainted with it.** An adventure that borrows a repainted picture has to be built again before the new runtime opens it.
+
 ## 0.6.1 (2026-12-24) · artwork library
 
 - **Asset search understands words.** `find-asset.mjs` and the gallery share one search (`scripts/asset-search.mjs`): whole words, singular or plural, synonyms (carpet, cog, jail) and 22 settings such as tavern, prison, throne room or astral. The lists are in `library/search.json`; the gallery can filter by setting.

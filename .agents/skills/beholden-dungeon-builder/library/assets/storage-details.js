@@ -164,45 +164,36 @@ reusableProp('mossPatch', { n: 6, box: 96, turn: TAU, sizeBy: ['r', 26, 26], sha
 
 /* Splintered broken wooden chair / crate planks & bent iron hinges (~64 units) */
 PROPS.brokenFurniture = (L, o = {}) => {
- const c = o.color || pick(TONE.wood);
- for (let i = 0; i < 5; i++) {
-  at(L, rr(-14, 14), rr(-12, 12), () => {
-   const l = rr(24, 38), w = rr(6, 9.5);
-   const p = poly([[-l / 2, -w / 2], [l / 2, -w / 2], [l / 2 - 4, 0], [l / 2, w / 2], [-l / 2, w / 2]]);
-   dropShadow(L, p, 5);
-   wood(L, p, -l / 2, -w / 2, l, w, c, { top: 170 + i * 8, knots: 0, ink: 1.7 });
-  }, R() * TAU);
- }
- // bent iron bracket
- iron(L, line([-8, 6], [4, 2], [12, 10]), 3, 198);
+ const c = o.color || pick(TONE.wood), edge = (x, y0, y1, s) => { const q = []; for (let i = 0; i <= 6; i++) q.push([x + s * (i % 2 ? rr(2.5, 6) : rr(-1, 1)), y0 + (y1 - y0) * i / 6]); return q };
+ const stick = (l, w, k = 1) => { const p = poly([[-l / 2, -w / 2], ...edge(l / 2, -w / 2, w / 2, 1), [-l / 2, w / 2]]); dropShadow(L, p, 5); wood(L, p, -l / 2, -w / 2, l + 6, w, c.map(v => v * k), { top: 192, knots: 0, ink: 1.6 }) };
+ // turned legs and rails thrown about, the split seat on top of them
+ for (const [x, y, a, l] of [[-19, 9, .5, 31], [17, -14, 2.3, 28], [14, 16, -.35, 30], [-15, -17, 1.2, 26]]) at(L, x + rr(-3, 3), y + rr(-3, 3), () => { stick(l, 5.4, .9); for (const u of [-.3, -.2]) ink(L, line([l * u, -2.6], [l * u, 2.6]), 1.1, '#1c0f0ab0') }, a + rr(-.4, .4));
+ for (const s of [-1, 1]) at(L, s * 9 + 1, s * 2 - 1, () => { const p = new Path2D(), e = edge(0, 14, -14, -s); p.arc(0, 0, 14.5, s > 0 ? -TAU / 4 : TAU / 4, s > 0 ? TAU / 4 : TAU * .75); e.forEach(v => p.lineTo(v[0], s > 0 ? v[1] : -v[1])); p.closePath(); dropShadow(L, p, 7); wood(L, p, -15, -15, 30, 30, c.map(v => v * 1.08), { top: 212, knots: .5, ink: 1.9 }); clipTo(L, p, () => ink(L, circle(0, 0, 11.6), 1, '#1c0f0a90')); fill(L, circle(s * 8, -7, 1.6), '#1a0e0a'); fill(L, circle(s * 8, 7, 1.6), '#1a0e0a') }, s * .22 + rr(-.15, .15));
+ // splinters, and a nail pulled out
+ for (let i = 0; i < 9; i++) { const a = R() * TAU, d = rr(17, 31); Inked.lens(L, Math.cos(a) * d, Math.sin(a) * d * .8, R() * TAU, rr(4, 9), 1.5, rgb(c, 1.35), INK, .8, 176) }
+ at(L, 24, 3, () => Gear.nail(L, 8), R() * TAU);
 };
 reusableProp('brokenFurniture', { n: 5, box: 100, turn: TAU });
 
 /* Dropped adventurer's pack, coiled hemp rope & dented lantern (~56 units) */
 PROPS.abandonedGear = (L, o = {}) => {
- // leather backpack
- at(L, -10, -4, () => {
-  const p = smooth([[-12, -10], [0, -13], [12, -10], [14, 2], [10, 12], [-10, 12], [-14, 2]]);
-  dropShadow(L, p, 8);
-  cloth(L, p, -14, -14, 28, 28, [122, 82, 48], 80);
-  ink(L, p, 2.2);
-  ink(L, line([-10, -2], [10, -2]), 2, '#5a361a');
-  fill(L, box(-3, -4, 6, 5, 1), rgb(TONE.bronze), mat(212, 200));
- }, -.25);
- // coiled hemp rope
- at(L, 14, 7, () => {
-  dropShadow(L, circle(0, 0, 11), 6);
-  for (const rr0 of [9.5, 6.2, 3]) {
-   ink(L, circle(0, 0, rr0), 3.4, INK, mat(184));
-   ink(L, circle(0, 0, rr0), 2.2, '#c8a66c', mat(198, 15));
-  }
+ // a leather pack on its back: blanket roll strapped on top, flap, buckles and side pocket
+ at(L, -11, -1, () => {
+  const c = pick([[158, 104, 58], [124, 92, 62], [112, 104, 70]]);
+  for (const s of [-1, 1]) { const p = new Path2D(); p.moveTo(s * 9, -9); p.bezierCurveTo(s * 21, -6, s * 20, 10, s * 10, 12); Inked.rod(L, p, 2.6, c.map(v => v * .7), 184) }
+  const p = smooth([[-13, -10], [0, -12], [13, -10], [15, 4], [12, 15], [0, 16.6], [-12, 15], [-15, 4]]); Inked.body(L, p, c, 204, { d: 2, ink: 1.9, drop: 8 });
+  const f = smooth([[-13.4, -11], [0, -13], [13.4, -11], [13.6, -1], [8, 5.4], [0, 7], [-8, 5.4], [-13.6, -1]]); Inked.body(L, f, c.map(v => v * 1.12), 214, { d: 1.5, ink: 1.5, drop: 4 }); ink(L, smooth([[-11, -9], [0, -10.6], [11, -9], [11.2, -1.4], [6.8, 3.6], [0, 5], [-6.8, 3.6], [-11.2, -1.4]]), .7, '#ffe6b480');
+  for (const x of [-6, 6]) { Inked.rod(L, line([x, -2], [x, 11]), 2.4, c.map(v => v * .62), 218, { k: .8 }); const b = box(x - 2.4, 5.6, 4.8, 4, .8); ink(L, b, 2.6, INK); ink(L, b, 1.2, '#e8bc62', mat(230, 210)) }
+  const r = box(-17, -20, 34, 10, 5); Inked.body(L, r, pick([[96, 116, 150], [150, 70, 60], [110, 128, 82]]), 220, { d: 2, ink: 1.8, drop: 5, shine: 8 }); for (const x of [-14.5, 14.5]) ink(L, line([x, -18], [x, -12]), 1, '#1a0e1280'); for (const x of [-7, 7]) Inked.rod(L, line([x, -20.6], [x, -9.6]), 2.2, c.map(v => v * .62), 230, { k: .7 });
+ }, -.2);
+ // coil of hemp, its end trailing
+ at(L, 17, 11, () => {
+  const p = new Path2D(); for (let i = 0; i <= 90; i++) { const a = i / 90 * TAU * 2, d = 2.6 + i / 90 * 8.8; i ? p.lineTo(Math.cos(a) * d, Math.sin(a) * d) : p.moveTo(d, 0) } p.quadraticCurveTo(-14, -8, -17, 4);
+  dropShadow(L, circle(0, 0, 11), 6); ink(L, p, 4.1, INK, mat(186)); ink(L, p, 2.6, '#d6b272', mat(202, 12)); L.a.save(); L.a.setLineDash([1, 1.8]); ink(L, p, 2.4, '#8a642f90'); L.a.restore();
  });
- // dented dark iron lantern
- at(L, 11, -13, () => {
-  const b = box(-5.5, -5.5, 11, 11, 2);
-  dropShadow(L, b, 4);
-  fill(L, b, '#4a4e5c', mat(202, 180));
-  ink(L, b, 1.6);
+ // iron lantern on its side ring, the glass still whole
+ at(L, 15, -13, () => {
+  Inked.rod(L, arcLine(0, -6, 4.4, Math.PI, TAU), 1.4, [150, 156, 172], 190, { k: .7, shine: 180 }); const b = poly(ngon(6, 8.2, 0)); Inked.body(L, b, [92, 98, 116], 212, { d: 1.4, shine: 180, ink: 1.7, drop: 5 }); const g = poly(ngon(6, 5.4, 0)); fill(L, g, '#e8c878', mat(206, 235)); for (let i = 0; i < 6; i++) ink(L, line([0, 0], ngon(6, 5.4, 0)[i]), .9, '#2a2630'); ink(L, g, 1); Inked.body(L, circle(0, 0, 2.2), [120, 126, 144], 230, { d: .5, shine: 190, ink: 1, drop: 0 });
  }, .4);
 };
-reusableProp('abandonedGear', { n: 4, box: 92, turn: TAU });
+reusableProp('abandonedGear', { n: 4, box: 104, turn: TAU });
