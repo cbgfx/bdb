@@ -53,6 +53,18 @@ PROPS.anvil=(L,o)=>{
 ```
 Aim for recognisable at one or two grid squares. If it needs a label, redraw it.
 
+## The house style: ink and flat colour
+
+The user chose this look (Inkarnate's inked watercolour style) over a softer painterly one. Keep to it for new pieces.
+
+- A dark outline round every shape, about 2 units on large shapes and 1 to 1.5 on small ones. The line shows the form.
+- Flat colour inside, with one darker and one lighter tone at most. Blurred modelling, fine brush noise and soft edges do not belong to the style.
+- Joints between floor stones are mortar in a darker tone of the stones, never black: black reads as a hole or a missing texture.
+- Everything is seen from above. An arch is its piers and the backs of its stones, not its front; a wheel that stands upright is a bar with its handles showing at the ends.
+- What is laid in a row comes as a middle piece that joins without a seam, and an end piece (`pierDeck`, `pierEnd`).
+- Leaves, coins, stones and planks are drawn one by one where they show, not suggested by texture.
+- The royal set (`throne` and its companions) is the one exception: it sets `REUSE.kinds[id].finish=1` and keeps the soft painted finish.
+
 ## Outdoors
 - The sun is a light far off the map: low (height about 300), huge radius, warm, not multiplied by `torch`. Low light rakes across canopies and roof planes.
 - Cast shadows all fall the same way, away from that sun: trees take `shadow:[dx,dy]`, the roof sprite bakes its own.
@@ -70,3 +82,10 @@ Copy the structure of `stone`: base wash, large soft blotches, fine speckle, dir
 - Big moments layer `anim.flash`, `shake()`, `burst(...,60)` and `ripple`, staggered by 100 to 250 ms.
 - Liquids: paint what lies beneath, then put a masked `water` over it. Draining it reveals real artwork.
 - Vary timings. Things that pulse together look mechanical, unless they are.
+
+## Grass, trees and what lies outside
+
+- Grass is nearly flat olive green (material height 110 to 126): dabs of two or three close tones, and small sprigs of pointed blades with a thin ink line. Raised blades catch the light one by one and turn the lawn into crust.
+- Round crowns and bushes come from `leafCrown()`: a dark body, rings of outlined leaves (`inkLeaf()`) pointing outward, and loose, uneven groups of lighter leaves toward the middle. Pines are ragged tiers of long inked spikes.
+- A path that stops in the open runs out into the grass: `dirtPath(L,pts,{fade:170})`.
+- Rock surrounds are for underground places only. Above ground, show the street, yard, grass or water, or plain black.

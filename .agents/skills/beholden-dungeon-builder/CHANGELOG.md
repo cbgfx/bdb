@@ -2,6 +2,31 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## 0.6.1 (2026-12-24) · artwork library
+
+- **Asset search understands words.** `find-asset.mjs` and the gallery share one search (`scripts/asset-search.mjs`): whole words, singular or plural, synonyms (carpet, cog, jail) and 22 settings such as tavern, prison, throne room or astral. The lists are in `library/search.json`; the gallery can filter by setting.
+- **Twelve new assets** in two modules. `royal`: throne, dais, carpetRunner, royalBanner, crownDisplay (the crown is a sprite), ropeBarrier, banquetTable. `astral`: colorPool, astralRock, spelljammingHelm, starLantern, deckBallista. The gallery has two furnished scenes with them.
+- **A lounge and better rugs.** New module `parlour`: armchair, couch, chaiseLongue, fancyChair, ottoman and ornateRug (three patterns, five colourings, any size). The gallery has a furnished salon. The old `rug` is unchanged, because the Shadow Temple uses it.
+- **Repainted:** `treasurePile` is a heap of single coins with a chalice, circlet, ingots, pearls and cut gems. `arcaneMirror` has a carved frame, and its glass sits in the frame (it was 6 units too low).
+- **A soft painted finish on request.** A kind that sets `finish` gets it (`paintedFinish` in `engine/reuse.js`); only the royal set does. Everything else keeps the ink outline and flat colour of 0.6.0.
+- **Grass, trees and bushes in ink and flat colour:** nearly flat olive grass with small sprigs, crowns of single outlined leaves, pines of ragged spikes. `dirtPath` takes `fade`, so a path can run out into the grass.
+- **`arcaneMirror` is seen from above:** it stands between two posts and throws its light on the floor in front. It used to look as if it lay on the ground. Its size is now 130 x 96. `treasurePile` has fewer, larger coins.
+- **`walls()` closes the corner** where a run comes back to its starting point.
+- **Floor joints are mortar.** Flagstones and cobbles had wide, nearly black gaps that looked like missing artwork. They now sit closer, in mortar of their own colour with a little grit. A `grout` you pass is still used. Floors painted without reuse, such as the Shadow Temple's, are unchanged.
+- **Pier in two pieces.** `pierDeck` is now a middle piece whose planks run on into the next one without a seam, and the new `pierEnd` closes each end of the run. A map that uses `pierDeck` needs `pierEnd` at both ends when it is built again.
+- **Ship's gear as seen from above:** `shipHelm` stands upright, so its wheel shows edge-on (also on `astralVessel`), and its wheel no longer turns; `hempCoil` lies flat; `windlass` has proper cheeks, laid rope, a ratchet wheel with its pawl and a crank with a grip.
+- **`wayShrine` painted again:** low walls round a gilded holy sign on an altar cloth, with candles, a bowl and flowers. Its roof used to hide everything.
+- **Redrawn:** floatingTome, fence (new `kind`: rail, picket or wattle; rail is the default), thatchRoof, cavePillar, skeleton, candelabra (now truly from above, so its flame points moved), wallTorch (seated in its bracket), brokenRowboat, raft, windlass (real gears; the crank shaft ends at [44,-24]), bedroll, militaryTent (a readable door), the plain rug, mossPatch, tallGrass, birch and deadTree. **`rungLadder` is seen from above**, 56 x 76 instead of 56 x 130.
+- **Fixed:** `bedroll` keeps the direction it is given (`rot`); it used to be turned at random.
+- **Removed:** chandelier.
+- **Baths and privies.** New module `washroom`: bathPool (any size), woodenTub, copperTub, bathBoiler, bathStool, washstand, towelRack, privySeat (one to three seats), garderobe and chamberPot. The gallery has a bath-house.
+- **Willow** is one tree of hanging strands instead of a round crown on top of a fringe. **Log** has bark, a sawn branch and sawn ends. **`ropeBarrier`** is straight unless `slack:true`. The gallery's grotto uses `caveGround`, without visible seams.
+- **`masonryArch` is seen from above** instead of from the front. The gallery's prison has proper walls.
+- **Surrounds.** Boulders are for underground places only (SKILL.md). The gallery's tavern and forge stand on a road among grass, with a front door; its indoor rooms are surrounded by black. Wall torches touch their wall.
+- **The gallery keeps the scenes it has painted** and prepares the next and previous one while the page is idle.
+- Maps built earlier keep their artwork until they are built again.
+- Cached artwork is made again when the compiler itself (`bake.mjs`, `build.mjs`, `compose.mjs`) changes, without `--clean`.
+
 ## 0.6.0 (2026-12-23) · audit fixes
 
 - **The last floor asked for wins.** Asking for another floor and then for the current one, or resetting the dungeon, no longer lets the floor that was still loading appear a moment later.

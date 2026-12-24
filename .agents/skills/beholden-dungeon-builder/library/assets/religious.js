@@ -87,16 +87,28 @@ registerScenicProp('statue',{cat:'temple',name:'Statue',desc:'A stone figure on 
    for(const s of[-1,1])stone(L,circle(s*6,6,5),s*6-5,1,10,10,c.map(v=>v*1.06),lit(244))}
   for(let i=0;i<2;i++)crack(L,rr(-40,40),rr(-40,40),rr(10,18))}});
 
-registerScenicProp('wayShrine',{cat:'temple',name:'Wayside shrine',desc:'A small stone shrine under a gabled roof: a niche for an emblem, with a ledge for candles and gifts.',
- params:{emblem:{def:'star',values:EMBLEMS,desc:'emblem in the niche'}},n:3,box:120,foot:[80,74],
+registerScenicProp('wayShrine',{cat:'temple',name:'Wayside shrine',desc:'A small stone shrine, open to the sky: low walls on three sides round a gilded holy sign on an altar cloth, with candles, an offering bowl and flowers in front.',
+ params:{emblem:{def:'star',values:EMBLEMS,desc:'holy sign on the disc'}},n:3,box:130,foot:[80,74],
  flames:()=>[[-22,24,.36],[22,24,.36]],
- place:'At crossroads, bridges and cave mouths, or set into a temple wall (the roof ridge at the top). One square.',
- make:(L,o)=>{const t=pick(ScenicBrush.tones.grey),b=slab(-38,-34,76,62,1.2,4);dropShadow(L,b,14);stone(L,b,-38,-34,76,62,t.map(v=>v*.9),{top:190,ink:2.8});
-  for(const s of[-1,1]){const q=poly([[0,-38],[s*42,-30],[s*42,0],[0,-8]]);fill(L,q,rgb([96,70,58],s<0?1.1:.82),mat(s<0?240:226,40));clipTo(L,q,()=>{for(let y=-36;y<2;y+=5)ink(L,line([0,y],[s*44,y+8]),1,'#1a100c80',mat(200))});ink(L,q,2)}
-  ink(L,line([0,-38],[0,-8]),2.4,'#2a1a14',mat(250));
-  const ledge=box(-34,14,68,18,3);stone(L,ledge,-34,14,68,18,t,{top:214,hatch:0});
-  at(L,0,2,()=>{L.a.save();L.a.globalAlpha=.85;ScenicBrush.glyph(L,o.emblem||'star',0,0,.36,[220,190,110],0);L.a.restore()});
-  for(const x of[-22,22])ScenicBrush.candle(L,x,24,3.6);fill(L,circle(0,23,4),'#c03a2a',mat(214,90));ink(L,circle(0,23,4),1)}});
+ place:'At crossroads, bridges and cave mouths, or with its back to a temple wall (the wall at the top of the artwork, its centre 38 units inside the wall line). One square.',
+ make:(L,o)=>{const t=pick(ScenicBrush.tones.grey),st=(x,y,w,h,k,top)=>stone(L,slab(x+.4,y+.4,w-.8,h-.8,.7,2.6),x,y,w,h,t.map(v=>v*k*rr(.95,1.05)),{top,ink:1.8,hatch:1});
+  // the step it stands on
+  const b=slab(-41,-36,82,72,1,4);dropShadow(L,b,14);stone(L,b,-41,-36,82,72,t.map(v=>v*.74),{top:160,ink:2.6});
+  // altar cloth, hanging over the front edge
+  const cl=poly([[-17,-24],[17,-24],[17.6,35],[-17.6,35]]);fill(L,cl,'#7a1f2c',mat(176,10));clipTo(L,cl,()=>{for(const x of[-9,0,9])ink(L,line([x,-24],[x+rr(-1.5,1.5),36]),2,'#4e101c80')});ink(L,cl,1.7);ink(L,line([-14,-22],[-14.4,31.5],[14.4,31.5],[14,-22]),1.5,'#d8a848',mat(180,120));for(let x=-16;x<17;x+=2.6)ink(L,line([x,35],[x+rr(-.4,.4),38.6]),1.2,'#d8a848');
+  // low walls on three sides, their corner posts and round front posts
+  for(const[x,w]of[[-30,19],[-11,22],[11,19]])st(x,-38,w,13,1.06,226);
+  for(const s of[-1,1]){const x=s>0?28:-40;for(const[y,h]of[[-25,17],[-8,16]])st(x,y,12,h,1,220);
+   const c=slab(s*34-8,-41,16,17,.6,3);dropShadow(L,c,6);stone(L,c,s*34-8,-41,16,17,t.map(v=>v*1.16),{top:244,ink:1.9,hatch:0});ink(L,circle(s*34,-32.5,4),1.1,'#2a222880');
+   const q=circle(s*34,12,8);dropShadow(L,q,6);stone(L,q,s*34-8,4,16,16,t.map(v=>v*1.16),{top:240,ink:1.9,hatch:0});ink(L,circle(s*34,12,4.4),1.1,'#2a222890')}
+  // the holy sign: gilded rays, an enamel disc and the emblem
+  const ry=[];for(let i=0;i<32;i++){const a=i/32*TAU-TAU/4,r=i%2?12.4:i%4?17:20;ry.push([Math.cos(a)*r,-5+Math.sin(a)*r])}const rp=poly(ry);dropShadow(L,rp,8);fill(L,rp,rgb(TONE.gold,.98),mat(236,220));for(let i=0;i<32;i+=2){const a=i/32*TAU-TAU/4;ink(L,line([Math.cos(a)*11,-5+Math.sin(a)*11],[ry[i][0]*.94,-5+(ry[i][1]+5)*.94]),.9,'#6a4214b0')}ink(L,rp,1.7);
+  const dk=circle(0,-5,11.6);fill(L,dk,'#efdca6',mat(246,160));ink(L,dk,1.5);ink(L,circle(0,-5,10.1),1.3,rgb(TONE.gold,1.1),mat(250,220));ScenicBrush.glyph(L,o.emblem||'star',0,-5,.32,[246,212,124],0);
+  // gifts: bowl, flowers, coins, candles in their wax
+  const bw=circle(0,23,7.4);dropShadow(L,bw,6);fill(L,bw,rgb(TONE.bronze,1.05),mat(232,200));ink(L,bw,1.6);fill(L,circle(0,23,5.2),'#2c1814',mat(196));for(let i=0;i<8;i++){const a=R()*TAU,d=rr(0,3.6);inkLeaf(L,Math.cos(a)*d,23+Math.sin(a)*d,R()*TAU,3.4,[214,96,104],rr(.85,1.15),222,{ink:.9})}
+  for(const s of[-1,1]){const x=s*22;fill(L,smooth(ngon(9,6.6,R(),5.2).map(v=>[v[0]+x,v[1]+25])),'#d8ccb0',mat(178,60));ScenicBrush.candle(L,x,24,3.8);
+   for(let k=0;k<3;k++){const fx=s*rr(25,36),fy=rr(24,33);inkLeaf(L,fx,fy,R()*TAU,6,[92,128,66],.9,186,{ink:1});for(let j=0;j<5;j++)fill(L,circle(fx+Math.cos(j*TAU/5)*1.9,fy+Math.sin(j*TAU/5)*1.9,1.5),pick(['#e8e0ee','#e6c860','#c890c8']),mat(196));fill(L,circle(fx,fy,1.2),'#a86a20')}}
+  for(let i=0;i<4;i++){const x=rr(-13,13),y=rr(31,33.5),q=circle(x,y,1.9);fill(L,q,rgb(TONE.gold,1.1),mat(196,220));ink(L,q,.8)}}});
 
 registerScenicProp('ritualVessels',{cat:'temple',name:'Ceremonial vessels',desc:'A set of sacred vessels on a small embroidered cloth: a chalice, a lidded ewer and a paten.',
  params:{metal:{def:'gold',values:['gold','silver','bronze'],desc:'metal'}},n:3,box:100,turn:TAU,foot:[70,56],

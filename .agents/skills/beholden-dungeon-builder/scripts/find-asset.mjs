@@ -1,17 +1,19 @@
 /* Look up canonical artwork before painting anything new.
-     node scripts/find-asset.mjs hide rug pelt       search ids, names, categories, descriptions, placement
+     node scripts/find-asset.mjs hide rug pelt       search by whole words, with synonyms
+     node scripts/find-asset.mjs throne room          everything that suits a setting (--settings lists them all)
      node scripts/find-asset.mjs masonryArch          one asset: how to call it, options, parts
      node scripts/find-asset.mjs --fn stone meadow    a painter's signature and the options its source reads
    Flags: --all (no limit), --json (raw manifest entries).
-   Reads the live library/manifest.json and the engine and library source every time: there is no index to keep up to date. */
+   Reads the live library/manifest.json and the engine and library source every time. Synonyms and settings: library/search.json. */
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {searchAssets} from './asset-search.mjs';
 
 const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'library','manifest.json'),'utf8'));
 const args=process.argv.slice(2),flags=new Set(args.filter(a=>a.startsWith('--'))),words=args.filter(a=>!a.startsWith('--'));
-if(!words.length){console.log(fs.readFileSync(fileURLToPath(import.meta.url),'utf8').match(/\/\*([\s\S]*?)\*\//)[1].replace(/^ {0,3}/gm,'').trim());process.exit(0)}
+if(!words.length&&!flags.has('--settings')){console.log(fs.readFileSync(fileURLToPath(import.meta.url),'utf8').match(/\/\*([\s\S]*?)\*\//)[1].replace(/^ {0,3}/gm,'').trim());process.exit(0)}
 
 /* ---- source lookup (engine/*.js, library/*.js, library/assets/*.js) ---- */
 const sourceFiles=['engine','library',path.join('library','assets')].flatMap(d=>fs.readdirSync(path.join(ROOT,d)).filter(f=>f.endsWith('.js')).map(f=>path.join(d,f)));
@@ -62,19 +64,19 @@ if(flags.has('--fn')){
 }
 
 /* ---- search ---- */
-const hay=a=>[a.id,a.name,a.category,a.description,a.placement,a.family,a.module].filter(Boolean).join(' ').toLowerCase();
-const exact=manifest.assets.filter(a=>words.some(w=>a.id.toLowerCase()===w.toLowerCase()));
-const scored=manifest.assets.map(a=>{const h=hay(a);return{a,n:words.filter(w=>h.includes(w.toLowerCase())).length,idHit:words.some(w=>a.id.toLowerCase().includes(w.toLowerCase()))}}).filter(x=>x.n>0&&!exact.includes(x.a))
- .sort((x,y)=>y.n-x.n||y.idHit-x.idHit||x.a.id.localeCompare(y.a.id));
-const limit=flags.has('--all')?Infinity:exact.length?4:12;
-const hits=[...exact,...scored.slice(0,limit).map(x=>x.a)];
+const data=JSON.parse(fs.readFileSync(path.join(ROOT,'library','search.json'),'utf8')),total=manifest.assets.length;
+if(flags.has('--settings')){for(const [name,s] of Object.entries(data.settings))console.log(`${name}${s.also.length?' ('+s.also.join(', ')+')':''}: ${s.assets}`);process.exit(0)}
+const found=searchAssets(manifest.assets,data,words.join(' ')),exact=manifest.assets.filter(a=>words.some(w=>a.id.toLowerCase()===w.toLowerCase()));
+const ranked=[...exact,...found.hits.map(h=>h.a).filter(a=>!exact.includes(a))],limit=flags.has('--all')?Infinity:exact.length+(exact.length?4:12),hits=ranked.slice(0,limit);
 if(flags.has('--json')){console.log(JSON.stringify(hits,null,1));process.exit(0)}
 if(!hits.length){
- console.log(`Nothing in the manifest (${manifest.assets.length} assets) matches: ${words.join(' ')}`);
+ console.log(`Nothing in the manifest (${total} assets) matches: ${words.join(' ')}`);
  for(const w of words){const s=findSource(w);if(s)console.log(`\n${w} is a painter, not a catalog asset: ${w}(${s.params??''})  ${s.file}:${s.line}${s.options.length?'\n  options read: '+s.options.join(', '):''}`)}
- console.log('Try a broader word (category or material), or --fn <name> for a painter.');
+ console.log('Try a broader word (category or material), --settings for the lists by place, or --fn <name> for a painter.');
  process.exit(0);
 }
-console.log(`${hits.length} of ${manifest.assets.length} assets${scored.length>limit?` (${scored.length-limit} more: --all)`:''}`);
+for(const name of found.settings)console.log(`Setting "${name}": ${data.settings[name].assets}\n`);
+console.log(`${hits.length} of ${total} assets${ranked.length>limit?` (${ranked.length-limit} more: --all)`:''}`);
+if(!exact.length&&found.hits[0].score<6)console.log('No asset is called that. These only mention it:');
 for(const a of exact.length?exact:hits)show(a);
 if(exact.length&&hits.length>exact.length)console.log(`\nAlso related: ${hits.slice(exact.length).map(a=>`${a.id} [${a.type}]`).join(', ')}`);

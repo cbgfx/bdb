@@ -106,7 +106,8 @@ registerScenicProp('mossCarpet',{cat:'vegetation',name:'Moss patch',desc:'A soft
 registerScenicProp('tallGrass',{cat:'vegetation',name:'Tall grass',desc:'A tussock of long grass blades arching out from a dense centre, with a few seed heads.',
  params:{tone:{def:'green',values:['green','dry','frost'],desc:'season'}},n:6,box:110,turn:TAU,mirror:true,foot:[70,70],
  place:'Meadow edges, ruins, cave mouths, graves. Light cover. About one square; scatter in drifts.',
- make:(L,o)=>{const c={green:[104,138,62],dry:[176,156,96],frost:[170,190,176]}[o.tone||'green'];ScenicBrush.softShadow(L,circle(0,0,22),12);
-  for(let i=0;i<44;i++){const a=R()*TAU,l=rr(14,40),b=rr(-.5,.5),e=[Math.cos(a+b)*l,Math.sin(a+b)*l],m=[Math.cos(a)*l*.55,Math.sin(a)*l*.55],p=line([0,0],m,e),lit=Math.cos(a+2.4)>0;
-   ink(L,p,2.2,'#0c140a90',mat(150));ink(L,p,1.3,rgb(c,lit?rr(1,1.35):rr(.6,.9)),mat(165+(l|0),30))}
-  for(let i=0;i<4;i++){const a=R()*TAU,l=rr(28,40),x=Math.cos(a)*l,y=Math.sin(a)*l;for(let k=0;k<5;k++)fill(L,circle(x+Math.cos(a)*k*1.8,y+Math.sin(a)*k*1.8,1.3),rgb(c,1.3),mat(200))}}});
+ make:(L,o)=>{const c={green:[112,146,62],dry:[190,162,94],frost:[176,196,186]}[o.tone||'green'],tip={green:[196,176,104],dry:[150,108,62],frost:[222,232,236]}[o.tone||'green'];ScenicBrush.softShadow(L,circle(0,0,27),12);
+   // rings of blades: long dark ones lie outward, short bright ones stand in the middle
+   for(const[n,l0,l1,w,k,top]of[[32,26,47,1.9,.8,150],[30,19,39,2,1,172],[24,12,29,2,1.2,196],[14,6,18,1.9,1.42,216]]){const s=R()*TAU;for(let i=0;i<n;i++){const a=s+i/n*TAU+rr(-.3,.3),d=rr(1,10);ScenicBrush.blade(L,Math.cos(a)*d,Math.sin(a)*d,a,rr(l0,l1),w,rr(-.95,.95),rgb(c,k*(1+.16*Math.cos(a+2.4))*rr(.92,1.08)),top,1.7)}
+    // seed heads ride on their own stems between the rings
+    if(top===150)for(let i=0;i<5;i++){const a=s+i/5*TAU+rr(-.55,.55),l=rr(20,35),b=rr(-.3,.3),X=Math.cos(a+b)*l,Y=Math.sin(a+b)*l,q=new Path2D(),t=a+b*1.7;q.moveTo(0,0);q.quadraticCurveTo(Math.cos(a)*l*.5,Math.sin(a)*l*.5,X,Y);ink(L,q,2.6,'#0c140ae0',mat(170));ink(L,q,1.2,rgb(c,1.1),mat(184));for(let j=0;j<5;j++)for(const e of[-1,1])inkLeaf(L,X+Math.cos(t)*j*2.1,Y+Math.sin(t)*j*2.1,t+e*(.62-j*.09),4.2,tip,rr(.86,1.12),206,{ink:1})}}}});

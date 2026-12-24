@@ -4,12 +4,12 @@
    together, nothing uniform, ink last. Painted with R(), so each load matches.
    Ground order that works: meadow -> leafLitter -> dirtPath -> garden -> cottage -> trees.
    ========================================================================== */
-TONE.grass=[[78,98,52],[70,90,50],[88,104,56],[64,84,48],[96,108,60]];
+TONE.grass=[[122,138,54],[110,126,50],[136,154,62],[96,114,46],[148,164,72]];
 TONE.loam=[[74,58,42],[66,52,40],[82,64,46]];
 TONE.earth=[[120,96,68],[110,88,62],[128,104,74]];
 TONE.straw=[[170,142,96],[154,126,84],[184,156,108],[140,116,80],[162,134,98]];
 TONE.daub=[[204,190,160],[196,182,152],[212,198,168]];
-TONE.leaf=[[62,92,54],[54,84,50],[72,100,58],[50,76,48]];
+TONE.leaf=[[74,120,72],[66,110,70],[86,126,68],[60,102,66]];
 const tint=(c,al,k=1)=>`rgba(${c.map(v=>Math.max(0,Math.min(255,v*k))|0).join()},${al})`;
 /* smooth an open polyline: points in, more points out (Chaikin) */
 function chaikin(pts,n=3){for(let k=0;k<n;k++){const o=[pts[0]];for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(pts[pts.length-1]);pts=o}return pts}
@@ -31,31 +31,35 @@ function* meadowSteps(L,path,o={}){
  const X0=o.x??0,Y0=o.y??0,w=o.w??FW,h=o.h??FH,tone=o.tone||TONE.grass,{a,m}=L,v=viewOf(L);
  both(L,c=>{c.save();c.clip(path)});
  try{
-  fill(L,box(X0,Y0,w,h),rgb(tone[0],.78),mat(118,8));
-  for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(tone),k=R()<.35?rr(.55,.75):rr(.85,1.2);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
-   const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?150:96},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?150:96},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
+  fill(L,box(X0,Y0,w,h),rgb(tone[0],.86),mat(118,8));
+  for(let i=0;i<w*h/7000;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(40,150),c=R()<.12?TONE.earth[0]:pick(tone),k=R()<.35?rr(.72,.82):rr(.88,1.1);if(!inView(v,x-r,y-r,r*2,r*2))continue;const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
+   const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${k>1?124:112},8,0,.5)`);q.addColorStop(1,`rgba(${k>1?124:112},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2)}
   yield;
   yield* meadowDetailSteps(L,X0,Y0,w,h,tone,o);
  }finally{both(L,c=>c.restore())}
 }
 /* The meadow repeats and is stored once (repeatingFloor in engine/reuse.js): soft patches of colour, then speckle, blades and clover */
-repeatingFloor('meadow',512,o=>[rgb(o.tone[0],.78),mat(118,8)],(L,S,o)=>{
+repeatingFloor('meadow',512,o=>[rgb(o.tone[0],.86),mat(118,8)],(L,S,o)=>{
  const{a,m}=L;
  for(let i=0;i<S*S/7000;i++){
-  const x=R()*S,y=R()*S,r=rr(40,150),c=R()<.22?TONE.earth[0]:pick(o.tone),k=R()<.35?rr(.55,.75):rr(.85,1.2),lift=k>1?150:96;
+  const x=R()*S,y=R()*S,r=rr(40,150),c=R()<.12?TONE.earth[0]:pick(o.tone),k=R()<.35?rr(.72,.82):rr(.88,1.1),lift=k>1?124:112;
   const g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,tint(c,.5,k));g.addColorStop(1,tint(c,0,k));a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2);
   const q=m.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${lift},8,0,.5)`);q.addColorStop(1,`rgba(${lift},8,0,0)`);m.fillStyle=q;m.fillRect(x-r,y-r,r*2,r*2);
  }
  meadowDetail(L,0,0,S,S,o.tone,o);
 });
-/* the meadow's speckle, grass blades and clover */
+/* the meadow's detail: a wash of flat dabs, small sprigs of pointed blades with a thin ink line, clover. Almost no relief */
 function meadowDetail(L,X0,Y0,w,h,tone,o){for(const unused of meadowDetailSteps(L,X0,Y0,w,h,tone,o)){}}
 function* meadowDetailSteps(L,X0,Y0,w,h,tone,o){
- const a=L.a,v=viewOf(L);
- for(let i=0;i<w*h/60;i++){const s=R()<.6?'#10140a40':'#e8f0b01c',x=X0+R()*w,y=Y0+R()*h,sw=rr(.6,2),sh=rr(.6,1.6);if(inView(v,x,y,2,2)){a.fillStyle=s;a.fillRect(x,y,sw,sh)}if((i+1)%2500===0)yield}
- const spots=[];for(let i=0;i<w*h/1000*(o.density??26);i++)spots.push([X0+R()*w,Y0+R()*h]);grassBlades(L,spots,{tone,k:o.k});
+ const a=L.a,v=viewOf(L),k=o.k||1,low=tone[3]||tone[tone.length-1],mid=tone[2]||tone[0],top=tone[4]||mid,thick=(o.density??26)/26,wash=[[low,.8,.3],[mid,1.06,.34],[top,1.08,.3]].map(([c,q,al])=>({p:new Path2D(),s:tint(c,al,q*k)}));
+ for(let i=0,n=w*h/95;i<n;i++){const x=X0+R()*w,y=Y0+R()*h,r=rr(2,6.5),b=wash[R()*3|0].p,q=ngon(6,r,R()*TAU).map(u=>[x+u[0]*rr(.6,1.3),y+u[1]*rr(.5,1.1)]);if(inView(v,x,y,0,0,10)){b.moveTo(...q[0]);for(const u of q.slice(1))b.lineTo(...u);b.closePath()}if((i+1)%2500===0)yield}
+ for(const b of wash){a.fillStyle=b.s;a.fill(b.p)}
  yield;
- for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let k=0;k<3;k++){const t=k/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.6,y+Math.sin(t)*2.6,2.4),rgb(tone[2],1.25),mat(160,20))}}
+ for(let i=0,n=w*h/1050*thick;i<n;i++){const x=X0+R()*w,y=Y0+R()*h,s=rr(.65,1.25),N=5+(R()*4|0),t0=R()*TAU,p=new Path2D(),c=pick([mid,top,top]),q=rr(.94,1.14);
+  for(let j=0;j<N;j++){const t=t0+j/N*TAU*.86+rr(-.2,.2),l=rr(5,10.5)*s,e=1.35*s,nx=-Math.sin(t)*e,ny=Math.cos(t)*e,X=x+Math.cos(t)*l,Y=y+Math.sin(t)*l,mx=x+Math.cos(t)*l*.42,my=y+Math.sin(t)*l*.42;p.moveTo(x,y);p.quadraticCurveTo(mx+nx,my+ny,X,Y);p.quadraticCurveTo(mx-nx,my-ny,x,y)}
+  if(!inView(v,x,y,0,0,16))continue;a.lineWidth=1.5;a.strokeStyle=tint(low,.8,.5*k);a.stroke(p);fill(L,p,rgb([c[0]*.98,c[1]*1.14,c[2]],q*1.1*k),mat(124,10))}
+ yield;
+ for(let i=0;i<w*h*(o.clover??.00004);i++){const x=X0+R()*w,y=Y0+R()*h,seen=inView(v,x,y,0,0,8);for(let j=0;j<3;j++){const t=j/3*TAU+R();if(seen)fill(L,circle(x+Math.cos(t)*2.3,y+Math.sin(t)*2.3,2.1),rgb(mid,1.1*k),mat(126,16))}}
 }
 /* forest floor of loam, fallen leaves and twigs. Edges fade into what is around it. Call at the top level, not inside at() */
 function leafLitter(L,path,o={}){
@@ -83,41 +87,50 @@ function leafDetail(L,path,X0,Y0,w,h,cols,o){
 /* worn dirt track along a list of points. w = width */
 function dirtPath(L,pts,o={}){
  const w=o.w||84,p=chaikin(pts,4),P=line(...p),tone=o.tone||TONE.earth;
- L.a.save();L.a.filter=`blur(${6*Q}px)`;ink(L,P,w+22,tint([40,34,20],.55));L.a.restore();
- ink(L,P,w+6,rgb(tone[1],.72),mat(100,6));ink(L,P,w,rgb(tone[0]),mat(108,10));ink(L,P,w*.55,rgb(tone[2],1.08),mat(104,14));
+ L.a.save();L.a.filter=`blur(${6*Q}px)`;if(!o.fade)ink(L,P,w+22,tint([40,34,20],.55));L.a.restore();
+ // o.fade: length over which the end of the path runs out into the ground, for a path that stops in the open
+ const end=p[p.length-1],E=o.fade&&along(p,4).findLast(q=>Math.hypot(q[0]-end[0],q[1]-end[1])>=o.fade)||null,out=(c,s)=>{if(!E)return s;const g=c.createLinearGradient(end[0],end[1],E[0],E[1]),v=s.match(/[\d.]+/g).slice(0,3).join();g.addColorStop(0,`rgba(${v},0)`);g.addColorStop(.3,`rgba(${v},.12)`);g.addColorStop(1,`rgba(${v},1)`);return g},near=(x,y,k)=>E&&Math.hypot(x-end[0],y-end[1])<o.fade*k;
+ for(const[k,c,h]of[[w+6,rgb(tone[1],.72),mat(100,6)],[w,rgb(tone[0]),mat(108,10)],[w*.55,rgb(tone[2],1.08),mat(104,14)]])ink(L,P,k,out(L.a,c),out(L.m,h));
  const v=viewOf(L);for(const[x,y,d]of along(p,2))for(let i=0;i<5;i++){const s=rr(-.5,.5)*w;speck(L,x-Math.sin(d)*s+rr(-2,2),y+Math.cos(d)*s+rr(-2,2),v)}
- for(const side of[-.22,.22]){const q=along(p,4).map(([x,y,d])=>[x-Math.sin(d)*w*side+rr(-1,1),y+Math.cos(d)*w*side+rr(-1,1)]);ink(L,line(...q),5,'#3a281640',mat(92));L.a.save();L.a.translate(1.2,1.6);ink(L,line(...q),1.6,'#e8c89a26');L.a.restore()}
+ for(const side of[-.22,.22]){const q=along(p,4).filter(([x,y])=>!near(x,y,.8)).map(([x,y,d])=>[x-Math.sin(d)*w*side+rr(-1,1),y+Math.cos(d)*w*side+rr(-1,1)]);ink(L,line(...q),5,'#3a281640',mat(92));L.a.save();L.a.translate(1.2,1.6);ink(L,line(...q),1.6,'#e8c89a26');L.a.restore()}
  for(const[x,y,d]of along(p,o.pebbles??36)){const s=rr(-.45,.45)*w,cx=x-Math.sin(d)*s,cy=y+Math.cos(d)*s,r=rr(2,4.6);region(L,cx-r,cy-r,r*2,r*2,()=>{const q=smooth(ngon(6,r,R(),r*rr(.7,1)).map(v=>[v[0]+cx,v[1]+cy]));dropShadow(L,q,3);stone(L,q,cx-r,cy-r,r*2,r*2,pick([[168,156,140],[150,142,132],[180,166,146]]),{top:190,hatch:0,ink:1.1})},20)}
- const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95});
+ const edge=[];for(const[x,y,d]of along(p,3))for(const side of[-1,1]){const s=side*(w/2+rr(-8,6));if(!near(x,y,.7))edge.push([x-Math.sin(d)*s,y+Math.cos(d)*s])}grassBlades(L,edge,{n:2,k:.95});
 }
 const speck=(L,x,y,v)=>{const c=R()<.5?'#20140a38':'#f0d8a824',w=rr(.8,2.6),h=rr(.6,1.8);if(inView(v,x,y,w,h)){L.a.fillStyle=c;L.a.fillRect(x,y,w,h)}};   // v: viewOf(L), to skip marks a tile cannot see
 
 /* ---- plants ---------------------------------------------------------------- */
+/* One pointed leaf: base x,y, direction t, length l. A dark ink line, a flat colour and a lighter half */
+function inkLeaf(L,x,y,t,l,c,k,top,o={}){const e=l*(o.wide||.3),X=x+Math.cos(t)*l,Y=y+Math.sin(t)*l,b=rr(-.12,.12)*l,nx=-Math.sin(t),ny=Math.cos(t),mx=x+Math.cos(t)*l*.42,my=y+Math.sin(t)*l*.42,p=new Path2D(),h=new Path2D();
+ p.moveTo(x,y);p.quadraticCurveTo(mx+nx*(e*1.5+b),my+ny*(e*1.5+b),X,Y);p.quadraticCurveTo(mx-nx*(e*1.5-b),my-ny*(e*1.5-b),x,y);ink(L,p,o.ink||1.9,'#07110b',mat(top-24));fill(L,p,rgb(c,k),mat(top,16));
+ const s=nx*.8+ny*.6>0?-1:1;h.moveTo(x,y);h.quadraticCurveTo(mx+s*nx*(e*1.3)+nx*b,my+s*ny*(e*1.3)+ny*b,X,Y);h.quadraticCurveTo(mx+nx*b,my+ny*b,x,y);L.a.fillStyle=tint(c.map((v,i)=>v+[26,24,6][i]),.55,k*1.1);L.a.fill(h)}
+/* A round leafy crown in ink and flat colour, for trees and bushes: a dark body, rings of leaves pointing outward, loose dabs of
+   colour between them, and lighter sprays of leaves toward the middle. o.leaf: length of a leaf */
+function leafCrown(L,r,c,o={}){const len=o.leaf||6+r*.1,ph=R()*TAU,edge=u=>1+.035*Math.sin(u*3+ph)+.03*Math.sin(u*5+ph*2),lt=c.map((v,i)=>v+[44,34,16][i]),
+  body=k=>smooth(Array.from({length:26},(_,i)=>{const u=i/26*TAU;return[Math.cos(u)*r*k*edge(u),Math.sin(u)*r*k*edge(u)]}));
+ ink(L,body(.84),2.4,'#07110b');fill(L,body(.84),rgb(c,.34),mat(150,12));
+ const ring=(d,k,top,j=.09)=>{const n=Math.round(TAU*r*d/(len*.46)),s=R()*TAU;for(let i=0;i<n;i++){const u=s+i/n*TAU+rr(-.04,.04),q=(r*d-len*.55)*edge(u)*rr(1-j,1+j*.5);inkLeaf(L,Math.cos(u)*q,Math.sin(u)*q,u+rr(-.45,.45),len*rr(.85,1.18),c,k*rr(.86,1.14)*(1+.14*Math.cos(u+2.4)),top)}};
+ ring(.95,.52,160,.03);ring(.85,.66,172);
+ // the body between the leaves: flat, a little lighter toward the middle
+ const g=L.a.createRadialGradient(-r*.12,-r*.14,r*.05,0,0,r*.74);g.addColorStop(0,rgb(c,.76));g.addColorStop(.6,rgb(c,.56));g.addColorStop(1,rgb(c,.42));fill(L,body(.68),g,mat(184,14));
+ for(let i=0,n=r*r/(len*len)*9;i<n;i++){const u=R()*TAU,d=Math.sqrt(R())*r*.72,e=new Path2D();e.ellipse(Math.cos(u)*d,Math.sin(u)*d,len*rr(.1,.24),len*rr(.07,.13),u+rr(-.8,.8),0,TAU);fill(L,e,rgb(c,R()<.3?.4:rr(.78,1)),null)}
+ // loose groups of leaves, overlapping and uneven, the lightest near the middle
+ const G=o.sprays||Math.round(6+r/7),at0=[];for(let i=0;i<G;i++){const u=i*2.39996+ph+rr(-.35,.35),d=Math.sqrt((i+.3)/G)*r*.66*rr(.8,1.12);at0.push([Math.cos(u)*d,Math.sin(u)*d,d])}at0.sort((p,q)=>q[2]-p[2]);
+ for(const[x,y,d]of at0){const q=1-d/r,f=R()*TAU,N=4+R()*6|0;for(let j=0;j<N;j++){const s=rr(0,len*.95),e=R()*TAU,X=x+Math.cos(e)*s,Y=y+Math.sin(e)*s,out=Math.atan2(Y,X),t=d<r*.25?f+rr(-1.7,1.7):out+rr(-.95,.95);inkLeaf(L,X,Y,t,len*rr(.55,1),lt,(.56+q*.42)*rr(.86,1.12),200+q*40|0)}}
+}
 /* tree seen from above. kind 'broad' (default) or 'pine'. r canopy radius. shadow = [dx,dy] of the cast shadow (low sun) */
 PROPS.tree=(L,o)=>{
  const r=o.r||110,[sx,sy]=o.shadow||[r*.5,r*.16],c=o.color||pick(TONE.leaf),pine=o.kind==='pine',{a,m}=L;
  const out=smooth(Array.from({length:16},(_,i)=>{const t=i/16*TAU;return[Math.cos(t)*r*rr(.88,1.04),Math.sin(t)*r*rr(.88,1.04)]}));
  if(L.s)castShadow(L,out,14,'#0a0c10a0');else{a.save();a.filter=`blur(${14*Q}px)`;a.translate(sx,sy);fill(L,out,'#0a0c10a0');a.restore()}   // L.s: made as reusable artwork, the shadow is placed apart
  for(let i=0;i<(o.roots??3);i++){const t=R()*TAU,l=r*rr(.98,1.06),q=line([Math.cos(t)*r*.8,Math.sin(t)*r*.8],[Math.cos(t+.04)*l*.93,Math.sin(t+.04)*l*.93],[Math.cos(t+.07)*l,Math.sin(t+.07)*l]);ink(L,q,rr(4.5,6.5),INK,mat(140));ink(L,q,rr(2.5,4),'#3e3024',mat(160,10))}
- const lit=(x,y)=>1+.28*(-x*.8-y*.6)/r;               // the sun side (upper left) is brighter
  if(pine){
-  const lay=5,Nd=new Path2D(),Nl=new Path2D();
-  for(let k=lay;k>0;k--){const R0=r*k/lay,n=14+k*7,pts=[];for(let i=0;i<n*2;i++){const t=i/(n*2)*TAU+k*.3+rr(-.03,.03),q=R0*(i%2?rr(.66,.78):rr(.9,1.06));pts.push([Math.cos(t)*q,Math.sin(t)*q])}
-   const p=poly(pts),b=.62+(lay-k)*.1;a.save();a.shadowColor='#000a';a.shadowBlur=6*Q;a.shadowOffsetX=2*Q;a.shadowOffsetY=3*Q;fill(L,p,'#0a100c');a.restore();
-   const g=a.createLinearGradient(-R0,-R0,R0,R0);g.addColorStop(0,rgb(c,b*1.3));g.addColorStop(.5,rgb(c,b));g.addColorStop(1,rgb(c,b*.68));a.fillStyle=g;a.fill(p);
-   const gm=m.createRadialGradient(0,0,0,0,0,R0);gm.addColorStop(0,mat(170+(lay-k)*18,40));gm.addColorStop(1,mat(130+(lay-k)*18,20));m.fillStyle=gm;m.fill(p);
-   for(let i=0;i<n*3;i++){const t=R()*TAU,d=R0*rr(.45,.95),l=rr(4,9),u=t+rr(-.5,.5),x=Math.cos(t)*d,y=Math.sin(t)*d,P=(-x-y)>rr(-R0*.3,R0*.5)?Nl:Nd;P.moveTo(x,y);P.lineTo(x+Math.cos(u)*l,y+Math.sin(u)*l)}
-   ink(L,p,1.2,'#06100acc')}
-  a.lineWidth=1;a.strokeStyle=tint(c,.55,1.9);a.stroke(Nl);a.strokeStyle='#04080680';a.stroke(Nd);m.lineWidth=1.2;m.strokeStyle=mat(220,60);m.stroke(Nl);
-  fill(L,circle(0,0,r*.06),rgb(c,1.3),mat(255,40));ink(L,circle(0,0,r*.06),1.2,'#08100acc');return}
- const N=o.clumps||Math.round(30+r/3.5),cl=[];
- for(let i=0;i<N;i++){const t=R()*TAU,d=Math.sqrt(R())*r*.72,cr=r*rr(.17,.29)*(1-d/r*.3);cl.push([Math.cos(t)*d,Math.sin(t)*d,cr,d])}
- cl.sort((p,q)=>q[3]-p[3]);
- for(const[cx,cy,cr,d]of cl){const hi=(.92+(1-d/r)*.3)*lit(cx,cy),cc=c.map((v,i)=>v*rr(.92,1.08)+(i===0?rr(-6,8):0)),n=18,p=smooth(Array.from({length:n},(_,k)=>{const u=k/n*TAU,q=cr*(k%2?rr(.8,.88):rr(.98,1.07));return[cx+Math.cos(u)*q,cy+Math.sin(u)*q]}));
-  a.save();a.shadowColor='#000a';a.shadowBlur=6*Q;a.shadowOffsetX=2*Q;a.shadowOffsetY=3*Q;fill(L,p,'#0a100c');a.restore();const g=a.createRadialGradient(cx-cr*.4,cy-cr*.35,cr*.1,cx,cy,cr*1.1);g.addColorStop(0,rgb(cc,hi*1.2));g.addColorStop(.55,rgb(cc,hi*.92));g.addColorStop(1,rgb(cc,hi*.6));a.fillStyle=g;a.fill(p);
-  const gm=m.createRadialGradient(cx-cr*.2,cy-cr*.2,0,cx,cy,cr);gm.addColorStop(0,mat(Math.min(255,190+(1-d/r)*60|0),40));gm.addColorStop(1,mat(140+(1-d/r)*50|0,20));m.fillStyle=gm;m.fill(p);
-  clipTo(L,p,()=>{const Bd=new Path2D(),Bl=new Path2D();for(let k=0;k<cr*cr/9;k++){const x=cx+rr(-cr,cr),y=cy+rr(-cr,cr),s=rr(2.2,4),t2=R()*TAU,b=(x-cx)+(y-cy)>rr(-cr*.5,cr*.5)?Bd:Bl;b.moveTo(x+Math.cos(t2)*s,y+Math.sin(t2)*s);b.arc(x,y,s,t2,t2+Math.PI*1.1)}a.lineWidth=1.1;a.strokeStyle='#06100880';a.stroke(Bd);a.strokeStyle=tint(cc,.5,1.75*hi);a.stroke(Bl);m.lineWidth=1.4;m.strokeStyle=mat(235,70);m.stroke(Bl)});
-  ink(L,p,1.1,'#08100a99')}
+  // shaggy boughs in ink: ragged tiers of long spikes, each lighter and smaller than the one below
+  for(let k=0;k<5;k++){const R0=r*[1.04,.88,.7,.5,.3][k],n=[40,36,30,24,16][k],s=R()*TAU,p=new Path2D(),h=new Path2D();for(let i=0;i<n;i++){const t=s+i/n*TAU,q=R0*rr(.8,1.06),e=R0*rr(.62,.72),f=t+TAU/n*.5,b=t+rr(-.05,.05);i?p.lineTo(Math.cos(t-TAU/n*.5)*e,Math.sin(t-TAU/n*.5)*e):p.moveTo(Math.cos(t-TAU/n*.5)*e,Math.sin(t-TAU/n*.5)*e);p.lineTo(Math.cos(b)*q,Math.sin(b)*q);p.lineTo(Math.cos(f)*e*.97,Math.sin(f)*e*.97)}p.closePath();
+   if(k){a.save();a.shadowColor='#04100acc';a.shadowBlur=3*Q;a.shadowOffsetX=1.5*Q;a.shadowOffsetY=2.5*Q;fill(L,p,'#07110b');a.restore()}ink(L,p,2.6,'#07110b',mat(140+k*18));fill(L,p,rgb(c.map((v,i)=>v+[-10,2,-6][i]),.5+k*.13),mat(150+k*20,16));
+   const q=new Path2D();for(let i=0;i<n*2;i++){const t=R()*TAU,d=R0*rr(.3,.72),l=R0*rr(.12,.24),u=t+rr(-.2,.2),w=1.5,x=Math.cos(t)*d,y=Math.sin(t)*d,z=i%3?h:q;z.moveTo(x-Math.sin(u)*w,y+Math.cos(u)*w);z.lineTo(x+Math.cos(u)*l,y+Math.sin(u)*l);z.lineTo(x+Math.sin(u)*w,y-Math.cos(u)*w);z.closePath()}
+   a.fillStyle=tint(c.map((v,i)=>v+[10,26,6][i]),.8,.72+k*.13);a.fill(h);a.fillStyle='rgba(7,17,11,.62)';a.fill(q)}
+  return}
+ leafCrown(L,r,c)
 };
 /* fern clump: fronds with leaflets */
 PROPS.fern=(L,o)=>{const r=o.r||26,c=o.color||[74,112,60];dropShadow(L,circle(0,0,r*.6),8);for(let i=0;i<(o.n||7);i++){const t=i/(o.n||7)*TAU+rr(-.3,.3),l=r*rr(.75,1.1),bend=rr(-.25,.25),pt=s=>[Math.cos(t+bend*s)*l*s,Math.sin(t+bend*s)*l*s];const sp=line(...[0,.25,.5,.75,1].map(pt));ink(L,sp,1.6,rgb(c,.6),mat(170));for(let s=.15;s<.95;s+=.09){const[x,y]=pt(s),q=(1-s)*l*.28+2;for(const k of[-1,1]){const u=t+bend*s+k*1.1,lf=line([x,y],[x+Math.cos(u)*q,y+Math.sin(u)*q]);ink(L,lf,2.6,rgb(c,rr(.85,1.2)),mat(185+s*30,30))}}ink(L,sp,.8,'#0a140a99')}};
@@ -130,21 +143,41 @@ PROPS.stump=(L,o)=>{const r=o.r||26,c=o.color||[150,108,66],p=smooth(ngon(10,r,R
 reusableProp('tree',{n:4,box:300,sizeBy:['r',110,100],free:['shadow'],shade:o=>o.shadow||[(o.r||110)*.5,(o.r||110)*.16]});
 reusableProp('fern',{box:84,turn:TAU,sizeBy:['r',26,26]});reusableProp('flowers',{box:80,turn:TAU});reusableProp('stump',{box:130,turn:TAU,n:4,sizeBy:['r',26,26]});
 /* fallen log, long axis horizontal */
-PROPS.log=(L,o)=>{const l=o.l||130,r=o.r||16,c=o.color||[104,80,58],p=box(-l/2,-r,l,r*2,r);dropShadow(L,p,10);clipTo(L,p,()=>{for(let i=0;i<5;i++){const q=[-l/2,-r+i*r*.4,l,r*.4+.5];wood(L,box(...q),...q,c,{top:200-Math.abs(i-2)*22,ink:.8,knots:.5})}for(let i=0;i<l/14;i++)ink(L,line([-l/2+R()*l,-r+R()*r*2],[-l/2+R()*l,-r+R()*r*2]),.8,'#1a0e0844')});ink(L,p,2.2);
- const e=smooth(ngon(9,r*.95,R(),r*.95).map(v=>[v[0]+l/2-r*.3,v[1]]));wood(L,e,l/2-r*1.3,-r,r*2,r*2,[176,134,88],{top:205,knots:0,ink:1.8});for(let k=1;k<4;k++)ink(L,circle(l/2-r*.3,0,r*.95*k/4),.8,'#4a2e1a77');if(o.moss!==false)for(let i=0;i<10;i++)fill(L,circle(rr(-l/2+8,l/4),rr(-r,-r*.2),rr(2,5)),rgb([96,124,62],rr(.8,1.2)),mat(205,10))};
+PROPS.log=(L,o)=>{const l=o.l||130,r=o.r||16,c=o.color||[104,80,58],h=l/2,N=Math.max(5,Math.round(l/22)),up=[],lo=[];
+ for(let i=0;i<=N;i++){const x=-h+i*l/N,k=1-i/N*.1;up.push([x,-r*k*rr(.93,1.05)]);lo.push([x,r*k*rr(.93,1.05)])}const p=poly([...up,[h+r*.16,-r*.45],[h+r*.2,0],[h+r*.16,r*.45],...lo.reverse(),[-h-r*.16,r*.45],[-h-r*.2,0],[-h-r*.16,-r*.45]]);
+ // the stub of a branch, sawn off
+ const s=R()<.5?-1:1,bx=rr(-.2,.25)*l,a=s*rr(.9,1.25),q=line([bx,s*r*.5],[bx+Math.cos(a)*r*1.5,s*r*.5+Math.sin(a)*r*1.3]),e=[bx+Math.cos(a)*r*1.5,s*r*.5+Math.sin(a)*r*1.3];dropShadow(L,p,11);ink(L,q,r*.72+3,INK,mat(150));ink(L,q,r*.72,rgb(c,.86),mat(176,12));at(L,...e,()=>{const o2=new Path2D();o2.ellipse(0,0,r*.18,r*.38,0,0,TAU);fill(L,o2,'#c89c68',mat(190,12));ink(L,o2,1.3)},a);
+ // round trunk: dark flanks, a lit back
+ fill(L,p,rgb(c),mat(170,12));clipTo(L,p,()=>{const g=L.a.createLinearGradient(0,-r,0,r),m=L.m.createLinearGradient(0,-r,0,r);for(const[k,v,z]of[[0,.62,150],[.3,1.16,212],[.55,.96,206],[1,.44,146]]){g.addColorStop(k,rgb(c,v));m.addColorStop(k,mat(z,12))}fill(L,p,g,m);
+  // plates of bark: broken, wandering furrows in ink with a lit lip
+  for(let j=-3;j<=3;j++){let x=-h+rr(0,10);while(x<h-6){const n=rr(12,30),y=j*r*.27+rr(-1,1),f=new Path2D();f.moveTo(x,y);f.quadraticCurveTo(x+n*.5,y+rr(-2.6,2.6),x+n,y+rr(-1.4,1.4));ink(L,f,rr(1,1.9),'#1a0f0ac8',mat(150,6));L.a.save();L.a.translate(.4,1.3);ink(L,f,.8,rgb(c.map(v=>v+30),1.1));L.a.restore();x+=n+rr(3,9)}}
+  const kx=rr(-.35,.1)*l,ky=rr(-.3,.3)*r;for(const k of[1,.62,.26]){const f=new Path2D();f.ellipse(kx,ky,r*.4*k,r*.27*k,0,0,TAU);if(k===1)fill(L,f,rgb(c,.8));ink(L,f,1.2,'#1a0f0ad0')}});ink(L,p,2.3);
+ // sawn ends: from above only a pale, chipped rim of bare wood shows
+ clipTo(L,p,()=>{for(const d of[-1,1]){const q=new Path2D();q.moveTo(d*(h+r),-r*1.2);q.lineTo(d*(h-r*.12),-r*1.2);for(let i=1;i<9;i++){const v=-1.2+i*.3;q.lineTo(d*(h-r*(.1+.2*(1-Math.min(1,v*v)))+rr(-1,1)),r*v)}q.lineTo(d*(h+r),r*1.2);q.closePath();fill(L,q,rgb([204,160,106],d<0?1:.84),mat(168,12));ink(L,q,1.3);for(let i=0;i<4;i++){const y=rr(-.7,.7)*r;ink(L,line([d*(h-r*.1),y],[d*(h+r*.16),y+rr(-1,1)]),.8,'#6a4426b0')}}});ink(L,p,2.3);
+ if(o.moss!==false)for(let i=0;i<3;i++){const x=rr(-h*.75,h*.7),y=rr(-r*.8,r*.1),g=[96,128,58],b=smooth(ngon(10,rr(8,15),R(),rr(5,8)).map(v=>[v[0]*rr(.75,1.2)+x,v[1]*rr(.75,1.2)+y]));clipTo(L,p,()=>{fill(L,b,rgb(g,.8),mat(216,6));ink(L,b,1.3,'#1a260cd0');for(let k=0;k<12;k++)fill(L,circle(x+rr(-9,9),y+rr(-5,5),rr(1,2.1)),rgb(g,rr(1,1.4)))})}};
 
 reusableProp('log',{n:3,box:o=>[(o.l||130)+50,(o.r||16)*2+50]});
 
 /* ---- garden ------------------------------------------------------------------ */
-/* woven wattle fence along a polyline, with stakes. Break the list for a gate */
+/* fence along points. kind: 'rail' split rails between posts, 'picket' pointed pales on a rail, 'wattle' woven rods */
 function fence(L,pts,o={}){
- const p=line(...pts),c=o.color||[124,92,60];
- L.a.save();L.a.filter=`blur(${5*Q}px)`;L.a.translate(5,5);ink(L,p,12,'#0a060c99');L.a.restore();
- ink(L,p,15,INK,mat(160));ink(L,p,12,rgb(c,.7),mat(196,20));
- for(const[x,y,d]of along(pts,4.5)){const s=R()<.5?1:-1,dx=Math.cos(d),dy=Math.sin(d),n=-dy,m=dx;ink(L,line([x-dx*3.4+n*5.4*s,y-dy*3.4+m*5.4*s],[x+dx*3.4-n*5.4*s,y+dy*3.4-m*5.4*s]),3,rgb(c,rr(.8,1.25)),mat(212,30))}
- ink(L,p,.8,'#1a0e0870');
- for(const[x,y]of along(pts,o.gap||38)){dropShadow(L,circle(x,y,5.4),5);wood(L,circle(x,y,5.4),x-6,y-6,12,12,[150,112,72],{top:240,knots:0,ink:1.6})}
- for(const q of[pts[0],pts[pts.length-1]]){dropShadow(L,circle(...q,6.5),7);wood(L,circle(...q,6.5),q[0]-7,q[1]-7,14,14,[150,112,72],{top:245,knots:0,ink:1.8})}
+ const p=line(...pts),c=o.color||[136,98,62],kind=o.kind||'rail';
+ if(kind==='wattle'){
+  L.a.save();L.a.filter=`blur(${5*Q}px)`;L.a.translate(5,5);ink(L,p,12,'#0a060c99');L.a.restore();
+  ink(L,p,14,INK,mat(150));ink(L,p,10.5,rgb(c,.45),mat(170,10));
+  // rods weave past each stake in turn
+  let i=0;for(const[x,y,d]of along(pts,6.5)){i++;at(L,x,y,()=>{for(const s of[-1,1]){const u=s*(i%2?1:-1),q=new Path2D();q.moveTo(-6,s*2.6+u*1.5);q.quadraticCurveTo(0,s*2.6-u*2.2,6,s*2.6+u*1.5);ink(L,q,4.3,'#1a0e08d0');ink(L,q,2.9,rgb(c,rr(.86,1.22)),mat(200,24))}},d)}
+  for(const[x,y]of[...along(pts,26),pts[pts.length-1]]){const q=circle(x,y,4.6);dropShadow(L,q,7);fill(L,q,rgb(c,1.12),mat(228,24));ink(L,circle(x,y,2.2),.8,'#4a2e1ab0');ink(L,q,1.7)}
+  return;
+ }
+ const posts=[];pts.forEach((a,i)=>{const b=pts[i+1];if(!b)return posts.push([...a,i?posts[posts.length-1][2]:0]);const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/46)),d=Math.atan2(b[1]-a[1],b[0]-a[0]);for(let k=0;k<n;k++)posts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,d])});
+ for(let i=0;i<posts.length-1;i++){const[a,b]=[posts[i],posts[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);at(L,(a[0]+b[0])/2,(a[1]+b[1])/2,()=>{
+  const rail=(y,h,k,top)=>{const t=rr(-1,1),q=poly([[-l/2-2,y-h/2+t],[l/2+2,y-h/2-t],[l/2+2,y+h/2-t],[-l/2-2,y+h/2+t]]);dropShadow(L,q,9);wood(L,q,-l/2-2,y-h/2-1,l+4,h+2,c.map(v=>v*k),{top,ink:1.6,knots:.3})};
+  if(kind==='picket'){rail(1.8,4.6,.72,160);const n=Math.round(l/8);for(let k=0;k<n;k++){const x=-l/2+(k+.5)*l/n,w=l/n-1.8,q=poly([[x-w/2,-4],[x,-5.6],[x+w/2,-4],[x+w/2,-.4],[x-w/2,-.4]]);dropShadow(L,q,6);fill(L,q,rgb(c,rr(1.02,1.24)),mat(222,24));ink(L,q,1.4)}}
+  else{rail(2.8,4.6,.68,150);rail(-1.6,6,1.08,204)}
+ },Math.atan2(b[1]-a[1],b[0]-a[0]))}
+ // post heads: end grain, turned with the run
+ for(const[x,y,d]of posts)at(L,x,y,()=>{const q=slab(-6.2,-6.6,12.4,13.2,.8,2);dropShadow(L,q,12);fill(L,q,rgb(c,1.2),mat(236,24));for(const r of[4,2.1])ink(L,circle(.6,-.4,r),.9,'#5a3820b0');ink(L,line([.6,-.4],[5,3.6]),1,'#3a2214c0');ink(L,q,1.9)},d+rr(-.06,.06));
 }
 /* one garden plant. kind: cabbage leek bean carrot herb */
 const CROPS={
@@ -294,34 +327,36 @@ function hearthAssembly(o={}){
 /* thatched hipped roof seen from above, as a sprite: w x h is the roof itself; the sprite adds `pad` for its cast shadow.
    Lit planes face the sun (sun = 'west' default). Draw with draw(name, roofX-pad, roofY-pad, w+2*pad, h+2*pad, {alpha}) */
 function thatchRoof(w,h,o={}){const pad=o.pad||70;return spriteLayer(w+pad*2,h+pad*2,L=>{
- const{a,m}=L,x0=-w/2,y0=-h/2,rg=Math.min(w,h)/2,horiz=w>=h,tone=o.tone||TONE.straw;
- const r1=horiz?[x0+rg,0]:[0,y0+rg],r2=horiz?[-x0-rg,0]:[0,-y0-rg],out=box(x0,y0,w,h,10);
+ const{a,m}=L,x0=-w/2,y0=-h/2,rg=Math.min(w,h)/2,horiz=w>=h,tone=o.tone||TONE.straw,s=Math.max(.45,Math.min(1,rg/110));
+ const r1=horiz?[x0+rg,0]:[0,y0+rg],r2=horiz?[-x0-rg,0]:[0,-y0-rg],out=box(x0,y0,w,h,10*s);
  const[sx,sy]=o.shadow||[46,18];a.save();a.filter=`blur(${16*Q}px)`;a.translate(sx,sy);fill(L,out,'#05070cb8');a.restore();
- const planes=[{p:poly([[x0,y0],[-x0,y0],r2,r1]),dir:-TAU/4,k:.86,ex:[x0,y0,-x0,y0]},{p:poly([[-x0,y0],[-x0,-y0],r2]),dir:0,k:.74,ex:[-x0,y0,-x0,-y0]},{p:poly([[-x0,-y0],[x0,-y0],r1,r2]),dir:TAU/4,k:.98,ex:[x0,-y0,-x0,-y0]},{p:poly([[x0,-y0],[x0,y0],r1]),dir:Math.PI,k:1.16,ex:[x0,y0,x0,-y0]}];
- if(!horiz){planes[0].p=poly([[x0,y0],[-x0,y0],r1]);planes[1].p=poly([[-x0,y0],[-x0,-y0],r2,r1]);planes[2].p=poly([[-x0,-y0],[x0,-y0],r2]);planes[3].p=poly([[x0,-y0],[x0,y0],r1,r2])}
- const sun=o.sun||'west',kk={west:[.86,.74,.98,1.16],east:[.86,1.16,.98,.74],south:[.74,.86,1.16,.86],north:[1.16,.86,.74,.86]}[sun];planes.forEach((q,i)=>q.k=kk[i]);
- for(const q of planes)clipTo(L,q.p,()=>{
-  const[ex0,ey0,ex1,ey1]=q.ex,nx=Math.cos(q.dir),ny=Math.sin(q.dir),mx=(ex0+ex1)/2,my=(ey0+ey1)/2;
-  fill(L,box(x0-4,y0-4,w+8,h+8),rgb(tone[1],q.k*.8));
-  const gm=m.createLinearGradient(mx,my,mx-nx*rg,my-ny*rg);gm.addColorStop(0,mat(150,20));gm.addColorStop(1,mat(250,30));m.fillStyle=gm;m.fillRect(x0-4,y0-4,w+8,h+8);
-  const B=tone.map(()=>new Path2D()),D=new Path2D(),E=new Path2D(),n=w*h/9;
-  for(let i=0;i<n;i++){const x=x0+R()*w,y=y0+R()*h,l=rr(12,24),t=q.dir+rr(-.1,.1),b=B[R()*B.length|0],X=x+Math.cos(t)*l,Y=y+Math.sin(t)*l;b.moveTo(x,y);b.lineTo(X,Y);if(R()<.35){D.moveTo(x+1.2,y+1.2);D.lineTo(X+1.2,Y+1.2)}if(R()<.06){E.moveTo(X+1,Y);E.arc(X,Y,1,0,TAU)}}
-  a.lineWidth=2.6;a.strokeStyle='#1a10084a';a.stroke(D);B.forEach((b,i)=>{a.lineWidth=1.3+i*.22;a.strokeStyle=rgb(tone[i],q.k*rr(.92,1.08));a.stroke(b);m.lineWidth=1.8;m.strokeStyle=mat(255,40);m.globalAlpha=.28;m.stroke(b);m.globalAlpha=1});a.fillStyle='#24140a70';a.fill(E);
-  for(let c=34;c<rg-10;c+=rr(34,46)){const pts=[];for(let u=-1;u<=1.001;u+=.05){const X=lerp(ex0,ex1,(u+1)/2)-nx*c,Y=lerp(ey0,ey1,(u+1)/2)-ny*c;pts.push([X+rr(-1.5,1.5),Y+rr(-1.5,1.5)])}const cl=line(...pts);a.save();a.translate(nx*4,ny*4);ink(L,cl,7,'#1a0e0644');a.restore();ink(L,cl,1.8,tint(tone[2],.55,q.k*1.25),mat(250,30))}
-  for(let i=0;i<(o.moss??6)*(q.k<.9?2:.5);i++){const x=x0+R()*w,y=y0+R()*h,r=rr(16,46),g=a.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#52703c90');g.addColorStop(.6,'#52703c40');g.addColorStop(1,'#52703c00');a.fillStyle=g;a.fillRect(x-r,y-r,r*2,r*2)}
-  const sh=a.createLinearGradient(mx,my,mx-nx*60,my-ny*60);sh.addColorStop(0,'#0a060480');sh.addColorStop(1,'#0a060400');a.fillStyle=sh;a.fillRect(x0,y0,w,h);
- });
- for(const q of planes)ink(L,q.p,3,'#1a0e0690');
- const hips=[[[x0,y0],r1],[[x0,-y0],r1],[[-x0,y0],r2],[[-x0,-y0],r2]];
- for(const[p0,p1]of hips){const hl=line(p0,p1),ang=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);ink(L,hl,22,'#1a0e0650');ink(L,hl,17,INK,mat(235));ink(L,hl,14,rgb(tone[2],.92),mat(248,40));for(let k=.03;k<1;k+=.012){const X=lerp(p0[0],p1[0],k)+rr(-2,2),Y=lerp(p0[1],p1[1],k)+rr(-2,2),u=ang+TAU/4+rr(-.25,.25);ink(L,line([X-Math.cos(u)*6,Y-Math.sin(u)*6],[X+Math.cos(u)*6,Y+Math.sin(u)*6]),1.1,rgb(pick(tone),rr(.8,1.2)))}for(let k=.1;k<.98;k+=.11){const X=lerp(p0[0],p1[0],k),Y=lerp(p0[1],p1[1],k),u=ang+TAU/4;ink(L,line([X-Math.cos(u)*7,Y-Math.sin(u)*7],[X+Math.cos(u)*7,Y+Math.sin(u)*7]),1.6,'#3a2410b0')}}
- const rw=o.ridge||36,rp=horiz?box(r1[0]-14,-rw/2,r2[0]-r1[0]+28,rw,6):box(-rw/2,r1[1]-14,rw,r2[1]-r1[1]+28,6),rx=horiz?r1[0]-14:-rw/2,ry=horiz?-rw/2:r1[1]-14,rW=horiz?r2[0]-r1[0]+28:rw,rH=horiz?rw:r2[1]-r1[1]+28;
- {const pts=[];const N=Math.round((horiz?rW:rH)/22);for(const side of[-1,1])for(let i=0;i<=N;i++){const v=(horiz?rW:rH)*i/N,c=[horiz?rx+v:-side*0,horiz?0:ry+v];const P=(s,t)=>horiz?[rx+v+s,t]:[t,ry+v+s];const tri=smooth([P(-11,side*rw/2*.7),P(-5,side*(rw/2+8)),P(0,side*(rw/2+11)),P(5,side*(rw/2+8)),P(11,side*rw/2*.7)]);a.save();a.shadowColor='#000a';a.shadowBlur=5*Q;a.shadowOffsetY=3*Q;fill(L,tri,rgb(tone[2],.95),mat(245,30));a.restore();for(let k=0;k<6;k++){const[X,Y]=P(rr(-7,7),side*rr(rw/2*.8,rw/2+8));ink(L,line([X,Y],[X+(horiz?0:side*5),Y+(horiz?side*5:0)]),1,rgb(pick(tone),1.05))}ink(L,tri,1.1,'#1a0e06b0')}}
- dropShadow(L,rp,8);fill(L,rp,rgb(tone[2],1.02),mat(255,40));clipTo(L,rp,()=>{for(let i=0;i<rW*rH/5;i++){const x=rx+R()*rW,y=ry+R()*rH,l=rr(5,9),t=horiz?TAU/4+rr(-.2,.2):rr(-.2,.2);ink(L,line([x,y],[x+Math.cos(t)*l,y+Math.sin(t)*l]),1.1,rgb(pick(tone),rr(.85,1.15)))}
-  for(let v=8;v<(horiz?rW:rH);v+=16){const P=(s,t)=>horiz?[rx+v+s,ry+t]:[rx+t,ry+v+s];ink(L,line(P(0,2),P(8,rw/2),P(0,rw-2)),1.4,'#e8d0a0b0',mat(255));ink(L,line(P(8,2),P(0,rw/2),P(8,rw-2)),1.2,'#3a2410a0')}});
- ink(L,rp,2.2);
- const lip=box(x0,y0,w,h,10);ink(L,lip,9,'#2a1a0c80',mat(160));ink(L,lip,5,rgb(tone[3],.8),mat(185));
- for(let i=0;i<(w+h)*1.4;i++){const s=R()*(w+h)*2;let x,y;if(s<w){x=x0+s;y=y0}else if(s<w+h){x=-x0;y=y0+s-w}else if(s<w*2+h){x=-x0-(s-w-h);y=-y0}else{x=x0;y=-y0-(s-w*2-h)}fill(L,circle(x+rr(-2.5,2.5),y+rr(-2.5,2.5),rr(.8,1.8)),R()<.5?'#2a180a':rgb(tone[2],1.1))}
- ink(L,lip,1.8);
+ const planes=horiz?[[[x0,y0],[-x0,y0],r2,r1],[[-x0,y0],[-x0,-y0],r2],[[-x0,-y0],[x0,-y0],r1,r2],[[x0,-y0],[x0,y0],r1]]:[[[x0,y0],[-x0,y0],r1],[[-x0,y0],[-x0,-y0],r2,r1],[[-x0,-y0],[x0,-y0],r2],[[x0,-y0],[x0,y0],r1,r2]];
+ const kk={west:[.96,.76,.84,1.1],east:[.96,1.1,.84,.76],south:[.8,.88,1.1,.88],north:[1.1,.88,.8,.88]}[o.sun||'west'];
+ // the eave: cut straw, never quite straight
+ const eave=[];for(const[p,q]of[[[x0,y0],[-x0,y0]],[[-x0,y0],[-x0,-y0]],[[-x0,-y0],[x0,-y0]],[[x0,-y0],[x0,y0]]]){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(l/(6*s+1)),e=Math.min(.45,7*s/l);for(let i=0;i<=n;i++){const u=e+(1-2*e)*i/n;eave.push([p[0]+(q[0]-p[0])*u+rr(-1.6,1.6)*s,p[1]+(q[1]-p[1])*u+rr(-1.6,1.6)*s])}}
+ const rim=poly(eave);fill(L,rim,rgb(tone[3],.6),mat(150,14));
+ clipTo(L,rim,()=>planes.forEach((q,i)=>clipTo(L,poly(q),()=>{
+  const[A,B]=q,l=Math.hypot(B[0]-A[0],B[1]-A[1]),tx=(B[0]-A[0])/l,ty=(B[1]-A[1])/l,P=(u,d)=>[A[0]+tx*u-ty*d,A[1]+ty*u+tx*d],k=kk[i],D=Math.max(13,31*s),n=Math.ceil(rg/D);
+  // courses from the eave up: each hangs its ragged hem over the one below
+  for(let j=0;j<n;j++){const d=j*D+(j?rr(-2,2)*s:0),hem=[];for(let u=-8;u<=l+8;u+=5.5*s+1.5)hem.push(P(u,d+(j?rr(-3.4,3.4)*s+Math.sin(u/(15*s)+j*2)*2*s:-4)));
+   const H=line(...hem),c=new Path2D(H);c.lineTo(...P(l+8,rg+20));c.lineTo(...P(-8,rg+20));c.closePath();
+   if(j){a.save();a.translate(-(-ty)*4*s,-tx*4*s);ink(L,H,7*s,'rgba(38,18,8,.34)');a.restore()}
+   fill(L,c,rgb(tone[j%2?0:2],k*(.9+.12*j/n)),mat(150+92*(j+.4)/n,22));
+   // straws, batched by shade
+   const S=[new Path2D(),new Path2D(),new Path2D()];for(let e=0;e<l*D/(26*s+4);e++){const u=R()*l,v=d+rr(.02,.8)*D,g=rr(.3,.75)*D,X=P(u,v),Y=P(u+rr(-.12,.12)*g,v+g),b=S[e%3];b.moveTo(...X);b.lineTo(...Y)}
+   S.forEach((b,z)=>ink(L,b,[1.5,1.1,1][z]*(.6+.4*s),[`rgba(66,36,16,.5)`,rgb(tone[2],k*1.22),rgb(tone[1],k*.72)][z]));
+   if(j)ink(L,H,2*(.6+.4*s),'#2a1608e0',mat(170,8))}
+ })));
+ for(let i=0;i<(o.moss??6);i++){const q=planes[R()<.75?(horiz?2:1):R()*4|0],u=R(),v=rr(.08,.6),A=q[0],B=q[1],C=q[2],x=lerp(lerp(A[0],B[0],u),C[0],v),y=lerp(lerp(A[1],B[1],u),C[1],v),z=rr(7,15)*s,p=smooth(ngon(9,z,R(),z*rr(.5,.8)).map(e=>[x+e[0]*rr(.7,1.2),y+e[1]*rr(.7,1.2)]));clipTo(L,rim,()=>{fill(L,p,'rgba(98,120,58,.88)',mat(215,8));ink(L,p,1.2,'#26300fc0');for(let e=0;e<z;e++)fill(L,circle(x+rr(-.6,.6)*z,y+rr(-.4,.4)*z,rr(.8,1.7)*s),'#a2b46a')})}
+ // hips: a narrow saddle of reed, tied down with hazel spars
+ const saddle=(p,q,wd)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);at(L,(p[0]+q[0])/2,(p[1]+q[1])/2,()=>{const A=[],B=[];for(let x=-l/2;x<=l/2+.1;x+=l/Math.max(4,Math.round(l/(7*s+1)))){A.push([x,-wd/2+rr(-1.3,1.3)*s]);B.push([x,wd/2+rr(-1.3,1.3)*s])}const b=poly([...A,...B.reverse()]);dropShadow(L,b,4);fill(L,b,rgb(tone[2],.98),mat(244,26));
+   for(let x=-l/2+2;x<l/2;x+=3.4*s+.6)ink(L,line([x,-wd*.42],[x+rr(-1,1),wd*.42]),1,R()<.5?'#5a3418a0':rgb(tone[4],1.2));for(let x=-l/2+9*s;x<l/2;x+=20*s)ink(L,line([x-2*s,-wd/2],[x+2*s,wd/2]),2.2*s,'#4a2812');ink(L,b,1.8)},Math.atan2(q[1]-p[1],q[0]-p[0]))};
+ clipTo(L,rim,()=>{for(const[p,q]of[[[x0,y0],r1],[horiz?[x0,-y0]:[-x0,y0],r1],[[-x0,-y0],r2],[horiz?[-x0,y0]:[x0,-y0],r2]])saddle(p,q,11*s)});ink(L,rim,2.4);
+ // ridge: a thick cap cut in scallops, with crossed spars between two rods
+ const rw=(o.ridge||38)*s,rl=Math.hypot(r2[0]-r1[0],r2[1]-r1[1])+30*s,N=Math.max(2,Math.round(rl/(20*s)));at(L,0,0,()=>{const e=rl/N,p=new Path2D();p.moveTo(-rl/2,-rw*.34);for(let i=0;i<N;i++)p.quadraticCurveTo(-rl/2+(i+.5)*e,-rw*.74,-rl/2+(i+1)*e,-rw*.34);p.quadraticCurveTo(rl/2+5*s,0,rl/2,rw*.34);for(let i=N-1;i>=0;i--)p.quadraticCurveTo(-rl/2+(i+.5)*e,rw*.74,-rl/2+i*e,rw*.34);p.quadraticCurveTo(-rl/2-5*s,0,-rl/2,-rw*.34);p.closePath();
+  dropShadow(L,p,8*s);fill(L,p,rgb(tone[2],1.1),mat(255,34));clipTo(L,p,()=>{fill(L,box(-rl/2-9,rw*.06,rl+18,rw),'rgba(60,30,10,.2)');for(let x=-rl/2;x<rl/2;x+=2.7*s+.5)ink(L,line([x,-rw*rr(.2,.6)],[x+rr(-1,1),rw*rr(.2,.6)]),1,R()<.5?'#6a401ea0':rgb(tone[4],1.25))});
+  for(const y of[-.27,.27])ink(L,line([-rl/2+2,rw*y],[rl/2-2,rw*y]),2.3*s,'#4a2812',mat(255,20));for(let i=0;i<N;i++){const x=-rl/2+i*e+3*s,X=x+e-6*s;ink(L,line([x,-rw*.24],[X,rw*.24]),1.7*s,'#5a3216');ink(L,line([x,rw*.24],[X,-rw*.24]),1.7*s,'#5a3216')}
+  ink(L,line([-rl/2,0],[rl/2,0]),1,'#fff0c860');ink(L,p,2.1)},horiz?0:TAU/4);
 })}
 /* kitchen dresser against a wall (wall at the top): crocks, jugs and plates */
 PROPS.dresser=(L,o)=>{const w=o.w||130,c=o.color||pick(TONE.darkwood),b=box(-w/2,-16,w,32,2);dropShadow(L,b);fill(L,b,'#120a08',mat(120));wood(L,box(-w/2+4,-12,w-8,24),-w/2+4,-12,w-8,24,c.map(v=>v*1.15),{top:190,ink:1.4,knots:0});

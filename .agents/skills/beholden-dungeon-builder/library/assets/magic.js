@@ -159,14 +159,23 @@ registerScenicProp('ritualComponents',{cat:'magic',name:'Ritual components',desc
 registerScenicProp('floatingTome',{cat:'magic',name:'Floating tome',desc:'An open spellbook hovering at waist height, runes lit on its pages. The map holds only its glow and shadow on the floor; the book is a separate sprite that bobs.',
  params:{color:{def:'violet',values:Object.keys(ARC),desc:'rune light'},binding:{def:'red',values:['red','black','green'],desc:'cover leather'}},
  n:2,box:110,foot:[70,56],gallery:[{color:'emerald',binding:'black'}],
- sprites:{tome:{make:o=>spriteLayer(90,80,L=>{const c=ARC[o.color||'violet'],lea={red:[120,36,36],black:[44,38,46],green:[40,82,56]}[o.binding||'red'];
-   {const g=L.a.createRadialGradient(0,0,10,0,0,44);g.addColorStop(0,rgba(c,.45));g.addColorStop(1,rgba(c,0));fill(L,box(-45,-40,90,80),g,mat(160,0,200))}
-   const cov=smooth([[-36,-23],[0,-20],[36,-23],[37,23],[0,26],[-37,23]]);fill(L,cov,rgb(lea),mat(205,60));ink(L,cov,2.2);
-   for(const s of[-1,1]){const pg=smooth([[s*1,-19],[s*12,-23],[s*25,-22],[s*33,-20],[s*33,20],[s*20,22],[s*8,22],[s*1,21]]);fill(L,pg,'#efe4c6',mat(238,20));
-    clipTo(L,pg,()=>{const g=L.a.createLinearGradient(0,0,s*33,0);g.addColorStop(0,'#5a402860');g.addColorStop(.25,'#5a402800');g.addColorStop(.85,'#5a402800');g.addColorStop(1,'#5a402840');L.a.fillStyle=g;L.a.fill(pg);
-     for(let y=-15;y<18;y+=3.6)if(Math.abs(y)>7||s<0)ink(L,line([s*6,y],[s*(R()<.2?18:29),y+rr(-.4,.4)]),1,'#3a2a1a70');if(s>0)cbRune(L,17,0,11,c)});
-    ink(L,pg,1.3);for(let k=1;k<3;k++)ink(L,line([s*(33+k*1.2),-20+k],[s*(33+k*1.2),20-k]),.8,'#c8b89080')}
-   ink(L,line([0,-21],[0,22]),2,'#3a2a1c');ink(L,line([2,21],[5,29],[3,33]),2.2,'#8a1c24')},76),at:[0,-10],motion:'bob',alpha:1}},
+  sprites:{tome:{make:o=>spriteLayer(90,80,L=>{const c=ARC[o.color||'violet'],lea={red:[136,42,40],black:[58,50,62],green:[44,92,62]}[o.binding||'red'],gold=[214,170,82];
+    {const g=L.a.createRadialGradient(0,0,10,0,0,44);g.addColorStop(0,rgba(c,.45));g.addColorStop(1,rgba(c,0));fill(L,box(-45,-40,90,80),g,mat(160,0,200))}
+    // ribbon, then the boards with gilt corners
+    const rb=poly([[-3,20],[3,20],[5,29],[4,37],[1,33.4],[-3,36],[-1,29]]);fill(L,rb,'#c23a44',mat(190,60));ink(L,rb,1.5);
+    const cov=box(-39,-25,78,51,3);fill(L,cov,rgb(lea),mat(196,60));ink(L,box(-36.6,-22.6,73.2,46.2,2),1,rgb(gold,.9));for(const s of[-1,1])for(const t of[-1,1]){const q=poly([[s*39,t<0?-25:26],[s*29,t<0?-25:26],[s*39,t<0?-15:16]]);fill(L,q,rgb(gold,t<0?1.1:.8),mat(214,200));ink(L,q,1)}ink(L,cov,2.3);
+    // page block: under-pages fan out at the fore-edge, the top page swells away from the spine
+    const page=(s,x)=>{const p=new Path2D();p.moveTo(0,-18);p.quadraticCurveTo(s*13,-26,s*x,-21);p.lineTo(s*x,20);p.quadraticCurveTo(s*13,15,0,22);p.closePath();return p};
+    for(const s of[-1,1]){for(const[x,k]of[[36.5,.74],[35,.84],[33.4,.92]]){const p=page(s,x);fill(L,p,rgb([238,224,190],k),mat(226,16));ink(L,p,1.1)}
+     const p=page(s,31.8);fill(L,p,'#f2e6c8',mat(240,18));clipTo(L,p,()=>{fill(L,poly([[0,-30],[s*5,-30],[s*3.4,30],[0,30]]),'rgba(84,52,34,.5)');fill(L,poly([[s*5,-30],[s*10,-30],[s*7.6,30],[s*3.4,30]]),'rgba(84,52,34,.2)');
+      const row=(y,a,b)=>{const q=new Path2D();q.moveTo(s*a,y+1.5);q.quadraticCurveTo(s*13,y-3,s*b,y);ink(L,q,1.15,'#4a3626b0')};
+      if(s<0){for(let i=0;i<8;i++)row(-13+i*4.2,i<2?18:28,i===7?17:8);at(L,-24.6,-13.4,()=>{fill(L,box(-4,-4.4,8,8.8,1),rgba(c,.95),mat(236,0,150));ink(L,box(-4,-4.4,8,8.8,1),.9);ink(L,line([-2,2.4],[0,-2.6],[2,2.4]),1.2,'#fff6e0')})}
+      else{for(let i=0;i<2;i++)row(12+i*4,8,i?19:28)}});ink(L,p,1.5)}
+    // the spell itself: a ring and its rune, burning on the right-hand page
+    at(L,18.5,-5.5,()=>{ink(L,circle(0,0,10),3.4,rgba(c,.35),mat(240,0,150));ink(L,circle(0,0,10),1.3,rgba(c,1),mat(244,0,230));for(let i=0;i<8;i++){const a=i/8*TAU;ink(L,line([Math.cos(a)*10,Math.sin(a)*10],[Math.cos(a)*12.2,Math.sin(a)*12.2]),1.2,rgba(c,1),mat(244,0,230))}});at(L,18.5,-5.5,()=>{const q=new Path2D();q.addPath(poly(ngon(3,8,-TAU/4)));q.addPath(poly(ngon(3,8,TAU/4)));q.addPath(circle(0,0,2.4));ink(L,q,3,rgba(c,.4),mat(240,0,150));ink(L,q,1.25,rgba(c,1),mat(244,0,230))});
+    ink(L,line([0,-18],[0,22]),2.2,'#3a2218');
+    // sparks drifting up off the page
+    for(const[x,y,r]of[[-41,-14,1.7],[-28,-33,2.1],[-6,-31,1.5],[14,-34,2.4],[33,-30,1.6],[42,-8,2],[41,14,1.4],[-42,12,1.5]]){const q=poly([[x,y-r*1.7],[x+r,y],[x,y+r*1.7],[x-r,y]]);fill(L,circle(x,y,r*2.1),rgba(c,.3),mat(200,0,120));fill(L,q,'#fff8ee',mat(240,0,240))}},76),at:[0,-10],motion:'bob',alpha:1}},
  glows:o=>[[0,0,1,arcLight(ARC[o.color||'violet'])]],
  place:'Above a lectern, in a library or study, at the centre of a ritual. Put the tome sprite in draw() (it sits 10 units up so the floor shadow shows). Does not block; one square.',
  make:(L,o)=>{const c=ARC[o.color||'violet'],g=L.a.createRadialGradient(0,6,0,0,6,40),m=L.m.createRadialGradient(0,6,0,0,6,40);
@@ -174,20 +183,28 @@ registerScenicProp('floatingTome',{cat:'magic',name:'Floating tome',desc:'An ope
   m.addColorStop(0,'rgba(150,0,140,.4)');m.addColorStop(1,'#0000');fill(L,circle(0,6,40),g,m);
   ScenicBrush.softShadow(L,(()=>{const p=new Path2D();p.ellipse(4,8,28,14,0,0,TAU);return p})(),14,'#000a')}});
 
-registerScenicProp('arcaneMirror',{cat:'magic',name:'Arcane mirror',desc:'A tall oval mirror in a gilt frame, hung or standing against a wall, seen face-on as wall pieces are. Its glass, misted with another place, is a separate sprite.',
- params:{frame:{def:'gold',values:['gold','silver','black'],desc:'frame finish'},color:{def:'violet',values:Object.keys(ARC),desc:'mist in the glass'}},
- n:2,box:[100,150],foot:[70,120],gallery:[{frame:'black',color:'emerald'}],
- sprites:{glass:{make:o=>spriteLayer(60,100,L=>{const c=ARC[o.color||'violet'],p=new Path2D();p.ellipse(0,0,22,40,0,0,TAU);const g=L.a.createRadialGradient(-4,-10,2,0,0,40);g.addColorStop(0,rgb(c.map(v=>v*.5+120),.9));g.addColorStop(.6,rgb(c,.5));g.addColorStop(1,rgb(c,.1));fill(L,p,g,mat(200,200,220));
-   clipTo(L,p,()=>{for(let i=0;i<5;i++){const y=rr(-30,30);ink(L,line([-24,y],[-8,y-6],[8,y+4],[24,y-3]),rr(2,4),'#ffffff28')}})},77),motion:'pulse',alpha:.8}},
- glows:o=>[[0,0,1,arcLight(ARC[o.color||'violet'])]],
- place:'On the top wall of a room, frame foot against the wall line. Put the glass sprite while it shows a vision or opens a way. Blocks the wall square it stands in.',
- make:(L,o)=>{const fr={gold:TONE.gold,silver:[196,200,210],black:[50,44,52]}[o.frame||'gold'],outer=new Path2D();outer.ellipse(0,-6,31,50,0,0,TAU);
-  dropShadow(L,outer,12);ScenicBrush.metalFill(L,outer,fr,{b:[-31,-56,62,100],top:226,ink:2.4});
-  for(let i=0;i<18;i++){const a=i/18*TAU;fill(L,circle(Math.cos(a)*27,-6+Math.sin(a)*45,2.2),rgb(fr,1.2),mat(240,230));ink(L,circle(Math.cos(a)*27,-6+Math.sin(a)*45,2.2),.6)}
-  at(L,0,-56,()=>{const crest=smooth([[-12,4],[-8,-6],[0,-10],[8,-6],[12,4],[0,8]]);ScenicBrush.metalFill(L,crest,fr,{b:[-12,-10,24,18]});fill(L,circle(0,-1,3.2),'#a02030',mat(240,220,60))});
-  for(const s of[-1,1]){const ft=smooth([[s*16,40],[s*28,52],[s*12,54]]);ScenicBrush.metalFill(L,ft,fr,{b:[-28,40,56,14]})}
-  const gl=new Path2D();gl.ellipse(0,-6,22,40,0,0,TAU);fill(L,gl,'#12141c',mat(120,255));
-  const g=L.a.createLinearGradient(-22,-46,22,34);g.addColorStop(0,'#c0d0e060');g.addColorStop(.3,'#00000000');g.addColorStop(.7,'#00000000');g.addColorStop(1,'#c0d0e020');L.a.fillStyle=g;L.a.fill(gl);ink(L,gl,1.6)}});
+registerScenicProp('arcaneMirror',{cat:'magic',name:'Arcane mirror',desc:'A tall oval mirror standing on clawed feet between two turned posts, seen from above and tipped back a little, so that a band of its glass shows. The glass and the light it throws on the floor are a separate sprite.',
+ params:{frame:{def:'gold',values:['gold','silver','black'],desc:'frame finish'},color:{def:'violet',values:Object.keys(ARC),desc:'light in the glass'}},
+ n:2,box:[130,96],shade:[6,14],foot:[96,44],gallery:[{frame:'black',color:'emerald'},{frame:'silver',color:'azure'}],
+ sprites:{glass:{make:o=>spriteLayer(130,150,L=>{const c=ARC[o.color||'violet'],p=new Path2D();p.ellipse(0,-3,29,8,0,0,TAU);
+   // the light falls on the floor in front, widening away from the glass
+   const beam=poly([[-24,8],[24,8],[50,68],[-50,68]]),b=L.a.createLinearGradient(0,6,0,66),bm=L.m.createLinearGradient(0,6,0,66);b.addColorStop(0,rgba(c.map(v=>v*.7+70),.62));b.addColorStop(1,rgba(c,0));bm.addColorStop(0,'rgba(120,40,150,.5)');bm.addColorStop(1,'rgba(120,40,150,0)');at(L,0,0,()=>{L.a.filter='blur('+6*Q+'px)';L.m.filter='blur('+6*Q+'px)';fill(L,beam,b,bm)});
+   const g=L.a.createLinearGradient(-29,-10,29,6);g.addColorStop(0,rgb(c,.5));g.addColorStop(.35,rgb(c.map(v=>v*.6+105)));g.addColorStop(.6,rgb(c,.95));g.addColorStop(1,rgb(c,.36));fill(L,p,g,mat(216,220,190));
+   clipTo(L,p,()=>{for(let i=0;i<9;i++){const x=rr(-28,28),q=new Path2D();q.moveTo(x,-13);q.bezierCurveTo(x+rr(-9,9),-6,x+rr(-9,9),0,x+rr(-6,6),7);L.a.save();L.a.filter='blur('+rr(.5,1.4)*Q+'px)';ink(L,q,rr(1.4,5),i%3?rgba(c.map(v=>v*.4+150),.36):rgba(c.map(v=>v*.12),.4));L.a.restore()}for(let i=0;i<12;i++)fill(L,circle(rr(-25,25),rr(-9,3),rr(.4,.9)),'#ffffffc0')});Finish.seam(L,p,3,rgba(c.map(v=>v*.1),.8))},77),motion:'pulse',alpha:.9}},
+ glows:o=>[[0,14,1,arcLight(ARC[o.color||'violet'])]],
+ place:'Against a wall, the wall at the top of the artwork, its centre about 48 units inside the wall line; or free-standing. Put the glass sprite at the same x,y while it shows a vision or opens a way: its light falls on the floor in front. Blocks the squares it stands in.',
+ make:(L,o)=>{const fr={gold:TONE.gold.map((v,i)=>v*[.94,.88,.8][i]),silver:[150,172,208],black:[44,46,62]}[o.frame||'gold'],oval=(rx,ry,y)=>{const p=new Path2D();p.ellipse(0,y,rx,ry,0,0,TAU);return p};
+  // trestle: a foot running front to back under each post, joined by a rail
+  metal(L,line([-41,4],[41,4]),5,150,fr,'#ffe6b880');
+  for(const s of[-1,1]){const f=smooth([[s*41-4,-22],[s*41+4,-22],[s*41+3.4,-8],[s*41+5,4],[s*41+4,18],[s*41+7,27],[s*41,31],[s*41-7,27],[s*41-4,18],[s*41-5,4],[s*41-3.4,-8]]);dropShadow(L,f,8);Finish.sheen(L,f,[s*41-7,-22,14,53],fr,170);for(const k of[-3,0,3])ink(L,line([s*41+k,30],[s*41+k*.8,25.4]),.8,'#1a0c08c0')}
+  // the frame: its far, upper rim and the thickness of the near one
+  ScenicBrush.tallShadow(L,0,-2,22,46);const back=oval(37,15.4,1.5);dropShadow(L,back,14);Finish.sheen(L,back,[-37,-14,74,31],fr.map(v=>v*.66),186,{ink:2});const rim=oval(36.4,14.4,-3);Finish.sheen(L,rim,[-36,-17,73,29],fr,238,{ink:1.7});
+  for(let i=0;i<26;i++){const a=i/26*TAU,x=Math.cos(a)*32.8,y=-3+Math.sin(a)*11.4,t=Math.atan2(Math.cos(a)*11.4,-Math.sin(a)*32.8);at(L,x,y,()=>{const lf=smooth([[-3.8,0],[-1,-1.7],[4,0],[-1,1.7]]);fill(L,lf,rgb(fr.map(v=>v+18),.82+.5*Math.max(0,Math.cos(a+2.2))),mat(248,220));ink(L,lf,.6,'#1a0c08c0')},t)}
+  const gl=oval(29.6,8.6,-3),g=L.a.createLinearGradient(-29,-11,29,6);for(const[k,v]of[[0,'#93a2b8'],[.24,'#4a566c'],[.4,'#7484a0'],[.56,'#2a3246'],[1,'#151a2a']])g.addColorStop(k,v);fill(L,gl,g,mat(196,250));clipTo(L,gl,()=>{for(const[x,l]of[[-12,6],[1,2]])fill(L,poly([[x-6,8],[x+4,-14],[x+4+l,-14],[x-6+l,8]]),'rgba(224,236,250,.2)')});Finish.seam(L,gl,3,'#05060cd0');Finish.ink(L,gl,1.2);
+  // carved crest leaning over the far rim, with its ruby
+  const cr=smooth([[-15,-13],[-12,-20],[-5,-20],[0,-25],[5,-20],[12,-20],[15,-13],[0,-11]]);dropShadow(L,cr,5);Finish.sheen(L,cr,[-15,-25,30,14],fr,252);for(const s of[-1,1])Finish.scroll(L,s*13,-15,3.6,fr,s,s>0?-2.4:-.7,250);fill(L,circle(0,-17.6,3),'#c82236',mat(252,250,60));ink(L,circle(0,-17.6,3),.9);fill(L,circle(-.9,-18.6,.8),'#ffd8d4');
+  // posts, from above, and the pins the glass swings on
+  for(const s of[-1,1]){metal(L,line([s*34,-3],[s*42,-3]),3,244,fr);for(const[r,k,h]of[[6.4,.8,236],[4.2,1.05,250],[2,1.35,254]]){const q=circle(s*42,-3,r);if(r>6)dropShadow(L,q,8);Finish.sheen(L,q,[s*42-r,-3-r,r*2,r*2],fr.map(v=>v*k),h,{ink:1})}}}});
 
 registerScenicProp('portalDoorway',{cat:'magic',name:'Free-standing portal doorway',desc:'A carved free-standing stone lintel, twin jambs and stepped threshold with a glowing keystone and optional dark portal void.',
  params:{color:{def:'violet',values:Object.keys(ARC),desc:'keystone glow colour'},void:{def:true,values:[true,false],desc:'show the dark portal void in the threshold'}},

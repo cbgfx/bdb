@@ -20,6 +20,12 @@
      * cryptOssuary  [720,180,540,720]  Concealed behind secret sliding stone wall (layers.architecture, fog preserved)
      * cryptVault    [1260,240,480,600] Concealed behind removable wall; powerful purple beacon proving fog independence
    ============================================================================ */
+/* an overhead candle wheel of this fixture's own, for the overhead layer */
+const candleWheel=()=>spriteLayer(150,150,L=>{const n=8,r=56;
+   for(let i=0;i<4;i++){const a=i/4*TAU+TAU/8,p=new Path2D();for(let k=0;k<9;k++){const d=r*k/8;p.moveTo(Math.cos(a)*d-2,Math.sin(a)*d);p.ellipse(Math.cos(a)*(d+3.5),Math.sin(a)*(d+3.5),3.4,1.8,a,0,TAU)}ink(L,p,1.4,'#c8ccd4',mat(230,200));ink(L,p,.6,'#20181c')}
+   const w=circle(0,0,r+4);w.arc(0,0,r-4,0,TAU,true);fill(L,w,rgb(TONE.iron,.9),mat(220,210));ink(L,w,1.6);ink(L,circle(-1,-1,r),1,'#e0e6f070');
+   for(let i=0;i<n;i++){const a=i/n*TAU,x=Math.cos(a)*r,y=Math.sin(a)*r;fill(L,circle(x,y,6),rgb(TONE.iron,1.1),mat(232,210));ink(L,circle(x,y,6),1.2);ScenicBrush.candle(L,x,y,3.4,[236,220,180])}
+   const hub=circle(0,0,8);ScenicBrush.metalFill(L,hub,TONE.iron,{b:[-8,-8,16,16],top:248});fill(L,circle(0,0,3),'#1a1418')},78);
 
 const MANOR_WALL = [[154,144,136],[142,132,126],[164,154,144],[132,124,120]];
 const CRYPT_WALL = [[96,90,108],[86,80,98],[106,98,116],[78,74,90]];
@@ -309,7 +315,7 @@ const grandHall = {
   door: () => hingeLeafSprite(40, 12, TONE.wood[1], 206),
   hearth: () => hearthSprite(156, 68),
   stairUp: () => stairSprite(76, 104, 'up', 202),
-  chandelier: assetSprite('chandelier', 'overhead', {}),
+  chandelier: ()=>candleWheel(),
   winGlass: () => windowGlass(80)
  },
  layers: {
@@ -778,7 +784,7 @@ const masterBed = {
  sprites: {
   door: () => hingeLeafSprite(58, 14, TONE.wood[1], 704),
   stairDown: () => stairSprite(76, 104, 'down', 702),
-  chandelier: assetSprite('chandelier', 'overhead', {}),
+  chandelier: ()=>candleWheel(),
   winGlass: () => windowGlass(100),
   roof: () => manorWingRoofSprite(624, 864, 'slate', true, 703)
  },
@@ -836,7 +842,7 @@ const guestBed = {
   place(L, 'pricketStand', 1350, 780);
  },
  sprites: {
-  chandelier: assetSprite('chandelier', 'overhead', {}),
+  chandelier: ()=>candleWheel(),
   roof: () => manorWingRoofSprite(624, 864, 'plum', false, 802)
  },
  layers: {

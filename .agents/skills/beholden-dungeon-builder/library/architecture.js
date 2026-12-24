@@ -66,36 +66,41 @@ reusable('boulder',{n:8,box:o=>o.big?[230,180]:[170,134],mirror:true,vary:.06,sh
    path = Path2D of the room; area x,y,w,h should cover it in multiples of 120 */
 /* grout under a floor laid piece by piece: the whole map, and the floor's own area where that starts before 0,0 (a floor painted inside at()) */
 const groutBox=(x,y,x1,y1)=>box(Math.min(0,x),Math.min(0,y),Math.max(FW,x1)-Math.min(0,x),Math.max(FH,y1)-Math.min(0,y));
+/* mortar between floor stones: the stones' own colour, darker and warmer. Black joints look like holes in the floor */
+const mortar=(tone,k=.6)=>rgb([0,1,2].map(i=>tone.reduce((s,c)=>s+c[i],0)/tone.length*[1.06,.98,.88][i]),k);
+/* sand and grit in the mortar of a repeating floor, S x S */
+function mortarGrit(L,S){for(let i=0;i<S*S/26;i++){L.a.fillStyle=R()<.5?'#00000038':'#ffe9c824';L.a.fillRect(R()*S,R()*S,rr(.6,1.8),rr(.6,1.5))}}
 function flagstones(L,path,o={}){
  const X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
- if(floorRepeats(L,o))return layFloor(L,path,'flagstones',{tone,grout:o.grout||'#1a141c',shine:o.shine,cracks:o.cracks??.22},[X0,Y0],[X0,Y0,X1-X0,Y1-Y0]);
+ if(floorRepeats(L,o))return layFloor(L,path,'flagstones',{tone,grout:o.grout||mortar(tone),shine:o.shine,cracks:o.cracks??.22},[X0,Y0],[X0,Y0,X1-X0,Y1-Y0]);
  clipTo(L,path,()=>{
-  fill(L,groutBox(X0,Y0,X1,Y1),o.grout||'#1a141c',mat(80));
+  fill(L,groutBox(X0,Y0,X1,Y1),o.grout||(L.reuse?mortar(tone):'#1a141c'),mat(L.reuse?112:80));
   for(let y=Y0;y<Y1;y+=120)for(let x=X0;x<X1;x+=120)region(L,x,y,120,120,()=>{
    const t=R();let c=t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
-   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;if(L.reuse){stamp(L,'flag',X+w/2-1.6,Y+h/2-1.6,{w:w-3.2,h:h-3.2,tone,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58));continue}stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
+   for(const[dx,dy,w,h]of c){const X=x+dx+1.6,Y=y+dy+1.6;if(L.reuse){stamp(L,'flag',X+w/2-1.6,Y+h/2-1.6,{w:w-2,h:h-2,tone,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58));continue}stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(tone),{top:rr(134,146),ink:2.2,shine:o.shine});if(R()<(o.cracks??.22))crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(22,58))}
   },30);
  });
 }
 
 /* the same slabs as a repeating floor: 8 x 8 squares, in the mixed sizes above */
 const flagSizes=t=>t<.16?[[0,0,120,120]]:t<.36?[[0,0,60,120],[60,0,60,60],[60,60,60,60]]:t<.56?[[0,0,120,60],[0,60,60,60],[60,60,60,60]]:t<.7?[[0,0,60,60],[60,0,60,120],[0,60,60,60]]:[[0,0,60,60],[60,0,60,60],[0,60,60,60],[60,60,60,60]];
-repeatingFloor('flagstones',480,o=>[o.grout,mat(80)],(L,S,o)=>{
+repeatingFloor('flagstones',480,o=>[o.grout,mat(112)],(L,S,o)=>{
+ mortarGrit(L,S);
  for(let y=0;y<S;y+=120)for(let x=0;x<S;x+=120)for(const[dx,dy,w,h]of flagSizes(R())){
-  const X=x+dx+1.6,Y=y+dy+1.6;stone(L,slab(X,Y,w-3.2,h-3.2),X,Y,w-3.2,h-3.2,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine});
+  const X=x+dx+1,Y=y+dy+1;stone(L,slab(X,Y,w-2,h-2,.8,3),X,Y,w-2,h-2,pick(o.tone),{top:rr(134,146),ink:1.5,shine:o.shine});
   if(R()<o.cracks)crack(L,X+rr(8,w-12),Y+rr(8,h-12),rr(18,40));
  }
 });
-reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:2.2,shine:o.shine})}});   // cracks stay painted per slab, so no two slabs share one
+reusable('flag',{n:6,box:o=>[o.w+14,o.h+14],make:(L,o)=>{const{w,h}=o,p=slab(-w/2,-h/2,w,h,.8,3);stone(L,p,-w/2,-h/2,w,h,pick(o.tone),{top:rr(134,146),ink:1.5,shine:o.shine})}});   // cracks stay painted per slab, so no two slabs share one
 
 /* small rounded cobbles: streets, cellars, kitchens */
 function cobbles(L,path,o={}){for(const unused of cobbleSteps(L,path,o)){}}
 function* cobbleSteps(L,path,o={}){
  const s=o.size||30,X0=o.x??0,Y0=o.y??0,X1=X0+(o.w??FW),Y1=Y0+(o.h??FH),tone=o.tone||TONE.floor;
- if(floorRepeats(L,o)){layFloor(L,path,'cobbles',{s,tone,grout:o.grout||'#17131a'},[X0,Y0],[X0,Y0,X1-X0,Y1-Y0]);return}
+ if(floorRepeats(L,o)){layFloor(L,path,'cobbles',{s,tone,grout:o.grout||mortar(tone,.52)},[X0,Y0],[X0,Y0,X1-X0,Y1-Y0]);return}
  both(L,c=>{c.save();c.clip(path)});
  try{
-  fill(L,groutBox(X0,Y0,X1,Y1),o.grout||'#17131a',mat(70));
+  fill(L,groutBox(X0,Y0,X1,Y1),o.grout||(L.reuse?mortar(tone,.52):'#17131a'),mat(L.reuse?104:70));
   let row=0,count=0;
   for(let y=Y0;y<Y1+s;y+=s*.86,row++)for(let x=X0-(row%2)*s/2;x<X1+s;x+=s*rr(.98,1.12)){
    const r=s*rr(.46,.56),cx=x+rr(-2,2),cy=y+rr(-3,3);
@@ -109,7 +114,8 @@ function* cobbleSteps(L,path,o={}){
  }finally{both(L,c=>c.restore())}
 }
 
-repeatingFloor('cobbles',480,o=>[o.grout,mat(70)],(L,S,{s,tone})=>{
+repeatingFloor('cobbles',480,o=>[o.grout,mat(104)],(L,S,{s,tone})=>{
+ mortarGrit(L,S);
  const n=Math.max(1,Math.round(S/(s*1.05))),rows=2*Math.max(1,Math.round(S/(s*1.72)));
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
   const r=s*rr(.46,.56),cx=(i-(j%2)/2)*S/n+rr(-3,3),cy=j*S/rows+rr(-3,3);
@@ -196,7 +202,8 @@ function walls(L,runs,o={}){
  const T=o.thick||42,bands=[],tone=o.tone||TONE.wall;if(o.occlude!==false)for(const run of runs)occludeRun(run,false);
  for(const run of runs)for(let i=0;i<run.length-1;i++){
   let[x,y]=run[i],[X,Y]=run[i+1],dx=Math.sign(X-x),dy=Math.sign(Y-y),len=Math.abs(X-x)+Math.abs(Y-y);
-  if(i<run.length-2){const n=run[i+2],c=dx*Math.sign(n[1]-Y)-dy*Math.sign(n[0]-X);len+=c>0?T:-T}
+  const last=run[run.length-1],shut=run.length>3&&last[0]===run[0][0]&&last[1]===run[0][1];   // a run that comes back to its start needs that corner, too
+  if(i<run.length-2||shut){const n=run[i+2]||run[1],c=dx*Math.sign(n[1]-Y)-dy*Math.sign(n[0]-X);len+=c>0?T:-T}
   bands.push([x,y,dx,dy,len]);
  }
  const rect=(b,o,t,s=0,l=b[4])=>{const[x,y,dx,dy]=b,ax=x+dx*s+dy*o,ay=y+dy*s-dx*o,bx=x+dx*(s+l)+dy*(o+t),by=y+dy*(s+l)-dx*(o+t);return[Math.min(ax,bx),Math.min(ay,by),Math.abs(ax-bx),Math.abs(ay-by)]};

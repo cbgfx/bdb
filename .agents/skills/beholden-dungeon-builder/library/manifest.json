@@ -23,7 +23,8 @@
     ],
     "magic": [
       "scenic-brushes",
-      "funerary"
+      "funerary",
+      "finish-brushes"
     ],
     "funerary": [
       "scenic-brushes"
@@ -53,7 +54,9 @@
       "library-study"
     ],
     "blacksmith": [],
-    "storage-details": [],
+    "storage-details": [
+      "finish-brushes"
+    ],
     "camp": [],
     "cooperage": [],
     "construction-brushes": [],
@@ -66,6 +69,23 @@
     ],
     "arch-states": [
       "construction-brushes"
+    ],
+    "royal": [
+      "scenic-brushes",
+      "religious"
+    ],
+    "astral": [
+      "scenic-brushes",
+      "magic"
+    ],
+    "parlour": [
+      "scenic-brushes",
+      "finish-brushes",
+      "religious"
+    ],
+    "finish-brushes": [],
+    "washroom": [
+      "scenic-brushes"
     ]
   },
   "assets": [
@@ -882,7 +902,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 376320,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -991,7 +1010,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 705600,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1100,11 +1118,22 @@
       "id": "fence",
       "name": "Fence",
       "category": "Architecture and construction",
-      "description": "Existing Beholden fence artwork.",
+      "description": "A fence along any line of points: split rails between posts, pointed pales, or woven wattle.",
       "module": "countryside.js",
       "type": "legacy-painter",
       "generator": "fence",
-      "parameters": {},
+      "parameters": {
+        "kind": {
+          "default": "rail",
+          "values": [
+            "rail",
+            "picket",
+            "wattle"
+          ],
+          "kind": "enum",
+          "description": "how it is built"
+        }
+      },
       "dimensions": [
         168,
         72
@@ -1112,7 +1141,13 @@
       "variants": {
         "count": 1,
         "options": [
-          {}
+          {},
+          {
+            "kind": "picket"
+          },
+          {
+            "kind": "wattle"
+          }
         ]
       },
       "components": [],
@@ -1122,8 +1157,7 @@
         "separateShadow": null
       },
       "estimatedBytes": 387072,
-      "dependencies": [],
-      "placement": "See the canonical painting and library API.",
+      "placement": "fence(L,[[x,y],...],{kind,color}): along gardens, fields and yards. Half cover; leave a gap for a gate.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
@@ -1189,7 +1223,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 236160,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1226,7 +1259,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 538560,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1419,7 +1451,7 @@
       "id": "masonryArch",
       "name": "Masonry arch",
       "category": "Architecture and construction",
-      "description": "Bevelled overhead voussoirs above stepped, two-course springers.",
+      "description": "A stone arch seen from above: a pier on either side and the backs of the voussoirs across the passage, highest at the keystone.",
       "module": "construction",
       "generator": "masonryArch",
       "type": "assembly",
@@ -1472,7 +1504,7 @@
           "estimatedBytes": 544000
         }
       ],
-      "placement": "Centre on a 96-unit passage. Paint the overhead course as part of the map or as a visual overlay.",
+      "placement": "Centre on a 96-unit passage, over the wall line. It covers what is beneath it: put a gate or door in front of it, or use the arch as a visual overlay.",
       "material": {
         "colour": true,
         "relief": true,
@@ -1591,7 +1623,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 505856,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1607,7 +1638,7 @@
       "id": "rungLadder",
       "name": "Pinned rung ladder",
       "category": "Architecture and construction",
-      "description": "A compact ladder with uneven rung spacing, tenon ends and reinforced rail feet.",
+      "description": "A steep ladder seen from above: hooked over the edge at the top, its pinned rungs one below the other and sinking into shadow toward the foot.",
       "module": "construction",
       "generator": "rungLadder",
       "type": "assembly",
@@ -1624,7 +1655,7 @@
       },
       "dimensions": [
         56,
-        130
+        76
       ],
       "variants": {
         "count": 3,
@@ -1646,7 +1677,7 @@
           "generator": "rungLadder.body",
           "dimensions": [
             56,
-            130
+            76
           ],
           "motion": "static",
           "offset": [
@@ -1657,16 +1688,16 @@
             0,
             0
           ],
-          "estimatedBytes": 232960
+          "estimatedBytes": 136192
         }
       ],
-      "placement": "Along the north–south axis. Place over a hatch, dock edge, or climbing access.",
+      "placement": "At a hatch, dock edge, loft or shaft: the top of the artwork is the upper end, set against the edge it hangs from. One square. Climbing costs extra movement.",
       "material": {
         "colour": true,
         "relief": true,
         "separateShadow": false
       },
-      "estimatedBytes": 232960,
+      "estimatedBytes": 136192,
       "dependencies": [
         "construction-brushes"
       ],
@@ -1723,7 +1754,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 1155200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1780,7 +1810,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 958720,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1796,7 +1825,7 @@
       "id": "thatchRoof",
       "name": "Thatch roof",
       "category": "Architecture and construction",
-      "description": "Existing Beholden thatch roof artwork.",
+      "description": "A hipped straw roof of any size: overlapping courses with ragged hems, reed saddles on the hips, a scalloped ridge pinned with hazel spars, and moss on the shaded sides.",
       "module": "countryside.js",
       "type": "legacy-painter",
       "generator": "thatchRoof",
@@ -1827,7 +1856,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 940800,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1874,7 +1902,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 725760,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1912,7 +1939,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 725760,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1960,7 +1986,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 322560,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -1998,7 +2023,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 212480,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -2035,7 +2059,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 164736,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -2081,7 +2104,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 35840,
-      "dependencies": [],
       "placement": "Use the factory in room.sprites and place with put().",
       "scale": {
         "unitsPerSquare": 60,
@@ -2117,7 +2139,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 246272,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -2699,7 +2720,7 @@
       "id": "cavePillar",
       "name": "Cave column",
       "category": "Caverns",
-      "description": "A stalagmite grown into the ceiling: a fluted column rising from a draped flowstone base.",
+      "description": "A stalagmite grown into the ceiling: a fluted column on spreading skirts of flowstone, broken through at the top, where it met the ceiling.",
       "module": "caverns",
       "generator": "PROPS.cavePillar",
       "type": "prop",
@@ -3221,7 +3242,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 192000,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -3682,7 +3702,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 371200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -3719,7 +3738,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 564960,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -3950,7 +3968,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 123200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -4267,7 +4284,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 645120,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -4315,7 +4331,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 645120,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -4453,7 +4468,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 645120,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -4584,7 +4598,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 645120,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -4632,7 +4645,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 1036800,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -5623,7 +5635,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 259200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -5638,7 +5649,7 @@
       "id": "candelabra",
       "name": "Candelabra",
       "category": "Lighting fixtures",
-      "description": "A five-branched brass candelabra seen from above: curving arms from a central stem, a drip pan under each candle, three clawed feet.",
+      "description": "A standing candelabra seen from above: four curled arms round a taller middle candle, a drip pan under each, and three clawed feet.",
       "module": "fixtures",
       "generator": "PROPS.candelabra",
       "type": "prop",
@@ -5660,7 +5671,7 @@
       ],
       "footprint": [
         84,
-        60
+        84
       ],
       "variants": {
         "count": 3,
@@ -5720,7 +5731,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 135200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -5730,85 +5740,6 @@
         "candles"
       ],
       "parameterReference": "../references/engine-api.md#library"
-    },
-    {
-      "id": "chandelier",
-      "name": "Chandelier",
-      "category": "Lighting fixtures",
-      "description": "An iron wheel chandelier hung from chains, candles round its rim. It hangs above the room: the map shows only the faint ring its candles throw down; the wheel itself is an overhead sprite drawn above tokens.",
-      "module": "fixtures",
-      "generator": "PROPS.chandelier",
-      "type": "prop",
-      "parameters": {
-        "candles": {
-          "default": 8,
-          "description": "candles round the rim",
-          "kind": "bounded",
-          "min": 1,
-          "max": 12,
-          "integer": true,
-          "samples": [
-            6,
-            12
-          ]
-        }
-      },
-      "dimensions": [
-        170,
-        170
-      ],
-      "footprint": [
-        140,
-        140
-      ],
-      "variants": {
-        "count": 2,
-        "options": [
-          {},
-          {
-            "candles": 12
-          }
-        ]
-      },
-      "components": [
-        {
-          "id": "overhead",
-          "generator": "chandelier.overhead",
-          "dimensions": [
-            150,
-            150
-          ],
-          "motion": "still",
-          "offset": [
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            0
-          ],
-          "estimatedBytes": 720000
-        }
-      ],
-      "material": {
-        "colour": true,
-        "relief": true,
-        "separateShadow": true
-      },
-      "estimatedBytes": 1760400,
-      "dependencies": [
-        "scenic-brushes",
-        "magic"
-      ],
-      "placement": "Over a hall, chapel or tavern floor. Paint the map, put('chandelier.overhead',x,y) in draw() so tokens pass beneath, flames at assetFixturePoints drawn after it. Does not block movement.",
-      "scale": {
-        "unitsPerSquare": 60,
-        "feetPerSquare": 5
-      },
-      "staticComponents": [
-        "chandelier"
-      ],
-      "baseRole": "shadow"
     },
     {
       "id": "coals",
@@ -5853,7 +5784,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 128000,
-      "dependencies": [],
       "placement": "Use the factory in room.sprites and place with put().",
       "scale": {
         "unitsPerSquare": 60,
@@ -5946,7 +5876,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 123008,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -6222,7 +6151,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 119072,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -6237,7 +6165,7 @@
       "id": "wallTorch",
       "name": "Wall torch",
       "category": "Lighting fixtures",
-      "description": "A pitch torch in an iron bracket fixed to the wall: back plate, a forged arm and a ring cup, the wrapped head angled out into the room.",
+      "description": "A pitch torch seated in an iron wall bracket: a riveted back plate, two forged arms and two collars round the shaft, the wrapped head burning in an iron basket.",
       "module": "fixtures",
       "generator": "PROPS.wallTorch",
       "type": "prop",
@@ -6280,7 +6208,7 @@
         "scenic-brushes",
         "magic"
       ],
-      "placement": "On a wall line, wall at the top of the artwork. Every 3 or 4 squares along a corridor. Flame at assetFixturePoints; one light each.",
+      "placement": "Against a wall, the wall at the top of the artwork: its centre 24 units inside the wall line, so that the back plate touches the stone. Every 3 or 4 squares along a corridor. Flame at CB.flames; one light each.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
@@ -6353,7 +6281,8 @@
       "estimatedBytes": 608400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "On walls and floors where conduits meet: draw pipe() runs from the stub ends at 50 units from the centre. Does not block movement unless placed on a wall; one square.",
       "scale": {
@@ -6413,7 +6342,8 @@
       "estimatedBytes": 668800,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Radiating from an unstable engine, portal ring, or planar rift. Flat on the floor; does not block movement.",
       "scale": {
@@ -6428,7 +6358,7 @@
       "id": "arcaneMirror",
       "name": "Arcane mirror",
       "category": "Magical objects",
-      "description": "A tall oval mirror in a gilt frame, hung or standing against a wall, seen face-on as wall pieces are. Its glass, misted with another place, is a separate sprite.",
+      "description": "A tall oval mirror standing on clawed feet between two turned posts, seen from above and tipped back a little, so that a band of its glass shows. The glass and the light it throws on the floor are a separate sprite.",
       "module": "magic",
       "generator": "PROPS.arcaneMirror",
       "type": "prop",
@@ -6451,13 +6381,13 @@
             "emerald",
             "ember"
           ],
-          "description": "mist in the glass",
+          "description": "light in the glass",
           "kind": "enum"
         }
       },
       "dimensions": [
-        100,
-        150
+        130,
+        96
       ],
       "footprint": [
         70,
@@ -6470,6 +6400,10 @@
           {
             "frame": "black",
             "color": "emerald"
+          },
+          {
+            "frame": "silver",
+            "color": "azure"
           }
         ]
       },
@@ -6478,8 +6412,8 @@
           "id": "glass",
           "generator": "arcaneMirror.glass",
           "dimensions": [
-            60,
-            100
+            130,
+            150
           ],
           "motion": "pulse",
           "offset": [
@@ -6490,7 +6424,7 @@
             0,
             0
           ],
-          "estimatedBytes": 192000,
+          "estimatedBytes": 624000,
           "alpha": 0.8
         }
       ],
@@ -6499,12 +6433,13 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 732000,
+      "estimatedBytes": 1073280,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
-      "placement": "On the top wall of a room, frame foot against the wall line. Put the glass sprite while it shows a vision or opens a way. Blocks the wall square it stands in.",
+      "placement": "Against a wall, the wall at the top of the artwork, its centre about 48 units inside the wall line; or free-standing. Put the glass sprite at the same x,y while it shows a vision or opens a way: its light falls on the floor in front. Blocks the squares it stands in.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
@@ -6580,7 +6515,8 @@
       "estimatedBytes": 1437200,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "In pairs flanking a portal, at the corners of a ritual floor, holding up a vault. The turning rune ring is put() in draw() while active. Blocks movement and sight; 1.5 squares.",
       "scale": {
@@ -6658,7 +6594,8 @@
       "estimatedBytes": 1760400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Summoning chambers, menageries, prisons. Medium or Large creatures stand inside (2 x 2 squares); the bars block movement but not sight. Put the ward sprite while the cage is sealed.",
       "scale": {
@@ -6724,7 +6661,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 394240,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -6802,7 +6738,8 @@
       "estimatedBytes": 813200,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Where a mechanism draws power: beside a sealed door, under a portal, at the end of conduit runs. The core sprite shows it charged; leave it out when spent. Blocks movement; 1.5 squares.",
       "scale": {
@@ -6891,7 +6828,8 @@
       "estimatedBytes": 666000,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Above a lectern, in a library or study, at the centre of a ritual. Put the tome sprite in draw() (it sits 10 units up so the floor shadow shows). Does not block; one square.",
       "scale": {
@@ -6939,7 +6877,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 215168,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -6998,7 +6935,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 393216,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -7071,7 +7007,8 @@
       "estimatedBytes": 1166400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Centre of a court or crossroads, ancient sites, the heart of a ley-line. Blocks movement and sight; 1.5 squares.",
       "scale": {
@@ -7151,7 +7088,8 @@
       "estimatedBytes": 486800,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "On a dais, in a tower study, the focus of a puzzle. Draw the orb sprite in draw(): it is the part a puzzle can take, light or move. Blocks movement; one square.",
       "scale": {
@@ -7221,7 +7159,8 @@
       "estimatedBytes": 806400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "At a ritual arrival point, planar dock, or sanctum focus. Blocks movement through the jambs; 3.5 x 1.5 squares.",
       "scale": {
@@ -7288,7 +7227,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 1548800,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -7344,7 +7282,8 @@
       "estimatedBytes": 518400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Inside or beside a ritual circle, on an altar, around a summoning cage. Light the candle stubs with flame() at assetFixturePoints. Does not block movement; 1.5 squares.",
       "scale": {
@@ -7421,7 +7360,8 @@
       "estimatedBytes": 608400,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "Stone circles, barrow tops, waymarks on old roads, wards at a threshold. Blocks movement; one square.",
       "scale": {
@@ -7499,7 +7439,8 @@
       "estimatedBytes": 765200,
       "dependencies": [
         "scenic-brushes",
-        "funerary"
+        "funerary",
+        "finish-brushes"
       ],
       "placement": "A seer's chamber, the centre of a sanctum. Put the surface sprite (put('scryingBasin.surface'...)) only while the basin is active. Blocks movement; 1.5 squares.",
       "scale": {
@@ -7591,7 +7532,7 @@
       "id": "brokenRowboat",
       "name": "Damaged rowboat",
       "category": "Maritime environments",
-      "description": "A spring-planked hull taking on water along one flank.",
+      "description": "A ship's boat with its side stove in: ribs and strakes, a snapped thwart, bilge water in the stern, and a broken oar beside it.",
       "module": "maritime",
       "generator": "PROPS.brokenRowboat",
       "type": "prop",
@@ -7704,7 +7645,7 @@
       "id": "hempCoil",
       "name": "Hemp coil",
       "category": "Maritime environments",
-      "description": "Laid rope with an irregular spiral, crossed lead and a frayed end.",
+      "description": "A mooring line coiled down flat on the deck, seen from straight above, its end led out to one side.",
       "module": "maritime",
       "generator": "hempCoil",
       "type": "assembly",
@@ -7757,7 +7698,7 @@
           "estimatedBytes": 177408
         }
       ],
-      "placement": "A loose coil under one square. Rotate its tail toward a cleat or bitt.",
+      "placement": "Under one square, beside a cleat or bitts. Rotate it to lead the end toward them.",
       "material": {
         "colour": true,
         "relief": true,
@@ -7854,7 +7795,7 @@
       "id": "pierDeck",
       "name": "Pile pier deck",
       "category": "Maritime environments",
-      "description": "Two-square dock module with outboard pilings, raised wales and staggered deck seams.",
+      "description": "The middle of a pier: planks that run on from one piece into the next without a seam, over cross beams and pile heads.",
       "module": "maritime",
       "generator": "pierDeck",
       "type": "assembly",
@@ -7907,7 +7848,7 @@
           "estimatedBytes": 491520
         }
       ],
-      "placement": "Runs east–west. Repeat on 120-unit centres. Leaves room for independent cleats and bollards.",
+      "placement": "Runs east-west. Repeat on 120-unit centres and close both ends of the run with pierEnd. Leaves room for cleats and bollards.",
       "material": {
         "colour": true,
         "relief": true,
@@ -7926,10 +7867,85 @@
       ]
     },
     {
+      "id": "pierEnd",
+      "name": "Pier end",
+      "category": "Maritime environments",
+      "description": "Closes a run of pierDeck: a header beam over the plank ends between two strapped corner piles.",
+      "module": "maritime",
+      "generator": "pierEnd",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "tarred pine",
+          "values": [
+            "tarred pine",
+            "silvered timber",
+            "greenheart"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        36,
+        120
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "variant": "tarred pine"
+          },
+          {
+            "variant": "silvered timber"
+          },
+          {
+            "variant": "greenheart"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "cap",
+          "generator": "pierEnd.cap",
+          "dimensions": [
+            36,
+            120
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 138240
+        }
+      ],
+      "placement": "Centre on the open edge of the last pierDeck (60 units from its centre). As painted it closes the east end; turn it by half a turn for the west end.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 138240,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cap"
+      ]
+    },
+    {
       "id": "raft",
       "name": "Lashed pole raft",
       "category": "Maritime environments",
-      "description": "Lashed planks with a loose steering pole.",
+      "description": "Round logs of uneven length bound to three cross poles with crossed turns of rope, a punting pole and a coil on deck.",
       "module": "maritime",
       "generator": "PROPS.raft",
       "type": "prop",
@@ -7967,7 +7983,7 @@
       "id": "shipHelm",
       "name": "Ship helm",
       "category": "Maritime environments",
-      "description": "A chamfered timber stand and a detachable wheel with turned spokes.",
+      "description": "A steering wheel standing upright on its pedestal, seen from above: the rim edge-on, the upper spokes end-on, the shaft running forward.",
       "module": "maritime",
       "generator": "shipHelm",
       "type": "assembly",
@@ -8026,7 +8042,7 @@
             92,
             92
           ],
-          "motion": "rotate",
+          "motion": "static",
           "offset": [
             0,
             0
@@ -8038,7 +8054,7 @@
           "estimatedBytes": 270848
         }
       ],
-      "placement": "Wheel rotates around the exact centre of the stand.",
+      "placement": "On a quarterdeck, the shaft toward the bow (top of the artwork) and the helmsman behind the wheel. Paint stand and wheel at the same point. One square of standing room astern.",
       "material": {
         "colour": true,
         "relief": true,
@@ -8053,7 +8069,8 @@
         "feetPerSquare": 5
       },
       "staticComponents": [
-        "stand"
+        "stand",
+        "wheel"
       ]
     },
     {
@@ -8188,7 +8205,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 415872,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8255,7 +8271,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 320000,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8313,7 +8328,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 270848,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8435,7 +8449,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 408576,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8522,7 +8535,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 476160,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8604,7 +8616,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 476288,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8641,7 +8652,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 315392,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8797,7 +8807,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 415872,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -8812,7 +8821,7 @@
       "id": "windlass",
       "name": "Geared windlass",
       "category": "Mechanisms",
-      "description": "Bed timbers, a wound drum and an independently pivoted offset crank.",
+      "description": "A geared deck winch seen from above: a rope drum between two strapped cheeks, a great toothed wheel on its shaft driven by a pinion on the crank shaft, a pawl, and a separate crank.",
       "module": "hardware",
       "generator": "windlass",
       "type": "assembly",
@@ -8892,16 +8901,16 @@
           "motion": "rotate",
           "offset": [
             35,
-            -5
+            -4
           ],
           "pivot": [
-            -20,
-            5
+            9,
+            -20
           ],
           "estimatedBytes": 124352
         }
       ],
-      "placement": "The crank pivot falls at [15,0] relative to assembly centre. Keep the drum aligned with its shaft when swapping its artwork.",
+      "placement": "Seen from above the crank swings toward and away from the bed: move it along y. Its shaft end falls at [44,-24] relative to assembly centre. Keep the drum aligned with its shaft when swapping its artwork.",
       "material": {
         "colour": true,
         "relief": true,
@@ -8923,7 +8932,7 @@
       "id": "bedroll",
       "name": "Soldier's Bedroll",
       "category": "Military and camp",
-      "description": "Waxed canvas groundsheet, creased wool blanket with woven stripe, and leather-cinched bolster pillow.",
+      "description": "A waxed mat still half rolled at the foot, a striped wool blanket turned back at the top, and a stuffed pillow.",
       "module": "camp",
       "generator": "PROPS.bedroll",
       "type": "prop",
@@ -9637,7 +9646,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 365760,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -9868,7 +9876,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 124992,
-      "dependencies": [],
       "placement": "Back at the top of the artwork, the sitter facing +y. Turn its back away from its table: rot 0 on the north side, Math.PI south, -TAU/4 west, TAU/4 east. One chair per 5-ft square, centred.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10038,7 +10045,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 323840,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10312,7 +10318,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 345600,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10445,7 +10450,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 346112,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10458,9 +10462,9 @@
     },
     {
       "id": "rug",
-      "name": "Rug",
+      "name": "Plain rug",
       "category": "Residential furniture",
-      "description": "Existing Beholden rug artwork.",
+      "description": "A flat-woven rug in any size and colour: a striped band at each fringed end and small lozenges between. For anything richer use ornateRug.",
       "module": "props.js",
       "type": "legacy-prop",
       "generator": "PROPS.rug",
@@ -10527,7 +10531,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 424320,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10635,7 +10638,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 83200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10838,7 +10840,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 197632,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Environmental storytelling for dungeon entrances and camps.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10880,7 +10884,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 225280,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Paint after floors and before furniture for encounter clues.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10916,7 +10922,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 108544,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Scatter near barrels, tavern corners, or abandoned camps.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10961,7 +10969,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 234496,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Scatter in abandoned, ransacked, or battle-scarred rooms.",
       "scale": {
         "unitsPerSquare": 60,
@@ -10997,7 +11007,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 164864,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Corner storage clutter for cellars, kitchens, and tombs.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11054,7 +11066,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 187200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11091,7 +11102,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 272000,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11128,7 +11138,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 107520,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Lead trails from chests, treasure piles, or ambush sites.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11186,7 +11198,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 215168,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11223,7 +11234,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 242688,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Break up uniform stone floors in ruins and cellars.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11267,7 +11280,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 112640,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Rotate along corridors to hint at hidden doors or recent passage.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11281,7 +11296,7 @@
       "id": "mossPatch",
       "name": "Creeping Cellar Moss",
       "category": "Storage and environmental details",
-      "description": "Organic cluster of damp green cellar moss and lichen.",
+      "description": "Damp cushions of green moss heaped together, with creepers feeling out over the stone and a few spore cups.",
       "module": "storage-details",
       "generator": "PROPS.mossPatch",
       "type": "prop",
@@ -11309,7 +11324,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 191488,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Tuck along damp walls, corners, and flagstones.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11355,7 +11372,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 184320,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11409,7 +11425,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 272000,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11467,7 +11482,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 111392,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11480,9 +11494,9 @@
     },
     {
       "id": "treasurePile",
-      "name": "Treasure Hoard Pile",
+      "name": "Treasure hoard",
       "category": "Storage and environmental details",
-      "description": "Mound of gold and silver coins studded with glowing gems and a gilded goblet.",
+      "description": "A heap of gold, silver and copper coins with a jewelled chalice, a circlet, ingots, pearls and cut gems half buried in it.",
       "module": "storage-details",
       "generator": "PROPS.treasurePile",
       "type": "prop",
@@ -11494,8 +11508,8 @@
         }
       },
       "dimensions": [
-        68,
-        68
+        92,
+        86
       ],
       "variants": {
         "count": 4,
@@ -11510,7 +11524,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 273408,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Vault centrepiece or dragon/bandit hoard.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11576,7 +11592,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 129024,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -11629,7 +11644,9 @@
         "separateShadow": true
       },
       "estimatedBytes": 142336,
-      "dependencies": [],
+      "dependencies": [
+        "finish-brushes"
+      ],
       "placement": "Complement crates and barrels in storerooms and kitchens.",
       "scale": {
         "unitsPerSquare": 60,
@@ -12820,7 +12837,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 968832,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13036,7 +13052,7 @@
       "id": "wayShrine",
       "name": "Wayside shrine",
       "category": "Temples and religious environments",
-      "description": "A small stone shrine under a gabled roof: a niche for an emblem, with a ledge for candles and gifts.",
+      "description": "A small stone shrine, open to the sky: low walls on three sides round a gilded holy sign on an altar cloth, with candles, an offering bowl and flowers in front.",
       "module": "religious",
       "generator": "PROPS.wayShrine",
       "type": "prop",
@@ -13051,13 +13067,13 @@
             "flame",
             "wave"
           ],
-          "description": "emblem in the niche",
+          "description": "holy sign on the disc",
           "kind": "enum"
         }
       },
       "dimensions": [
-        120,
-        120
+        130,
+        130
       ],
       "footprint": [
         80,
@@ -13075,11 +13091,11 @@
         "relief": true,
         "separateShadow": true
       },
-      "estimatedBytes": 518400,
+      "estimatedBytes": 608400,
       "dependencies": [
         "scenic-brushes"
       ],
-      "placement": "At crossroads, bridges and cave mouths, or set into a temple wall (the roof ridge at the top). One square.",
+      "placement": "At crossroads, bridges and cave mouths, or with its back to a temple wall (the wall at the top of the artwork, its centre 38 units inside the wall line). One square.",
       "scale": {
         "unitsPerSquare": 60,
         "feetPerSquare": 5
@@ -13186,7 +13202,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 346112,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13223,7 +13238,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 259200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13260,7 +13274,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 247808,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13307,7 +13320,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 451200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13611,7 +13623,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 236160,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -13936,7 +13947,7 @@
       "id": "birch",
       "name": "Birch tree",
       "category": "Wilderness and natural objects",
-      "description": "A light, open crown: sprays of small leaves along white, black-scarred limbs that show through the gaps.",
+      "description": "A full, light crown: sprays of small leaves in three heights, with white, black-scarred limbs glinting through the gaps.",
       "module": "wilderness",
       "generator": "PROPS.birch",
       "type": "prop",
@@ -14052,7 +14063,7 @@
       "id": "deadTree",
       "name": "Dead tree",
       "category": "Wilderness and natural objects",
-      "description": "A bare, grey tree seen from above: gnarled limbs forking and thinning to twigs, the trunk split and hollow.",
+      "description": "A bare tree seen from above: six gnarled limbs with side branches and sprays of twigs, round a broken, hollow trunk.",
       "module": "wilderness",
       "generator": "PROPS.deadTree",
       "type": "prop",
@@ -14136,7 +14147,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 561120,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14227,7 +14237,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 563200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14265,7 +14274,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 371712,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14302,7 +14310,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 563200,
-      "dependencies": [],
       "placement": "Call with the cave as a path, after boulders and before liquids, walls and props.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14354,7 +14361,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 563200,
-      "dependencies": [],
       "placement": "Call with the shape as a path, before what stands in or over it. Lay a liquid mechanism over it for a moving surface.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14402,7 +14408,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 563200,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14520,7 +14525,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 247680,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14661,7 +14665,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 279680,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -14722,7 +14725,6 @@
         "separateShadow": null
       },
       "estimatedBytes": 758912,
-      "dependencies": [],
       "placement": "See the canonical painting and library API.",
       "scale": {
         "unitsPerSquare": 60,
@@ -16652,6 +16654,2168 @@
       },
       "staticComponents": [
         "patch"
+      ]
+    },
+    {
+      "id": "throne",
+      "name": "Throne",
+      "category": "Throne rooms and courts",
+      "description": "A high-backed seat of state: carved frame, gilded crest set with a gem, buttoned cushions and arms that end in lion heads.",
+      "module": "royal",
+      "generator": "PROPS.throne",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "metal": {
+          "default": "gold",
+          "values": [
+            "gold",
+            "silver",
+            "iron"
+          ],
+          "description": "crest and fittings",
+          "kind": "enum"
+        },
+        "frame": {
+          "default": "wood",
+          "values": [
+            "wood",
+            "marble",
+            "dark"
+          ],
+          "description": "dark oak, pale marble or black stone",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        140,
+        140
+      ],
+      "footprint": [
+        78,
+        82
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "violet",
+            "metal": "silver",
+            "frame": "dark"
+          },
+          {
+            "color": "blue",
+            "frame": "marble"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 705600,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "On a dais against the far wall, facing the door: the sitter looks towards the bottom of the artwork. A carpetRunner leads to it. scale 1.4 for a giant king. Blocks movement; 1 to 1.5 squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "throne"
+      ]
+    },
+    {
+      "id": "dais",
+      "name": "Dais",
+      "category": "Throne rooms and courts",
+      "description": "A raised stone platform with broad steps on three sides and an inlaid border, its back edge against a wall.",
+      "module": "royal",
+      "generator": "PROPS.dais",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 300,
+          "kind": "bounded",
+          "min": 180,
+          "max": 480,
+          "integer": false,
+          "samples": [],
+          "description": "width, steps included"
+        },
+        "h": {
+          "default": 180,
+          "kind": "bounded",
+          "min": 120,
+          "max": 360,
+          "integer": false,
+          "samples": [],
+          "description": "depth, steps included"
+        },
+        "steps": {
+          "default": 2,
+          "values": [
+            1,
+            2,
+            3
+          ],
+          "description": "number of steps",
+          "kind": "enum"
+        },
+        "stone": {
+          "default": "marble",
+          "values": [
+            "grey",
+            "marble",
+            "dark"
+          ],
+          "description": "stone",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        350,
+        230
+      ],
+      "footprint": [
+        300,
+        180
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {},
+          {
+            "stone": "dark",
+            "steps": 3
+          },
+          {
+            "w": 240,
+            "h": 120,
+            "steps": 1,
+            "stone": "grey"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 2898000,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "Its top edge against the far wall. Put the throne near the back, the carpet over the front steps. Does not block; steps are 15 units (difficult only if you say so).",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "dais"
+      ]
+    },
+    {
+      "id": "carpetRunner",
+      "name": "Processional carpet",
+      "category": "Throne rooms and courts",
+      "description": "A long woven carpet with a gilt border, a running lozenge pattern and tasselled ends, worn paler along the middle.",
+      "module": "royal",
+      "generator": "PROPS.carpetRunner",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 90,
+          "kind": "bounded",
+          "min": 60,
+          "max": 180,
+          "integer": false,
+          "samples": [],
+          "description": "width"
+        },
+        "h": {
+          "default": 360,
+          "kind": "bounded",
+          "min": 120,
+          "max": 720,
+          "integer": false,
+          "samples": [],
+          "description": "length"
+        },
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "cloth",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        120,
+        400
+      ],
+      "footprint": [
+        90,
+        360
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "w": 120,
+            "h": 240
+          },
+          {
+            "color": "violet",
+            "w": 60,
+            "h": 180
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1728000,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "From the door to the dais or throne, centred on a grid line or square. Paint it after the floor and the dais. Does not block.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "carpetRunner"
+      ]
+    },
+    {
+      "id": "royalBanner",
+      "name": "Heraldic banner",
+      "category": "Throne rooms and courts",
+      "description": "A broad banner of state, quartered in two colours under a gilded crown rail, bearing a crown, tower, sword or chevron.",
+      "module": "royal",
+      "generator": "PROPS.royalBanner",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "main cloth",
+          "kind": "enum"
+        },
+        "field": {
+          "default": "white",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "second colour",
+          "kind": "enum"
+        },
+        "charge": {
+          "default": "crown",
+          "values": [
+            "crown",
+            "tower",
+            "sword",
+            "chevron"
+          ],
+          "description": "device",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        110,
+        170
+      ],
+      "footprint": [
+        76,
+        130
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "field": "white",
+            "charge": "tower"
+          },
+          {
+            "color": "green",
+            "field": "violet",
+            "charge": "sword"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 673200,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "Against walls, between pillars, on both sides of a throne: the rail at the top touches the wall. Scenery; does not block.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "royalBanner"
+      ]
+    },
+    {
+      "id": "crownDisplay",
+      "name": "Crown on a pedestal",
+      "category": "Throne rooms and courts",
+      "description": "A jewelled crown on a tasselled cushion, upon a marble pedestal. The crown is a separate sprite, so it can be stolen.",
+      "module": "royal",
+      "generator": "PROPS.crownDisplay",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "violet",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "cushion",
+          "kind": "enum"
+        },
+        "metal": {
+          "default": "gold",
+          "values": [
+            "gold",
+            "silver",
+            "iron"
+          ],
+          "description": "crown",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        100,
+        100
+      ],
+      "footprint": [
+        56,
+        56
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "crimson",
+            "metal": "silver"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "crown",
+          "generator": "crownDisplay.crown",
+          "dimensions": [
+            44,
+            44
+          ],
+          "motion": "lift",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 61952
+        }
+      ],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 421952,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "Beside a throne, in a treasury, as the thing a heist is about. Draw the crown sprite in draw(); leave it out once taken. Blocks movement; one square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "crownDisplay"
+      ]
+    },
+    {
+      "id": "ropeBarrier",
+      "name": "Velvet rope",
+      "category": "Throne rooms and courts",
+      "description": "Two brass posts on weighted feet with a velvet rope between them, taut or hanging slack, to keep petitioners in line.",
+      "module": "royal",
+      "generator": "PROPS.ropeBarrier",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 120,
+          "kind": "bounded",
+          "min": 60,
+          "max": 180,
+          "integer": false,
+          "samples": [],
+          "description": "distance between the posts"
+        },
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "rope",
+          "kind": "enum"
+        },
+        "slack": {
+          "default": false,
+          "values": [
+            true,
+            false
+          ],
+          "description": "let the rope hang to one side",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        170,
+        60
+      ],
+      "footprint": [
+        140,
+        26
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "w": 60
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 367200,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "Along both sides of a processional carpet, in front of a throne or an exhibit. Place runs post on post. Half cover at best; easily stepped over.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "ropeBarrier"
+      ]
+    },
+    {
+      "id": "banquetTable",
+      "name": "Banquet table",
+      "category": "Throne rooms and courts",
+      "description": "A long table under white linen and a coloured runner, laid for a feast: plates, goblets, roasts, fruit and gilt candlesticks.",
+      "module": "royal",
+      "generator": "PROPS.banquetTable",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 300,
+          "kind": "bounded",
+          "min": 180,
+          "max": 480,
+          "integer": false,
+          "samples": [],
+          "description": "length"
+        },
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "violet",
+            "white",
+            "green",
+            "blue"
+          ],
+          "description": "runner",
+          "kind": "enum"
+        },
+        "laid": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "description": "laid for a feast, or linen only",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        350,
+        130
+      ],
+      "footprint": [
+        300,
+        84
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "w": 240
+          },
+          {
+            "laid": false,
+            "w": 180
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1638000,
+      "dependencies": [
+        "scenic-brushes",
+        "religious"
+      ],
+      "placement": "Great halls, taverns' private rooms, throne rooms. Set chair or bench along both long sides, 56 units from the middle. Its candle flames are fixtures. Blocks movement; can be climbed or tipped.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "banquetTable"
+      ]
+    },
+    {
+      "id": "colorPool",
+      "name": "Astral color pool",
+      "category": "Astral Sea and spelljammers",
+      "description": "A shimmering disc of coloured light hanging flat in the void: a way into another plane, its colour telling which.",
+      "module": "astral",
+      "generator": "PROPS.colorPool",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "silver",
+          "values": [
+            "silver",
+            "black",
+            "blue",
+            "red",
+            "gold",
+            "green",
+            "violet"
+          ],
+          "description": "the plane beyond, as your table decides it",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        150,
+        150
+      ],
+      "footprint": [
+        120,
+        120
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "violet"
+          },
+          {
+            "color": "gold"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "surface",
+          "generator": "colorPool.surface",
+          "dimensions": [
+            130,
+            130
+          ],
+          "motion": "spin",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 540800
+        }
+      ],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 1350800,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Floating in the Astral Sea, at the end of a voyage, in a planar sanctum. Turn the surface sprite slowly in draw(). Two squares; stepping in crosses over.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "colorPool"
+      ]
+    },
+    {
+      "id": "astralRock",
+      "name": "Drifting astral rock",
+      "category": "Astral Sea and spelljammers",
+      "description": "A broken island of dark stone adrift in the void, veined with starlight and grown with crystals; its flat crown bears the weight of a traveller.",
+      "module": "astral",
+      "generator": "PROPS.astralRock",
+      "type": "prop",
+      "parameters": {
+        "glow": {
+          "default": "azure",
+          "values": [
+            "none",
+            "violet",
+            "azure",
+            "emerald",
+            "ember"
+          ],
+          "description": "veins and crystals",
+          "kind": "enum"
+        },
+        "r": {
+          "default": 90,
+          "kind": "bounded",
+          "min": 50,
+          "max": 160,
+          "integer": false,
+          "samples": [],
+          "description": "radius"
+        }
+      },
+      "dimensions": [
+        244,
+        244
+      ],
+      "footprint": [
+        180,
+        180
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "glow": "violet",
+            "r": 60
+          },
+          {
+            "glow": "none",
+            "r": 120
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 2125765,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Over a void floor, as stepping stones between ships, or in fields to steer through. The void shows round it, so it casts no shadow. About 3 squares across at r 90.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "astralRock"
+      ]
+    },
+    {
+      "id": "spelljammingHelm",
+      "name": "Spelljamming helm",
+      "category": "Astral Sea and spelljammers",
+      "description": "The ornate chair from which a spellcaster steers a ship through wildspace: swept silver wings, a star chart underfoot and an arc of light behind the head.",
+      "module": "astral",
+      "generator": "PROPS.spelljammingHelm",
+      "type": "prop",
+      "parameters": {
+        "glow": {
+          "default": "azure",
+          "values": [
+            "violet",
+            "azure",
+            "emerald",
+            "ember"
+          ],
+          "description": "light of the helm",
+          "kind": "enum"
+        },
+        "color": {
+          "default": "blue",
+          "values": [
+            "blue",
+            "violet",
+            "crimson",
+            "green",
+            "white"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        170,
+        170
+      ],
+      "footprint": [
+        110,
+        110
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "glow": "violet",
+            "color": "violet"
+          },
+          {
+            "glow": "ember",
+            "color": "crimson"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "halo",
+          "generator": "spelljammingHelm.halo",
+          "dimensions": [
+            150,
+            150
+          ],
+          "motion": "spin",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 720000
+        }
+      ],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1760400,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Amidships or on the aft deck, facing the bow: the caster looks towards the bottom of the artwork. Turn the halo sprite in draw() while someone is attuned. Blocks movement; 1.5 squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "spelljammingHelm"
+      ]
+    },
+    {
+      "id": "starLantern",
+      "name": "Star lantern",
+      "category": "Astral Sea and spelljammers",
+      "description": "A ship or dock lantern of silver ribs around a captive star, on a post or a swept bracket.",
+      "module": "astral",
+      "generator": "PROPS.starLantern",
+      "type": "prop",
+      "parameters": {
+        "mount": {
+          "default": "post",
+          "values": [
+            "post",
+            "bracket"
+          ],
+          "description": "standing on a pier, or fixed to a rail at the top of the artwork",
+          "kind": "enum"
+        },
+        "glow": {
+          "default": "azure",
+          "values": [
+            "violet",
+            "azure",
+            "emerald",
+            "ember"
+          ],
+          "description": "light",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        90,
+        110
+      ],
+      "footprint": [
+        30,
+        30
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "mount": "bracket"
+          },
+          {
+            "glow": "violet"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 356400,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "Piers, gangways, the bow and stern of astral ships. Its light is a fixture. bracket: the plate at the top sits on the rail. Under one square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "starLantern"
+      ]
+    },
+    {
+      "id": "deckBallista",
+      "name": "Deck ballista",
+      "category": "Astral Sea and spelljammers",
+      "description": "A ship's ballista on an iron turntable: laminated bow arms, a bronze-shod slide, twin windlass cranks and a bolt as long as a man.",
+      "module": "astral",
+      "generator": "PROPS.deckBallista",
+      "type": "prop",
+      "parameters": {
+        "loaded": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "description": "a bolt on the slide",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        180,
+        190
+      ],
+      "footprint": [
+        130,
+        150
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "loaded": false
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1231200,
+      "dependencies": [
+        "scenic-brushes",
+        "magic"
+      ],
+      "placement": "On the fore or aft deck, or a tower top, clear of the rail. It aims at the bottom of the artwork: turn it with rot. Its crew stands behind it. Blocks movement; 2 squares; half cover.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "deckBallista"
+      ]
+    },
+    {
+      "id": "armchair",
+      "name": "Wing armchair",
+      "category": "Parlour and lounge",
+      "description": "A deep, buttoned armchair with stuffed roll arms and a carved crest rail.",
+      "module": "parlour",
+      "generator": "PROPS.armchair",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "green",
+            "blue",
+            "violet",
+            "gold",
+            "cream",
+            "leather"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "walnut",
+          "values": [
+            "walnut",
+            "ebony",
+            "gilt"
+          ],
+          "description": "show-wood",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        96,
+        92
+      ],
+      "footprint": [
+        52,
+        58
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "green",
+            "wood": "ebony"
+          },
+          {
+            "color": "leather"
+          },
+          {
+            "color": "cream",
+            "wood": "gilt"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 317952,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "By a hearth, in a study, a noble's chamber or the good corner of an inn. The sitter faces the bottom of the artwork. Blocks its square; can be moved.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "armchair"
+      ]
+    },
+    {
+      "id": "couch",
+      "name": "Carved couch",
+      "category": "Parlour and lounge",
+      "description": "A buttoned couch for two or three with roll arms, carved crest and feet, and loose cushions at the ends.",
+      "module": "parlour",
+      "generator": "PROPS.couch",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "green",
+            "blue",
+            "violet",
+            "gold",
+            "cream",
+            "leather"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "walnut",
+          "values": [
+            "walnut",
+            "ebony",
+            "gilt"
+          ],
+          "description": "show-wood",
+          "kind": "enum"
+        },
+        "seats": {
+          "default": 3,
+          "values": [
+            2,
+            3
+          ],
+          "description": "places to sit",
+          "kind": "enum"
+        },
+        "cushions": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "description": "loose cushions",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        162,
+        92
+      ],
+      "footprint": [
+        118,
+        58
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "seats": 2,
+            "wood": "gilt"
+          },
+          {
+            "color": "leather",
+            "wood": "ebony",
+            "cushions": false
+          },
+          {
+            "color": "green"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 536544,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "Against a wall or facing a hearth across an ornateRug. Two squares long. Half cover; difficult to climb over only if you say so.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "couch"
+      ]
+    },
+    {
+      "id": "chaiseLongue",
+      "name": "Chaise longue",
+      "category": "Parlour and lounge",
+      "description": "A long lounger with a raised, scrolled head end, a tufted seat, a neck roll and a thrown blanket.",
+      "module": "parlour",
+      "generator": "PROPS.chaiseLongue",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "green",
+            "blue",
+            "violet",
+            "gold",
+            "cream",
+            "leather"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "walnut",
+          "values": [
+            "walnut",
+            "ebony",
+            "gilt"
+          ],
+          "description": "show-wood",
+          "kind": "enum"
+        },
+        "throw": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "description": "a blanket over the foot",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        84,
+        142
+      ],
+      "footprint": [
+        42,
+        100
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "violet",
+            "wood": "gilt"
+          },
+          {
+            "color": "green",
+            "throw": false,
+            "wood": "ebony"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 429408,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "A boudoir, a bath-house, a noble's solar, under a window. The head is at the top of the artwork. One by two squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "chaiseLongue"
+      ]
+    },
+    {
+      "id": "fancyChair",
+      "name": "Carved salon chair",
+      "category": "Parlour and lounge",
+      "description": "A light side chair with a tufted seat, slender carved frame and an oval padded back.",
+      "module": "parlour",
+      "generator": "PROPS.fancyChair",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "green",
+            "blue",
+            "violet",
+            "gold",
+            "cream",
+            "leather"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "walnut",
+          "values": [
+            "walnut",
+            "ebony",
+            "gilt"
+          ],
+          "description": "show-wood",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        70,
+        74
+      ],
+      "footprint": [
+        34,
+        38
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "cream",
+            "wood": "gilt"
+          },
+          {
+            "color": "blue",
+            "wood": "ebony"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 186480,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "Round a banquetTable, at a writingDesk, along the wall of a salon or throne room. The sitter faces the bottom of the artwork.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "fancyChair"
+      ]
+    },
+    {
+      "id": "ottoman",
+      "name": "Tufted ottoman",
+      "category": "Parlour and lounge",
+      "description": "A round or square stuffed footstool with a fringed skirt and a deep centre button.",
+      "module": "parlour",
+      "generator": "PROPS.ottoman",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "green",
+            "blue",
+            "violet",
+            "gold",
+            "cream",
+            "leather"
+          ],
+          "description": "upholstery",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "walnut",
+          "values": [
+            "walnut",
+            "ebony",
+            "gilt"
+          ],
+          "description": "show-wood",
+          "kind": "enum"
+        },
+        "shape": {
+          "default": "round",
+          "values": [
+            "round",
+            "square"
+          ],
+          "description": "shape",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        72,
+        72
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "gold"
+          },
+          {
+            "shape": "square",
+            "color": "leather",
+            "wood": "ebony"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 186624,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "In front of an armchair or couch, or as an extra low seat. Under one square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "ottoman"
+      ]
+    },
+    {
+      "id": "ornateRug",
+      "name": "Ornate woven rug",
+      "category": "Parlour and lounge",
+      "description": "A knotted rug with a flowered border and a medallion, a field of blossoms, or stripes of diamonds; faded where feet have passed, with knotted fringes.",
+      "module": "parlour",
+      "generator": "PROPS.ornateRug",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 180,
+          "kind": "bounded",
+          "min": 80,
+          "max": 420,
+          "integer": false,
+          "samples": [],
+          "description": "width"
+        },
+        "h": {
+          "default": 120,
+          "kind": "bounded",
+          "min": 60,
+          "max": 420,
+          "integer": false,
+          "samples": [],
+          "description": "depth"
+        },
+        "tone": {
+          "default": "wine",
+          "values": [
+            "wine",
+            "indigo",
+            "forest",
+            "sand",
+            "plum"
+          ],
+          "description": "colours",
+          "kind": "enum"
+        },
+        "pattern": {
+          "default": "medallion",
+          "values": [
+            "medallion",
+            "blossom",
+            "diamonds"
+          ],
+          "description": "design of the field",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        216,
+        150
+      ],
+      "footprint": [
+        180,
+        120
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {},
+          {
+            "tone": "indigo",
+            "pattern": "blossom"
+          },
+          {
+            "tone": "forest",
+            "pattern": "diamonds",
+            "w": 120,
+            "h": 180
+          },
+          {
+            "tone": "sand",
+            "w": 120,
+            "h": 120
+          },
+          {
+            "tone": "plum",
+            "pattern": "diamonds"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 1166400,
+      "dependencies": [
+        "scenic-brushes",
+        "finish-brushes",
+        "religious"
+      ],
+      "placement": "Under tables, before a hearth, beside beds, in front of a couch. Fringes are on the left and right edges. Does not block.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "ornateRug"
+      ]
+    },
+    {
+      "id": "privySeat",
+      "name": "Privy bench",
+      "category": "Baths and privies",
+      "description": "A scrubbed plank bench with one, two or three seat holes; lids lie over the holes or lean against the back.",
+      "module": "washroom",
+      "generator": "PROPS.privySeat",
+      "type": "prop",
+      "parameters": {
+        "seats": {
+          "default": 1,
+          "kind": "bounded",
+          "min": 1,
+          "max": 3,
+          "integer": true,
+          "samples": [],
+          "description": "number of holes"
+        },
+        "lids": {
+          "default": "open",
+          "values": [
+            "open",
+            "closed",
+            "mixed"
+          ],
+          "description": "lids",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "pale",
+            "dark"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        86,
+        84
+      ],
+      "footprint": [
+        50,
+        42
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "seats": 2,
+            "lids": "mixed"
+          },
+          {
+            "seats": 3,
+            "wood": "pale"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 260064,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Its back to a wall, the wall at the top of the artwork, its centre 24 units inside the wall line. In an outhouse, behind an inn, in a barracks. One square for each seat.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "privySeat"
+      ]
+    },
+    {
+      "id": "garderobe",
+      "name": "Garderobe",
+      "category": "Baths and privies",
+      "description": "A castle privy: a wooden seat let into a slab of stone between two low cheeks, over a shaft in the wall.",
+      "module": "washroom",
+      "generator": "PROPS.garderobe",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "dark",
+          "values": [
+            "oak",
+            "pale",
+            "dark"
+          ],
+          "description": "seat",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        130,
+        130
+      ],
+      "footprint": [
+        76,
+        54
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 608400,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "In a recess or corner of a castle wall, the wall at the top of the artwork, its centre 28 units inside the wall line. One square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "garderobe"
+      ]
+    },
+    {
+      "id": "chamberPot",
+      "name": "Chamber pot",
+      "category": "Baths and privies",
+      "description": "A glazed pot with a broad rim and one handle, bare or under its lid.",
+      "module": "washroom",
+      "generator": "PROPS.chamberPot",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "cream",
+          "values": [
+            "cream",
+            "blue",
+            "brown"
+          ],
+          "description": "glaze",
+          "kind": "enum"
+        },
+        "lid": {
+          "default": false,
+          "values": [
+            true,
+            false
+          ],
+          "description": "covered",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        60,
+        60
+      ],
+      "footprint": [
+        24,
+        22
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "blue",
+            "lid": true
+          },
+          {
+            "color": "brown"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 129600,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Under or beside a bed, behind a screen, in a cell. Under one square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "chamberPot"
+      ]
+    },
+    {
+      "id": "woodenTub",
+      "name": "Wooden bath tub",
+      "category": "Baths and privies",
+      "description": "A coopered tub with iron hoops, lined with linen that hangs over the rim, and a step to climb in by.",
+      "module": "washroom",
+      "generator": "PROPS.woodenTub",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "pale",
+            "dark"
+          ],
+          "description": "staves",
+          "kind": "enum"
+        },
+        "water": {
+          "default": "suds",
+          "values": [
+            "suds",
+            "clear",
+            "petals",
+            "empty"
+          ],
+          "description": "what is in it",
+          "kind": "enum"
+        },
+        "linen": {
+          "default": true,
+          "values": [
+            true,
+            false
+          ],
+          "description": "linen lining",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        150,
+        136
+      ],
+      "footprint": [
+        96,
+        76
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "water": "petals",
+            "wood": "pale"
+          },
+          {
+            "water": "empty",
+            "linen": false,
+            "wood": "dark"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 734400,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Before a hearth, in the bath room of an inn, behind a screen. The step is at the bottom of the artwork. Two by two squares with room to dry off. Blocks its squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "woodenTub"
+      ]
+    },
+    {
+      "id": "copperTub",
+      "name": "Copper bath",
+      "category": "Baths and privies",
+      "description": "A beaten copper bath with a rolled rim, higher at the head, on a wooden cradle.",
+      "module": "washroom",
+      "generator": "PROPS.copperTub",
+      "type": "prop",
+      "parameters": {
+        "metal": {
+          "default": "copper",
+          "values": [
+            "copper",
+            "brass",
+            "silver"
+          ],
+          "description": "metal",
+          "kind": "enum"
+        },
+        "water": {
+          "default": "clear",
+          "values": [
+            "clear",
+            "suds",
+            "petals",
+            "empty"
+          ],
+          "description": "what is in it",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        176,
+        112
+      ],
+      "footprint": [
+        124,
+        58
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "metal": "silver",
+            "water": "petals"
+          },
+          {
+            "metal": "brass",
+            "water": "suds"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 709632,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "In a noble bedroom or a private room of a good inn. The head end is at the left of the artwork. Two by one squares. Blocks its squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "copperTub"
+      ]
+    },
+    {
+      "id": "bathPool",
+      "name": "Sunken bath",
+      "category": "Baths and privies",
+      "description": "A tiled bath let into the floor: a stone coping, a band of coloured tiles, steps at one end and clear water.",
+      "module": "washroom",
+      "generator": "PROPS.bathPool",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 300,
+          "kind": "bounded",
+          "min": 180,
+          "max": 600,
+          "integer": false,
+          "samples": [],
+          "description": "width with coping"
+        },
+        "h": {
+          "default": 200,
+          "kind": "bounded",
+          "min": 120,
+          "max": 420,
+          "integer": false,
+          "samples": [],
+          "description": "depth with coping"
+        },
+        "tile": {
+          "default": "blue",
+          "values": [
+            "blue",
+            "green",
+            "red"
+          ],
+          "description": "tiles",
+          "kind": "enum"
+        },
+        "petals": {
+          "default": false,
+          "values": [
+            true,
+            false
+          ],
+          "description": "petals on the water",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        330,
+        230
+      ],
+      "footprint": [
+        300,
+        200
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {},
+          {
+            "w": 240,
+            "h": 240,
+            "tile": "red",
+            "petals": true
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 2732400,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Bath-houses, palaces, temples. Set into the floor, so it casts no shadow. The steps are at the left of the artwork. Water waist deep; difficult ground.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bathPool"
+      ]
+    },
+    {
+      "id": "washstand",
+      "name": "Washstand",
+      "category": "Baths and privies",
+      "description": "A narrow stand with a basin of water, a jug, soap in a dish and a towel over its rail.",
+      "module": "washroom",
+      "generator": "PROPS.washstand",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "pale",
+            "dark"
+          ],
+          "description": "stand",
+          "kind": "enum"
+        },
+        "china": {
+          "default": "white",
+          "values": [
+            "white",
+            "blue",
+            "copper"
+          ],
+          "description": "basin and jug",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        110,
+        82
+      ],
+      "footprint": [
+        62,
+        34
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "china": "copper",
+            "wood": "dark"
+          },
+          {
+            "china": "blue",
+            "wood": "pale"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 324720,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Against a wall, the wall at the top of the artwork, its centre 20 units inside the wall line. In every bedroom of a good inn. One square.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "washstand"
+      ]
+    },
+    {
+      "id": "towelRack",
+      "name": "Towel shelf",
+      "category": "Baths and privies",
+      "description": "A slatted shelf of folded and rolled towels, with a robe on a peg.",
+      "module": "washroom",
+      "generator": "PROPS.towelRack",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "pale",
+            "dark"
+          ],
+          "description": "shelf",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        140,
+        70
+      ],
+      "footprint": [
+        90,
+        26
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "wood": "dark"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 352800,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Against a wall, the wall at the top of the artwork, its centre 16 units inside the wall line. One and a half squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "towelRack"
+      ]
+    },
+    {
+      "id": "bathBoiler",
+      "name": "Bath boiler",
+      "category": "Baths and privies",
+      "description": "A copper boiler set in a brick firebox: rivets, a lid with a handle, a spout with a tap and a glowing stoke hole.",
+      "module": "washroom",
+      "generator": "PROPS.bathBoiler",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        130,
+        140
+      ],
+      "footprint": [
+        72,
+        80
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 655200,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "In the corner or against the wall of a bath room or laundry, the wall at the top of the artwork. The stoke hole is at the bottom. One and a half squares. Blocks its squares.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bathBoiler"
+      ]
+    },
+    {
+      "id": "bathStool",
+      "name": "Bath stool and bucket",
+      "category": "Baths and privies",
+      "description": "A low stool with soap, sponge and a scrubbing brush, and a pail with its ladle beside it.",
+      "module": "washroom",
+      "generator": "PROPS.bathStool",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        100,
+        100
+      ],
+      "footprint": [
+        58,
+        38
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 360000,
+      "dependencies": [
+        "scenic-brushes"
+      ],
+      "placement": "Beside a tub or at the edge of a pool. Under one square; easily kicked over.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "bathStool"
       ]
     }
   ]

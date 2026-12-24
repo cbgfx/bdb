@@ -12,6 +12,8 @@
    large floor shows the same artwork. A kind's cast shadow is kept apart from its
    artwork and always falls the same way, so a turned rock still has its shadow
    below and to the right.
+   The library's look is ink outline and flat colour. Only a kind that sets finish: 0 to 1 gets the soft painted finish
+   (paintedFinish below) and the richer cloth and metal of L.fine (engine/paint.js); the royal set does.
    L.reuse: the library's ground, walls and props use reusable artwork. On by
    default on every floor; reuse:false on a floor turns it off, reuse:true turns it on
    for a single room without floors. Off, every function paints exactly as before.
@@ -53,6 +55,42 @@ const canonicalArtworkOptions=o=>JSON.stringify(o,(_,v)=>{
  return Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]]));
 });
 function keyOf(K,name,o){const c=K.key?K.key(o):Object.fromEntries(Object.entries(o).filter(([k])=>k!=='rot'&&k!=='scale'&&k!=='v'));return name+':'+canonicalArtworkOptions(c)}
+/* THE PAINTED FINISH, given to a kind that sets finish, once its own painter is done (colour only; outline, material and size stay).
+   Each inked shape is rounded: lit from the upper left, darker toward its outline and lower right. Fine brush strokes follow the
+   grain and the edges. Glowing parts stay clean, metal gets more contrast. k: strength; dir: how much of the light has a direction
+   (less for pieces that are turned any way). A picture painted directly on a floor (reuse off) never passes here */
+function boxBlur(src,w,h,r){r=Math.max(1,r|0);const t=new Float32Array(src.length),o=new Float32Array(src.length),n=2*r+1;
+ for(let y=0;y<h;y++){let s=0;const q=y*w;for(let x=-r;x<=r;x++)s+=src[q+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){t[q+x]=s/n;s+=src[q+Math.min(w-1,x+r+1)]-src[q+Math.max(0,x-r)]}}
+ for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/n;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+ return o}
+function paintedFinish(L,[bx,by,w,h],k=1,dir=1){
+ if(w<4||h<4||!(k>0))return;
+ const A=L.a.getImageData(bx,by,w,h),d=A.data,M=L.m.getImageData(bx,by,w,h).data,N=w*h,lum=new Float32Array(N),D=new Float32Array(N),H=new Float32Array(N);
+ for(let i=0,p=0;i<N;i++,p+=4){const l=d[p]*.3+d[p+1]*.55+d[p+2]*.15;lum[i]=l;H[i]=M[p]*(M[p+3]/255);D[i]=d[p+3]<90||(l<30&&d[p+3]>150)?0:1e3}
+ // distance to the nearest ink line or edge, then a rounded profile over the first units
+ const s2=1.414;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=D[i];if(!v)continue;if(!x||!y||x===w-1||y===h-1){D[i]=1;continue}v=Math.min(v,D[i-1]+1,D[i-w]+1,D[i-w-1]+s2,D[i-w+1]+s2);D[i]=v}
+ for(let y=h-2;y>0;y--)for(let x=w-2;x>0;x--){const i=y*w+x;let v=D[i];if(!v)continue;D[i]=Math.min(v,D[i+1]+1,D[i+w]+1,D[i+w+1]+s2,D[i+w-1]+s2)}
+ const reach=13;let P=new Float32Array(N);for(let i=0;i<N;i++){const u=1-Math.min(1,D[i]/reach);P[i]=Math.sqrt(1-u*u)}P=boxBlur(boxBlur(P,w,h,2),w,h,2);
+ // how rounded its surroundings are: a thin blade is compared with itself, so it does not turn dark
+ const cover=new Float32Array(N);for(let i=0;i<N;i++)cover[i]=D[i]>0?1:0;const near=boxBlur(P,w,h,9),C=boxBlur(cover,w,h,9);
+ const HB=boxBlur(boxBlur(H,w,h,3),w,h,3),LB=boxBlur(lum,w,h,1);
+ // which way the strokes run: along the grain and the edges (structure tensor of the brightness)
+ const jx=new Float32Array(N),jy=new Float32Array(N),jz=new Float32Array(N),noise=new Float32Array(N);
+ for(let i=0;i<N;i++)noise[i]=R();
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,gx=LB[i+1]-LB[i-1],gy=LB[i+w]-LB[i-w];jx[i]=gx*gx;jy[i]=gy*gy;jz[i]=gx*gy}
+ const X=boxBlur(jx,w,h,5),Y=boxBlur(jy,w,h,5),Z=boxBlur(jz,w,h,5);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=i*4;if(d[p+3]<8)continue;const glow=M[p+2]/255,shine=M[p+1]/255,on=(1-Math.min(1,glow*2.2))*k;if(on<=.02)continue;
+  const x0=x?i-1:i,x1=x<w-1?i+1:i,y0=y?i-w:i,y1=y<h-1?i+w:i;
+  const form=-((P[x1]-P[x0])*.75+(P[y1]-P[y0]))*-1,rel=((HB[x1]-HB[x0])*.75+(HB[y1]-HB[y0]))/255;
+  let v=dir*(form*1.55+rel*1.8)+(P[i]-Math.min(.72,near[i]/Math.max(.05,C[i])*.9))*.34*(1.35-.35*dir);
+  const a=.5*Math.atan2(2*Z[i],X[i]-Y[i])+Math.PI/2,cx=Math.cos(a),cy=Math.sin(a);let s=0,n=0;
+  for(let q=-6;q<=6;q++){const u=Math.round(x+cx*q),t=Math.round(y+cy*q);if(u<0||t<0||u>=w||t>=h)continue;s+=noise[t*w+u];n++}
+  if(D[i]>0)v+=(s/n-.5)*(shine>.55?.42:.72);
+  v=Math.max(-.62,Math.min(.5,v*(shine>.55?1.3:1)))*on;
+  if(v>0){v*=.8;d[p]+=(255-d[p])*v*.62+d[p]*v*.3;d[p+1]+=(236-d[p+1])*v*.52+d[p+1]*v*.3;d[p+2]+=(200-d[p+2])*v*.42+d[p+2]*v*.26}
+  else{const m=1+v;d[p]=d[p]*m+16*-v;d[p+1]=d[p+1]*m*(1+v*.1)+7*-v;d[p+2]=d[p+2]*(1+v*.86)+20*-v}}
+ L.a.putImageData(A,bx,by);
+}
 /* variant i of a kind with options o: {a, m, box, s (shadow, or null), sbox, w, h}, trimmed to what was painted. Made once, never during the random sequence of a map */
 function variant(name,o,i){
  const K=REUSE.kinds[name];if(!K)throw Error('No reusable artwork called '+name);
@@ -60,10 +98,11 @@ function variant(name,o,i){
  const key=keyOf(K,name,o),entry=JSON.stringify(['variant',key,i]);let set=REUSE.sets.get(key);if(!set)REUSE.sets.set(key,set=[]);if(set[i]){touchReuse(entry);return set[i]}
  const t=performance.now(),wasQ=Q,wasSeed=seed,rec=STAMPS.rec;let [w,h]=boxOf(K,o);
  Q=2;STAMPS.rec=null;let v,bytes;   // what is painted inside a picture is not placed on the floor
- try{for(let grown=0;!v;grown++){reseed(hashText(key)+i*7919);const L=layer(w,h,CPU),S=document.createElement('canvas');S.q=1;S.width=w;S.height=h;L.s=S.getContext('2d',CPU);L.s.lineJoin=L.s.lineCap='round';
+ try{for(let grown=0;!v;grown++){reseed(hashText(key)+i*7919);const L=layer(w,h,CPU),S=document.createElement('canvas');S.q=1;S.width=w;S.height=h;L.s=S.getContext('2d',CPU);L.s.lineJoin=L.s.lineCap='round';L.fine=K.finish>0;
   at(L,w/2,h/2,()=>K.make(L,o,i));
   const b=paintedBox([L.a.canvas,L.m.canvas])||[0,0,1,1],sb=paintedBox([S]);
   if(grown<3&&[[b,2*w,2*h],[sb,w,h]].some(([r,W,H])=>r&&(!r[0]||!r[1]||r[0]+r[2]>=W||r[1]+r[3]>=H))){w=Math.ceil(w*.75)*2;h=Math.ceil(h*.75)*2;L.a.canvas.width=L.m.canvas.width=0;continue}   // cut off: once more on a larger canvas
+  if(L.fine)paintedFinish(L,b,K.finish,K.turn>1?.45:1);
   const u=(r,k)=>[r[0]/k-w/2,r[1]/k-h/2,r[2]/k,r[3]/k];   // trimmed; box and sbox in units from the centre
   v={id:key+'#'+i,name,a:settled(L.a.canvas,b),m:settled(L.m.canvas,b),box:u(b,Q),s:sb&&settled(S,sb),sbox:sb&&u(sb,1),w,h};bytes=b[2]*b[3]*8+(sb?sb[2]*sb[3]*4:0)}}   // the shadow is blurred anyway: one pixel a unit
  finally{Q=wasQ;seed=wasSeed;STAMPS.rec=rec}

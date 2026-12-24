@@ -32,18 +32,22 @@ registerScenicProp('stalactites',{cat:'cavern',name:'Stalactites (overhead)',des
  make:(L,o)=>{for(let i=0;i<10;i++){const a=R()*TAU,d=rr(0,50),x=Math.cos(a)*d,y=Math.sin(a)*d,r=rr(4,9),p=ScenicBrush.blobPath(x,y,r*1.6,9,.25);
    fill(L,p,'#0a0a1430','rgba(136,170,0,.19)');fill(L,circle(x,y,r*.5),'#dfe8ea50','rgba(146,255,0,.31)');ink(L,circle(x,y,r*.75),.8,'#eef2ee50','rgba(150,150,0,.31)')}}});
 
-registerScenicProp('cavePillar',{cat:'cavern',name:'Cave column',desc:'A stalagmite grown into the ceiling: a fluted column rising from a draped flowstone base.',
+registerScenicProp('cavePillar',{cat:'cavern',name:'Cave column',desc:'A stalagmite grown into the ceiling: a fluted column on spreading skirts of flowstone, broken through at the top, where it met the ceiling.',
  params:{tone:{def:'limestone',values:Object.keys(CAVE),desc:'mineral colour'}},n:4,box:180,shade:[16,24],foot:[110,110],
  place:'Free-standing in large caverns, or at a passage edge. Blocks movement and sight: give it occludeRun or a hit circle if it matters. Two squares.',
- make:(L,o)=>{const tones=CAVE[o.tone||'limestone'],c=pick(tones),R0=rr(46,54);
-  ScenicBrush.tallShadow(L,0,0,R0*.7,R0*2.4);
-  const base=ScenicBrush.blobPath(0,0,R0*1.2,18,.1);fill(L,base,rgb(c,.62),mat(150,60));
-  clipTo(L,base,()=>{for(let i=0;i<34;i++){const a=i/34*TAU+rr(-.04,.04),r1=R0*rr(1.05,1.25);ink(L,line([Math.cos(a)*R0*.5,Math.sin(a)*R0*.5],[Math.cos(a)*r1,Math.sin(a)*r1]),rr(2.5,4.5),i%2?rgb(c,.45):rgb(c,.9),mat(i%2?140:176,90))}
-   ink(L,ScenicBrush.blobPath(0,0,R0*.95,16,.05),3,'#1a121c40')});ink(L,base,1.6);
-  {const p=ScenicBrush.blobPath(-3,-4,R0*.8,16,.05);ScenicBrush.dome(L,p,-3,-4,R0*.8,c,{top:215,shine:90,hi:1.3,lo:.6});ink(L,p,1.3,'#1a121c90')}
-  const top=ScenicBrush.blobPath(-10,-13,R0*.56,14,.05);ScenicBrush.dome(L,top,-10,-13,R0*.56,c,{top:255,shine:120,hi:1.55,lo:.85});
-  clipTo(L,top,()=>{for(let i=0;i<16;i++){const a=i/16*TAU;ink(L,line([-10+Math.cos(a)*R0*.12,-13+Math.sin(a)*R0*.12],[-10+Math.cos(a)*R0*.6,-13+Math.sin(a)*R0*.6]),1.2,'#1a121c30')}});
-  ink(L,top,1.4,'#1a121c90');fill(L,circle(-20,-24,3.5),'#fffaf090',mat(255,255))}});
+ make:(L,o)=>{const tones=CAVE[o.tone||'limestone'],c=pick(tones),R0=rr(46,52);ScenicBrush.tallShadow(L,0,0,R0*.7,R0*2.4);
+   // seen from above: uneven terraces of flowstone stepping up and inward, their rims dripping, to a shaft cut through where the ceiling would be
+   const a0=R()*TAU,lean=(r,j,k)=>smooth(Array.from({length:16},(_,i)=>{const a=i/16*TAU,d=r*(1+.09*Math.sin(2*a+a0)+.06*Math.sin(3*a-a0*2+k)+rr(-j,j));return[Math.cos(a)*d-k*2.2,Math.sin(a)*d-k*2.8]}));
+   const step=(r,k,v,top,drop)=>{const p=lean(r,.045,k),x=-k*2.2,y=-k*2.8;dropShadow(L,p,drop);fill(L,p,rgb(c,v),mat(top,60));clipTo(L,p,()=>{
+     // flat light on the upper left, flat shade on the lower right
+     L.a.save();L.a.translate(-r*.13,-r*.16);const e=box(-200,-200,400,400);e.addPath(lean(r*.98,.03,k));L.a.fillStyle='rgba(26,12,30,.27)';L.a.fill(e,'evenodd');L.a.restore();
+     // flutes: short uneven runs down from the rim, some with a lit edge
+     for(let i=0,g=0,b=0;i<r*.36;i++){if(!g--){g=1+(R()*4|0);b=R()*TAU}b+=rr(.09,.17);const a=b,l=r*rr(.05,.24),q=line([x+Math.cos(a)*r*1.12,y+Math.sin(a)*r*1.12],[x+Math.cos(a+rr(-.04,.04))*(r*.99-l),y+Math.sin(a)*(r*.99-l)]);ink(L,q,rr(1.1,2.1),'#1a1016b8',mat(top-26,20));if(Math.cos(a+2.3)>.1){L.a.save();L.a.translate(1.7,.9);ink(L,q,1,'rgba(255,242,214,.4)');L.a.restore()}}
+     for(let i=0;i<r/4;i++){const a=R()*TAU,d=r*Math.sqrt(R())*.9;fill(L,circle(x+Math.cos(a)*d,y+Math.sin(a)*d,rr(.7,1.6)),R()<.6?'#1a101680':rgb(c,1.3))}});ink(L,p,2.1)};
+   step(R0*1.2,0,.64,132,8);step(R0*.95,1,.82,162,7);step(R0*.73,2,.98,192,8);
+   const X=-7,Y=-9,p=lean(R0*.5,.03,3.2),g=ScenicBrush.blobPath(X,Y,R0*.4,14,.05);dropShadow(L,p,15);fill(L,p,rgb(c,.76),mat(236,40));ink(L,p,2);
+   // the break: facets of pale, crystalline rock, never rings
+   const f=poly(ngon(9,R0*.41,R()*TAU).map(v=>[X+v[0]*rr(.84,1.1),Y+v[1]*rr(.84,1.1)]));fill(L,f,rgb(c,1.14),mat(250,70));clipTo(L,f,()=>{const u=[X+rr(-5,5),Y+rr(-5,5)],w=ngon(5,R0*.6,R()*TAU).map(v=>[X+v[0],Y+v[1]]);w.forEach((v,k)=>{const z=w[(k+1)%5],a=Math.atan2((v[1]+z[1])/2-Y,(v[0]+z[0])/2-X),q=poly([u,v,z]);fill(L,q,Math.cos(a+2.3)>0?'rgba(255,246,226,.26)':'rgba(30,14,32,.24)');ink(L,line(u,v),1.2,'#1a1016a0')});for(let k=0;k<7;k++){const x=X+rr(-15,15),y=Y+rr(-15,15),r=rr(1,2.2);fill(L,poly([[x,y-r*1.5],[x+r,y],[x,y+r*1.5],[x-r,y]]),'#fffaf0c0',mat(255,250))}});ink(L,f,1.5)}});
 
 registerScenicProp('flowstone',{cat:'cavern',name:'Flowstone',desc:'A sheet of mineral poured across the floor in rows of scalloped terraces, wet and glistening.',
  params:{tone:{def:'limestone',values:Object.keys(CAVE),desc:'mineral colour'}},n:4,box:[210,170],turn:TAU,mirror:true,foot:[170,130],

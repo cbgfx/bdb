@@ -73,17 +73,25 @@ registerScenicProp('skull',{cat:'crypt',name:'Skull',desc:'A single human skull,
 registerScenicProp('skeleton',{cat:'crypt',name:'Skeleton',desc:'The bones of a person lying where they fell: skull, ribs, spine, pelvis and limbs, a little disarranged.',
  params:{gear:{def:'none',values:['none','sword','rags'],desc:'something left with the body'}},n:4,box:[110,160],turn:TAU,mirror:true,foot:[70,120],gallery:[{gear:'sword'},{gear:'rags'}],
  place:'Dead ends, trapped corridors, beside a fallen door, in an open coffin. Does not block. One square by two; head at the top.',
- make:(L,o)=>{const j=()=>rr(-3,3),g=o.gear||'none';
-  if(g==='rags'){const p=ScenicBrush.blobPath(0,4,24,12,.25,40);cloth(L,p,-26,-38,52,84,[92,80,70],140);ink(L,p,1.4,'#1a1210')}
-  ScenicBrush.softShadow(L,box(-26,-50,52,104,20),12,'#0008');
-  cbSkull(L,j(),-42,1.05,rr(-.4,.4));
-  ink(L,line([0,-30],[j(),-8],[0,14]),3,'#cfc2a0',mat(176));for(let i=0;i<6;i++){const y=-26+i*5.4,l=16-Math.abs(i-2)*1.6;for(const s of[-1,1])ink(L,line([0,y],[s*l*.7,y+2],[s*l,y+6]),1.8,BONE,mat(196,40))}
-  const pv=smooth([[-12,12],[0,10],[12,12],[10,22],[0,20],[-10,22]]);fill(L,pv,BONE,mat(200,40));ink(L,pv,1.4);fill(L,circle(-6,17,2.2),'#1a1214');fill(L,circle(6,17,2.2),'#1a1214');
-  for(const s of[-1,1]){const sh=[s*14,-28],el=[s*(18+j()),-6+j()],wr=[s*(16+j()*2),14+j()];cbBone(L,(sh[0]+el[0])/2,(sh[1]+el[1])/2,10,Math.atan2(el[1]-sh[1],el[0]-sh[0]),1.6);cbBone(L,(el[0]+wr[0])/2,(el[1]+wr[1])/2,9,Math.atan2(wr[1]-el[1],wr[0]-el[0]),1.3);
-   for(let k=0;k<4;k++)ink(L,line(wr,[wr[0]+rr(-5,5),wr[1]+rr(3,7)]),.9,BONE);
-   const hp=[s*8,22],kn=[s*(10+j()),42+j()],ft=[s*(9+j()*2),60];cbBone(L,(hp[0]+kn[0])/2,(hp[1]+kn[1])/2,9,Math.atan2(kn[1]-hp[1],kn[0]-hp[0]),2.2);cbBone(L,(kn[0]+ft[0])/2,(kn[1]+ft[1])/2,8,Math.atan2(ft[1]-kn[1],ft[0]-kn[0]),1.8)}
-  if(g==='sword')at(L,26,6,()=>{const bl=poly([[-2.6,-34],[2.6,-34],[2.4,30],[0,36],[-2.4,30]]);dropShadow(L,bl,5);fill(L,bl,rgb(TONE.iron,1.15),mat(220,230));ink(L,line([0,-30],[0,30]),.8,'#ffffff70');ink(L,bl,1.4);
-   iron(L,line([-10,-34],[10,-34]),3,214);ink(L,line([0,-35],[0,-48]),4.6,INK,mat(180));ink(L,line([0,-35],[0,-47]),2.6,'#5a3a24',mat(200,30));fill(L,circle(0,-49,3),rgb(TONE.iron),mat(226,220))},.22)}});
+ make:(L,o)=>at(L,0,-3,()=>{const g=o.gear||'none',side=R()<.5?-1:1;
+   if(g==='rags'){const p=ScenicBrush.blobPath(0,6,25,13,.2,42);fill(L,p,'#5c5046',mat(136,6));clipTo(L,p,()=>{for(let i=0;i<9;i++){const x=rr(-22,22),q=new Path2D();q.moveTo(x,-40);q.quadraticCurveTo(x+rr(-9,9),0,x+rr(-5,5),50);ink(L,q,1.6,i%2?'#2a201cb0':'#8a7a68a0')}});ink(L,p,1.8)}
+   ScenicBrush.softShadow(L,smooth([[-9,-52],[9,-52],[17,-26],[14,14],[14,58],[-14,58],[-14,14],[-17,-26]]),8,'#0007');
+   const stroke=(p,w)=>{ink(L,p,w+1.9,INK,mat(170));ink(L,p,w,BONE,mat(204,40))},bone=(a,b,w)=>cbBone(L,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(2,Math.hypot(b[0]-a[0],b[1]-a[1])/2-3.6),Math.atan2(b[1]-a[1],b[0]-a[0]),w),pair=(a,b,w)=>{const t=Math.atan2(b[1]-a[1],b[0]-a[0]),x=-Math.sin(t)*2.1,y=Math.cos(t)*2.1;stroke(line([a[0]-x,a[1]-y],[b[0]-x*.6,b[1]-y*.6]),w*.8);stroke(line([a[0]+x,a[1]+y],[b[0]+x*.6,b[1]+y*.6]),w)};
+   const fan=(p,t,n,l,sp)=>{stroke(circle(...p,1.5),1.6);for(let i=0;i<n;i++){const a=t+(i-(n-1)/2)*sp,e=l*(1-Math.abs(i-(n-1)/2)*.09)*rr(.9,1.08);stroke(line([p[0]+Math.cos(a)*2.6,p[1]+Math.sin(a)*2.6],[p[0]+Math.cos(a+.06)*e*.55,p[1]+Math.sin(a+.06)*e*.55],[p[0]+Math.cos(a+rr(-.15,.25))*e,p[1]+Math.sin(a+.15)*e]),1.15)}};
+   // legs and arms first, the trunk over their joints
+   for(const s of[-1,1]){const hp=[s*8.5,20],kn=[s*(12+rr(-2,4)+(s===side?5:0)),40+rr(-2,1)],ft=[s*(10+rr(-2,4)),61+rr(-2,1)];pair(kn,ft,2);fan([ft[0]+s*.8,ft[1]+2],TAU/4-s*rr(.25,.6),5,8.5,.2);bone(hp,kn,1.9);fill(L,circle(...kn,2.5),BONE,mat(214,40));ink(L,circle(...kn,2.5),1.2);
+    const sh=[s*15.5,-27],el=s===side?[s*rr(25,28),-12+rr(-3,3)]:[s*rr(20,23),-7+rr(-2,2)],wr=s===side?[s*rr(27,31),-31+rr(-4,3)]:[s*rr(18,24),12+rr(-2,3)];pair(el,wr,1.7);fan(wr,Math.atan2(wr[1]-el[1],wr[0]-el[0])+rr(-.2,.2),5,9,.27);bone(sh,el,1.6)}
+   // shoulder blades and the dark of the chest under the ribs
+   for(const s of[-1,1]){const q=smooth([[s*6,-28],[s*15,-29],[s*14,-22],[s*8,-13]]);fill(L,q,rgb(BONEK,.72),mat(170,30));ink(L,q,1.3)}const ch=smooth([[-6,-29],[6,-29],[13,-20],[13,-8],[7,1],[-7,1],[-13,-8],[-13,-20]]);fill(L,ch,'rgba(24,14,20,.72)');
+   // pelvis
+   for(const s of[-1,1]){const q=smooth([[s*2,12],[s*9,8.5],[s*13.5,12],[s*11.5,18],[s*8,20],[s*7,24.5],[s*2.6,23.6],[s*4.4,18]]);fill(L,q,BONE,mat(202,40));ink(L,q,1.6);fill(L,circle(s*6.6,20.4,1.5),'#1a1014')}
+   for(let y=-34;y<11;y+=4.2){const q=box(-2.5,y,5,3.5,1.2);fill(L,q,rgb(BONEK,.92),mat(190,30));ink(L,q,1.1)}{const q=poly([[-3.4,10],[3.4,10],[0,20]]);fill(L,q,BONE,mat(204,40));ink(L,q,1.3)}
+   // ribs sweep down from the spine and forward to the breastbone
+   for(let i=6;i>=0;i--){const y=-28+i*4.1,w=[9,12,13.6,14.2,14,12.6,10][i];for(const s of[-1,1]){const q=new Path2D();q.moveTo(s*2.4,y);q.bezierCurveTo(s*w*.9,y-3.4,s*(w+1.6),y+3,s*(w-.6),y+5.6);if(i<5)q.quadraticCurveTo(s*w*.6,y+7.6,s*2.6,y+4.6);stroke(q,1.7)}}
+   {const q=poly([[-2.8,-27],[2.8,-27],[1.7,-22],[2.2,-10],[0,-5.6],[-2.2,-10],[-1.7,-22]]);fill(L,q,BONE,mat(214,40));ink(L,q,1.3)}for(const s of[-1,1]){const q=new Path2D();q.moveTo(s*2.4,-27.6);q.quadraticCurveTo(s*9,-32,s*15.5,-28);stroke(q,1.8)}
+   cbSkull(L,rr(-1.5,1.5),-44,1.06,rr(-.35,.35));
+   if(g==='sword')at(L,-side*31,10,()=>{const bl=poly([[-2.8,-34],[2.8,-34],[2.5,28],[0,36],[-2.5,28]]);dropShadow(L,bl,5);fill(L,bl,rgb(TONE.iron,1.2),mat(220,230));fill(L,poly([[0,-34],[2.8,-34],[2.5,28],[0,36]]),'rgba(20,20,40,.28)');ink(L,line([0,-31],[0,26]),.9,'#ffffff90');ink(L,bl,1.6);
+    iron(L,line([-9,-35],[9,-35]),3,214);ink(L,line([0,-37],[0,-47]),4.8,INK,mat(180));ink(L,line([0,-37],[0,-46]),2.8,'#6a4428',mat(200,30));fill(L,circle(0,-49,3.2),rgb(TONE.iron),mat(226,220));ink(L,circle(0,-49,3.2),1.2)},-side*.2)},0,.88)});
 
 registerScenicProp('ossuaryNiche',{cat:'crypt',name:'Ossuary niche',desc:'A wall niche packed with skulls set in rows between stacked long bones, as in a catacomb.',
  n:3,box:[160,80],foot:[130,44],

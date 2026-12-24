@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build,artworkSources} from './build.mjs';
-import {buildGallery,manifest,validateManifest} from './asset-gallery.mjs';
+import {buildGallery,manifest,search,validateManifest} from './asset-gallery.mjs';
+import {searchAssets} from './asset-search.mjs';
 import {launch} from './browser.mjs';
 import {testArtifacts} from './test-artifacts.mjs';
 
@@ -39,6 +40,15 @@ assert.doesNotMatch(selected,/PROPS\.tavernCounter/);
 assert.deepEqual(artworkSources(['stairs']),[]);
 assert.deepEqual(artworkSources(['codex.barred-gate']),artworkSources(['barredGate']));
 assert.match(artworkSources(['alchemistBench']).join('\n'),/PROPS\.openBook\s*=/);
+const find=(q,n=1)=>searchAssets(manifest.assets,search,q).hits.slice(0,n).map(h=>h.a.id),strong=q=>searchAssets(manifest.assets,search,q).hits.filter(h=>h.score>=6).map(h=>h.a.id);
+assert.deepEqual(find('gears',2).includes('gear'),true);
+assert.ok(strong('carpet').includes('rug')&&strong('throne')[0]==='throne');
+assert.deepEqual(find('ship wheel'),['shipHelm']);
+assert.ok(!strong('ice').includes('diceCards')&&!strong('cart').includes('ingotStack'),'whole words, not pieces of words');
+assert.deepEqual(searchAssets(manifest.assets,search,'Throne Room').settings,['throne room']);
+assert.ok(strong('jail').includes('ironCage')&&strong('jail').includes('bedroll'),'a setting brings what suits it');
+assert.deepEqual(find('zzz'),[]);
+console.log('PASS asset search');
 const {output,bytes}=buildGallery(path.join(out,'gallery.html'));
 const report={...summary,galleryBytes:bytes};
 const d=await launch(output,{ready:'galleryReady',shots:out,width:1440,height:1000});
@@ -112,6 +122,7 @@ try{
       paired(v.a,v.m,a.id,a.baseRole==='shadow'?v.s:null);
      }
      const key=keyOf(K,a.id,{});
+     REUSE.sets.delete(key);   // two fresh paintings, each read once: Chrome rounds translucent pixels differently on a second read of one canvas
      const v=variant(a.id,{},0),h=paired(v.a,v.m,a.id+' deterministic',a.baseRole==='shadow'?v.s:null);
      REUSE.sets.delete(key);
      reseed(994);
@@ -144,6 +155,10 @@ try{
  assert.equal(await d.ev(`(()=>{
   $('search').value='portcullis';$('search').dispatchEvent(new Event('input'));
   return articles.children.length===1&&articles.innerText.includes('portcullis');
+ })()`),true);
+ assert.equal(await d.ev(`(()=>{const pick=(q,c)=>{$('search').value=q;$('category').value=c;$('category').dispatchEvent(new Event('change'));return parseInt($('count').textContent)};
+  const prison=pick('','setting:prison'),bench=pick('bench','setting:prison'),lights=pick('','category:Lighting fixtures');pick('portcullis','');
+  return prison>10&&bench===1&&lights>5;
  })()`),true);
  await d.ev(`document.querySelector('.controls button').click()`);
  await d.sleep(750);await d.shot('portcullis-motion');

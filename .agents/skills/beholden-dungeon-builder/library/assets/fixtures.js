@@ -7,15 +7,21 @@
    The canonical library already has torch (a wall cup seen from above), candles, lantern and brazier. */
 const WAX=[[236,222,184],[226,210,170],[244,236,214]];
 
-registerScenicProp('wallTorch',{cat:'lighting',name:'Wall torch',desc:'A pitch torch in an iron bracket fixed to the wall: back plate, a forged arm and a ring cup, the wrapped head angled out into the room.',
+registerScenicProp('wallTorch',{cat:'lighting',name:'Wall torch',desc:'A pitch torch seated in an iron wall bracket: a riveted back plate, two forged arms and two collars round the shaft, the wrapped head burning in an iron basket.',
  params:{metal:{def:'iron',values:['iron','bronze'],desc:'bracket metal'}},n:3,box:[70,80],foot:[40,52],gallery:[{metal:'bronze'}],
  flames:()=>[[0,20,.62]],
- place:'On a wall line, wall at the top of the artwork. Every 3 or 4 squares along a corridor. Flame at CB.flames; one light each.',
+ place:'Against a wall, the wall at the top of the artwork: its centre 24 units inside the wall line, so that the back plate touches the stone. Every 3 or 4 squares along a corridor. Flame at CB.flames; one light each.',
  make:(L,o)=>{const t=o.metal==='bronze'?TONE.bronze:TONE.iron,met=(p,w,h)=>metal(L,p,w,h,t,o.metal==='bronze'?'#ffdc9a9c':'#dfe6f59c');
-  const pl=box(-12,-26,24,14,2);dropShadow(L,pl,6);ScenicBrush.metalFill(L,pl,t,{b:[-12,-26,24,14],top:230});for(const x of[-7,7])fill(L,circle(x,-19,1.8),'#140c08',mat(200));
-  ScenicBrush.softShadow(L,line([0,-12],[0,8],[3,20]),8,'#000a');met(line([0,-14],[0,4]),4,226);met(circle(0,6,6),2.6,232);
-  const stick=line([0,2],[1.5,14]);ink(L,stick,6,INK,mat(150));ink(L,stick,4,'#6a4a2c',mat(200,10));
-  const head=ScenicBrush.blobPath(1.5,17,7.5,9,.12,6.5);fill(L,head,'#2a1c14',mat(206,20));clipTo(L,head,()=>{for(let i=0;i<5;i++)ink(L,line([-6,12+i*2.4],[9,14+i*2.4]),1.2,'#5a3c22c0');fill(L,circle(2,17,4),'#ff8a30',mat(150,0,230))});ink(L,head,1.4)}});
+   // back plate flat on the wall, two forged arms reaching out from it
+   const pl=slab(-14,-26,28,9,.4,2);dropShadow(L,pl,6);ScenicBrush.metalFill(L,pl,t,{b:[-14,-26,28,9],top:214});for(const x of[-10.5,10.5]){fill(L,circle(x,-21.5,1.9),rgb(t,1.3),mat(224,200));ink(L,circle(x,-21.5,1.9),1)}
+   ScenicBrush.softShadow(L,box(-9,-14,18,42,7),9,'#000b');
+   for(const s of[-1,1]){const p=new Path2D();p.moveTo(s*9,-18);p.bezierCurveTo(s*11.5,-12,s*11,-3,s*6,3);met(p,2.1,206)}
+   // the shaft is seated in the bracket, held by two riveted collars
+   const st=poly([[-3.4,-17],[3.4,-17],[5,11],[-5,11]]);dropShadow(L,st,6);wood(L,st,-5,-17,10,28,[126,84,50],{top:214,ink:1.8,knots:0});
+   for(const[y,w]of[[-13,5.4],[3.4,6.6]]){met(line([-w,y],[w,y]),2.6,228);for(const s of[-1,1]){fill(L,circle(s*w,y,2.1),rgb(t,1.25),mat(236,200));ink(L,circle(s*w,y,2.1),1)}}
+   // head: pitch-soaked wrapping glowing inside an iron basket
+   const h=ScenicBrush.blobPath(0,19,10,11,.07,10.5);dropShadow(L,h,8);fill(L,h,'#4a2a18',mat(222,12));clipTo(L,h,()=>{for(let i=-3;i<4;i++){const q=new Path2D();q.moveTo(-12,17+i*4.4);q.quadraticCurveTo(0,22+i*4.4,12,15+i*4.4);ink(L,q,1.5,'#1c0e08c0')}fill(L,ScenicBrush.blobPath(0,20,6.4,9,.16),'#e8621c',mat(190,0,220));fill(L,ScenicBrush.blobPath(0,20,3.6,8,.16),'#ffc85a',mat(190,0,250))});ink(L,h,1.8);
+   for(const s of[-1,1]){const p=new Path2D();p.moveTo(s*4.4,8);p.bezierCurveTo(s*13,11,s*13,24,s*6.5,28);met(p,1.6,240)}}});
 
 registerScenicProp('standingTorch',{cat:'lighting',name:'Standing torch',desc:'A tall iron torch stand on three splayed feet, its basket head packed with burning pitch.',
  n:3,box:90,foot:[50,50],flames:()=>[[0,0,.78]],
@@ -24,30 +30,18 @@ registerScenicProp('standingTorch',{cat:'lighting',name:'Standing torch',desc:'A
   const bk=circle(0,0,11);fill(L,bk,'#120c0c',mat(160));for(let i=0;i<8;i++){const a=i/8*TAU;iron(L,line([Math.cos(a)*5,Math.sin(a)*5],[Math.cos(a)*12,Math.sin(a)*12]),1.8,230)}
   iron(L,circle(0,0,12),2.6,236);clipTo(L,circle(0,0,9),()=>{for(let i=0;i<9;i++){const x=rr(-7,7),y=rr(-7,7),p=ScenicBrush.blobPath(x,y,rr(2,3.5),6,.3);fill(L,p,R()<.5?'#ff7a24':'#3a2216',mat(150,0,R()<.5?230:20))}})}});
 
-registerScenicProp('candelabra',{cat:'lighting',name:'Candelabra',desc:'A five-branched brass candelabra seen from above: curving arms from a central stem, a drip pan under each candle, three clawed feet.',
- params:{metal:{def:'brass',values:['brass','silver','iron'],desc:'finish'}},n:3,box:110,foot:[84,60],gallery:[{metal:'silver'},{metal:'iron'}],
- flames:()=>[[-34,-4,.3],[-17,-15,.3],[0,-20,.3],[17,-15,.3],[34,-4,.3]],
+registerScenicProp('candelabra',{cat:'lighting',name:'Candelabra',desc:'A standing candelabra seen from above: four curled arms round a taller middle candle, a drip pan under each, and three clawed feet.',
+ params:{metal:{def:'brass',values:['brass','silver','iron'],desc:'finish'}},n:3,box:110,foot:[84,84],gallery:[{metal:'silver'},{metal:'iron'}],
+ flames:()=>[[0,0,.34],[22.6,22.6,.3],[-22.6,22.6,.3],[-22.6,-22.6,.3],[22.6,-22.6,.3]],
  place:'On altars, tables and floors of halls and chapels. Light with flame() at CB.flames; one light for the whole piece.',
- make:(L,o)=>{const t={brass:TONE.gold,silver:[196,200,212],iron:TONE.iron}[o.metal||'brass'],lit=o.metal==='iron'?'#dfe6f59c':'#fff0c8a0',pts=[[-34,-4],[-17,-15],[0,-20],[17,-15],[34,-4]];
-  for(let i=0;i<3;i++){const a=i/3*TAU+TAU/4,e=[Math.cos(a)*15,Math.sin(a)*15+6];metal(L,line([0,6],e),3,214,t,lit);fill(L,circle(...e,3),rgb(t,1.05),mat(226,220));ink(L,circle(...e,3),1)}
-  ScenicBrush.softShadow(L,(()=>{const p=new Path2D();for(const q of pts){p.moveTo(0,6);p.quadraticCurveTo(q[0]*.4,q[1]+14,q[0],q[1])}return p})(),8,'#0009');
-  for(const q of pts)if(q[0])metal(L,(()=>{const p=new Path2D();p.moveTo(0,6);p.quadraticCurveTo(q[0]*.45,q[1]+16,q[0],q[1]);return p})(),3.2,226,t,lit);
-  metal(L,line([0,6],[0,-20]),3.6,230,t,lit);const hub=circle(0,6,6);ScenicBrush.metalFill(L,hub,t,{b:[-6,0,12,12],top:240});
-  for(const[x,y]of pts){const pan=circle(x,y,6.8);ScenicBrush.metalFill(L,pan,t,{b:[x-7,y-7,14,14],top:236,ink:1.4});ScenicBrush.candle(L,x,y,3.6,pick(WAX))}}});
-
-registerScenicProp('chandelier',{cat:'lighting',name:'Chandelier',desc:'An iron wheel chandelier hung from chains, candles round its rim. It hangs above the room: the map shows only the faint ring its candles throw down; the wheel itself is an overhead sprite drawn above tokens.',
- params:{candles:{def:8,values:[6,8,12],desc:'candles round the rim'}},n:2,box:170,foot:[140,140],gallery:[{candles:12}],
- flames:o=>Array.from({length:o.candles??8},(_,i)=>{const a=i/(o.candles??8)*TAU;return[Math.cos(a)*56,Math.sin(a)*56,.3]}),
- sprites:{overhead:{make:o=>spriteLayer(150,150,L=>{const n=o.candles??8,r=56;
-   for(let i=0;i<4;i++){const a=i/4*TAU+TAU/8,p=new Path2D();for(let k=0;k<9;k++){const d=r*k/8;p.moveTo(Math.cos(a)*d-2,Math.sin(a)*d);p.ellipse(Math.cos(a)*(d+3.5),Math.sin(a)*(d+3.5),3.4,1.8,a,0,TAU)}ink(L,p,1.4,'#c8ccd4',mat(230,200));ink(L,p,.6,'#20181c')}
-   const w=circle(0,0,r+4);w.arc(0,0,r-4,0,TAU,true);fill(L,w,rgb(TONE.iron,.9),mat(220,210));ink(L,w,1.6);ink(L,circle(-1,-1,r),1,'#e0e6f070');
-   for(let i=0;i<n;i++){const a=i/n*TAU,x=Math.cos(a)*r,y=Math.sin(a)*r;fill(L,circle(x,y,6),rgb(TONE.iron,1.1),mat(232,210));ink(L,circle(x,y,6),1.2);ScenicBrush.candle(L,x,y,3.4,pick(WAX))}
-   const hub=circle(0,0,8);ScenicBrush.metalFill(L,hub,TONE.iron,{b:[-8,-8,16,16],top:248});fill(L,circle(0,0,3),'#1a1418')},78),motion:'still',alpha:1}},
- place:'Over a hall, chapel or tavern floor. Paint the map, put(\'chandelier.overhead\',x,y) in draw() so tokens pass beneath, flames at CB.flames drawn after it. Does not block movement.',
- shade:[0,0],
- make:L=>{const shadow=L.s||L.a,g=shadow.createRadialGradient(0,0,30,0,0,66);
-  g.addColorStop(0,'#0000');g.addColorStop(.75,'#0000002a');g.addColorStop(1,'#0000');
-  shadow.fillStyle=g;shadow.fill(circle(0,0,66))}});
+ make:(L,o)=>{const t={brass:TONE.gold,silver:[196,200,212],iron:TONE.iron}[o.metal||'brass'],lit=o.metal==='iron'?'#dfe6f59c':'#fff0c8a0',M=(p,w,h)=>metal(L,p,w,h,t,lit);
+   // three clawed feet low down, turned between the arms
+   for(let i=0;i<3;i++){const a=i/3*TAU+TAU/4,e=[Math.cos(a)*25,Math.sin(a)*25];ScenicBrush.softShadow(L,circle(e[0]*.6,e[1]*.6,9),8,'#0007');M(line([0,0],e),4,150);const q=circle(...e,4.4);ScenicBrush.metalFill(L,q,t,{b:[e[0]-4,e[1]-4,8,8],top:168,ink:1.6,k:.8});for(const s of[-.5,.5])ink(L,line(e,[e[0]+Math.cos(a+s)*4.4,e[1]+Math.sin(a+s)*4.4]),1.1,'#1a1010c0')}
+   const arms=[0,1,2,3].map(i=>{const a=TAU/8+i*TAU/4,b=a-.62,p=new Path2D();p.moveTo(0,0);p.bezierCurveTo(Math.cos(b)*13,Math.sin(b)*13,Math.cos(a+.24)*20,Math.sin(a+.24)*20,Math.cos(a)*32,Math.sin(a)*32);return[p,a]});
+   {const all=new Path2D();for(const[,a]of arms)all.addPath(circle(Math.cos(a)*32,Math.sin(a)*32,9));ScenicBrush.softShadow(L,all,12,'#000a')}
+   M(circle(0,0,19.5),2.2,206);for(const[p,a]of arms){M(p,4,214);const x=Math.cos(a)*19.5,y=Math.sin(a)*19.5,k=circle(x,y,3.3);ScenicBrush.metalFill(L,k,t,{b:[x-3,y-3,7,7],top:228,ink:1.4})}
+   const cup=(x,y,r,h)=>{const q=circle(x,y,r);dropShadow(L,q,7);ScenicBrush.metalFill(L,q,t,{b:[x-r,y-r,r*2,r*2],top:h,ink:1.9});ink(L,circle(x,y,r*.74),1.2,'#1a101080');const g=new Path2D();g.arc(x,y,r*.86,3.3,4.9);ink(L,g,1.3,'#fff8dcb0');ScenicBrush.candle(L,x,y,r*.46,pick(WAX))};
+   for(const[,a]of arms)cup(Math.cos(a)*32,Math.sin(a)*32,9.4,232);for(let i=0;i<8;i++){const a=i/8*TAU,q=circle(Math.cos(a)*9.4,Math.sin(a)*9.4,3);fill(L,q,rgb(t,.9),mat(238,200));ink(L,q,1.2)}cup(0,0,10.6,250)}});
 
 registerScenicProp('oilLamp',{cat:'lighting',name:'Oil lamp',desc:'A small lamp of glazed clay or brass: a round reservoir, a pinched spout for the wick and a loop handle.',
  params:{body:{def:'clay',values:['clay','brass','green'],desc:'material'}},n:4,box:60,foot:[34,22],gallery:[{body:'brass'}],

@@ -37,6 +37,14 @@ const ScenicBrush={
   fill(L,circle(x,y,r),rgb(c),mat(196,40,60));ink(L,circle(x,y,r),1.4);fill(L,circle(x-r*.25,y-r*.25,r*.45),'#fff8e070');fill(L,circle(x,y,1.3),'#2a1a10',mat(200))},
  /* engraved glyph (GLYPHS) as a groove, or lit with glow */
  glyph(L,name,x,y,sc,col,glow=0){at(L,x,y,()=>{if(glow)return glyphInlay(L,name,col,1);const g=GLYPHS[name]();L.a.save();L.a.translate(1.1,1.3);fill(L,g,'#fff0d838');L.a.restore();fill(L,g,'#130d18b8',mat(92,6))},0,sc)},
+ /* a round log lying along x: lit back, dark flanks, broken bark furrows and pale sawn ends */
+ roundLog(L,x,y,l,h,c,o={}){const j=()=>rr(-.05,.05)*h,p=poly([[x,y+h*.24],[x+h*.12,y+j()],...[.2,.4,.6,.8].map(k=>[x+l*k,y+j()]),[x+l-h*.12,y+j()],[x+l,y+h*.24],[x+l,y+h*.76],[x+l-h*.12,y+h+j()],...[.8,.6,.4,.2].map(k=>[x+l*k,y+h+j()]),[x+h*.12,y+h+j()],[x,y+h*.76]]);
+  dropShadow(L,p,o.drop||5);clipTo(L,p,()=>{const g=L.a.createLinearGradient(0,y,0,y+h),m=L.m.createLinearGradient(0,y,0,y+h),t=o.top||186;for(const[k,v,z]of[[0,.66,-44],[.3,1.2,8],[.56,.98,0],[1,.5,-50]]){g.addColorStop(k,rgb(c,v));m.addColorStop(k,mat(t+z,14))}fill(L,p,g,m);
+   for(const v of[.2,.42,.62,.82]){let u=x+rr(0,14);while(u<x+l-6){const n=rr(14,34),Y=y+h*v+rr(-.8,.8),q=new Path2D();q.moveTo(u,Y);q.quadraticCurveTo(u+n/2,Y+rr(-1.6,1.6),u+n,Y+rr(-.8,.8));ink(L,q,rr(.8,1.4),'#1a0f0ab8');u+=n+rr(5,16)}}
+   if(R()<.7){const k=x+l*rr(.15,.85),v=y+h*rr(.35,.65);for(const r of[.26,.12]){const q=new Path2D();q.ellipse(k,v,h*r*1.4,h*r,0,0,TAU);if(r>.2)fill(L,q,rgb(c,.72));ink(L,q,1,'#1a0f0ad0')}}
+   for(const e of[x,x+l]){const s=e===x?1:-1,q=poly([[e-s*2,y-2],[e+s*h*rr(.24,.4),y-2],[e+s*h*rr(.16,.3),y+h*.5],[e+s*h*rr(.24,.4),y+h+2],[e-s*2,y+h+2]]);fill(L,q,rgb([210,166,112],s>0?1:.86),mat(t-20,12));ink(L,q,1.2)}});ink(L,p,o.ink||1.9)},
+ /* one tapering blade of grass from x,y along angle a, curving by b */
+ blade(L,x,y,a,l,w,b,c,top=190,o=2.3){const X=x+Math.cos(a+b)*l,Y=y+Math.sin(a+b)*l,mx=x+Math.cos(a)*l*.55,my=y+Math.sin(a)*l*.55,nx=-Math.sin(a)*w,ny=Math.cos(a)*w,p=new Path2D(),h=new Path2D();p.moveTo(x+nx*.5,y+ny*.5);p.quadraticCurveTo(mx+nx,my+ny,X,Y);p.quadraticCurveTo(mx-nx,my-ny,x-nx*.5,y-ny*.5);p.closePath();h.moveTo(x,y);h.quadraticCurveTo(mx,my,X,Y);ink(L,p,o,'#0c140af0',mat(top-26));fill(L,p,c,mat(top,16));if(w>2)ink(L,h,.7,'rgba(10,24,8,.45)');return[X,Y]},
  /* a cloth runner with fringe and border */
  runner(L,x,y,w,h,c,trim='#d6b25e'){const p=slab(x,y,w,h,1.2,2);cloth(L,p,x,y,w,h,c,Math.round(w*h/30));ink(L,box(x+4,y+4,w-8,h-8,1),1.6,trim);ink(L,p,1.8);
   for(let u=x+3;u<x+w-2;u+=4.5){ink(L,line([u,y+h],[u+rr(-.8,.8),y+h+5]),1.1,trim+'cc')}},

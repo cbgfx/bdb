@@ -4,25 +4,23 @@
   const finish = ['limestone', 'blue-grey', 'sandstone'];
 
   define('architecture','masonryArch','Masonry arch',
-    'Bevelled overhead voussoirs above stepped, two-course springers.',finish,
+    'A stone arch seen from above: a pier on either side and the backs of the voussoirs across the passage, highest at the keystone.',finish,
     [['body',[170,100],'static',(L,i) => {
-      const tone = ashlar[i];
-      for (const side of [-1,1]) at(L,side*61,13,() => {
-        block(L,-17,-14,34,39,tone,198);
-        block(L,-19,12,38,10,tone,208);
-        block(L,-15,-22,30,12,tone,220);
-      });
-      for (let j=0;j<9;j++) {
-        const a=Math.PI+j*Math.PI/9+.014,b=a+Math.PI/9-.028;
-        const pt=(rx,ry,t)=>[Math.cos(t)*rx,13+Math.sin(t)*ry];
-        const key=j===4;
-        const points=[pt(key?76:72,key?54:47,a),pt(key?77:74,key?56:49,(a+b)/2),
-          pt(key?76:72,key?54:47,b),pt(48,29,b),pt(48,30,(a+b)/2),pt(48,29,a)];
-        stone(L,poly(points),-78,-45,156,61,tone.map(c=>c*(key?1.14:1)),
-          {top:key?236:218,ink:1.8,hatch:3});
-        if(key) engrave(L,poly([[0,-35],[4,-29],[0,-24],[-4,-29]]),1.2);
+      const tone=ashlar[i],edges=[-47,-36,-23,-8.5,8.5,23,36,47];
+      dropShadow(L,box(-46,-19,92,38),14);
+      fill(L,box(-47,-18,94,36),rgb(tone,.34),mat(150));ink(L,box(-47,-18,94,36),2.6);
+      // the backs of the voussoirs: narrow and dark where the arch climbs off its piers, broad and lit at the crown
+      for(let j=0;j<7;j++){
+        const x=edges[j]+.3,w=edges[j+1]-edges[j]-.6,key=j===3,up=1-Math.abs(j-3)/3,d=key?21.5:18.5;
+        stone(L,slab(x,-d,w,d*2,.35,1.2),x,-d,w,d*2,tone.map(c=>c*(.66+up*.36+(key?.08:0))),{top:176+up*66,ink:1.3,hatch:2});
+        if(key) engrave(L,poly([[0,-6],[4,0],[0,6],[-4,0]]),1.2);
       }
-    }]],'Centre on a 96-unit passage. Paint the overhead course as part of the map or as a visual overlay.');
+      // piers: two dressed stones and a wider cap course, proud of the wall
+      for(const s of [-1,1]) at(L,s*62,0,()=>{
+        const p=box(-15,-25,30,50,6);dropShadow(L,p,10);
+        block(L,-17,-27,34,26.5,tone,232);block(L,-17,.5,34,26.5,tone.map(v=>v*.95),228);
+      });
+    }]],'Centre on a 96-unit passage, over the wall line. It covers what is beneath it: put a gate or door in front of it, or use the arch as a visual overlay.');
 
   define('architecture','pillar','Dressed pillar',
     'Octagonal plinth with a fluted drum, available intact and broken.',['dressed','mossy','ruined'],
@@ -94,23 +92,20 @@
     },[0,-21],[0,-20]]],
     'The beam rotates around its north bolt. The water is an unanimated recessed surface.');
   define('architecture','rungLadder','Pinned rung ladder',
-    'A compact ladder with uneven rung spacing, tenon ends and reinforced rail feet.',
+    'A steep ladder seen from above: hooked over the edge at the top, its pinned rungs one below the other and sinking into shadow toward the foot.',
     ['hewn oak','weathered ash','dark larch'],
-    [['body',[56,130],'static',(L,i)=>{
-      const tone=oak[i];
-      for(let y=-47;y<=48;y+=15){
-        at(L,0,y+rr(-.8,.8),()=>{
-          timber(L,-19,-2.5,38,5.5,tone.map(c=>c*1.08),192);
-          ink(L,line([-13,-1.5],[-5,-1.9],[4,-1.1],[14,-1.4]),.75,'#e9c8998e');
-        },rr(-.025,.025));
-      }
-      for(const x of [-16,16]){
-        timber(L,x-3,-58,6,116,tone,211);
-        for(let y=-47;y<=48;y+=15) stud(L,x,y,1.4,'#d0a77a');
-        for(const y of [-54,53]) strap(L,line([x-2,y],[x+2,y]),2.2,[114,119,114],215);
-      }
+    [['body',[56,76],'static',(L,i)=>{
+      const tone=oak[i],n=7,at0=k=>{const u=k/(n-1);return[-25+52*(u*(1.14-.14*u)),17.5-4.5*u,1.14-.62*u,214-96*u]};
+      // lowest rung first, so that every higher one casts on the next
+      for(let k=n-1;k>=0;k--){const [y,x,s,top]=at0(k),h=5.6-1.5*k/(n-1),p=slab(-x,y-h/2,x*2,h,.4,1.6);dropShadow(L,p,7);wood(L,p,-x,y-h/2,x*2,h,tone.map(v=>v*s*1.12),{top,ink:1.5,knots:0});ink(L,line([-x+4,y-h*.22],[x-4,y-h*.22]),.8,`rgba(255,230,190,${.5*(1-k/n)})`)}
+      // rails: seen from the top end, narrowing as they go down
+      for(const s of [-1,1]){const p=poly([[s*14,-33],[s*21.5,-33],[s*15.6,31],[s*11.2,31]]);dropShadow(L,p,8);wood(L,p,s>0?11:-22,-33,11,64,tone,{top:216,ink:1.8,knots:.3});
+        const g=L.a.createLinearGradient(0,-33,0,31),m=L.m.createLinearGradient(0,-33,0,31);g.addColorStop(0,'rgba(12,6,12,0)');g.addColorStop(.35,'rgba(12,6,12,.08)');g.addColorStop(1,'rgba(12,6,12,.62)');m.addColorStop(0,'rgba(90,20,0,0)');m.addColorStop(1,'rgba(90,20,0,.8)');fill(L,p,g);L.m.fillStyle=m;L.m.fill(p);ink(L,p,1.8);
+        for(let k=0;k<n;k++){const [y,x,v]=at0(k);stud(L,s*(x+.2-k*.05),y,1.7-.5*k/n,rgb([208,167,122],v))}
+        // sawn head and the iron hook over the edge
+        const e=box(s>0?13.6:-21.8,-36,8.2,6.4,1);fill(L,e,rgb([214,172,118],i===1?.9:1),mat(238,16));ink(L,line([s*15.6,-33],[s*19.8,-33]),.8,'#5a3820');ink(L,e,1.6);strap(L,line([s*10.6,-35],[s*10.6,-24],[s*14,-24]),2.6,[126,130,132],232)}
     }]],
-    'Along the north–south axis. Place over a hatch, dock edge, or climbing access.');
+    'At a hatch, dock edge, loft or shaft: the top of the artwork is the upper end, set against the edge it hangs from. One square. Climbing costs extra movement.');
 })();
 
 /* Market stall: striped scalloped canopy, timber counter and displayed wares */

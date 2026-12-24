@@ -3,53 +3,57 @@
    species, dead wood, roots, outcrops, nests, remains and a full orb web. Trees carry painted light
    from the upper left, so they are not turned; their cast shadows are separate. */
 
-/* a canopy of leaf clumps lit from the upper left (the countryside tree's method, with options) */
-function cbCanopy(L,r,c,o={}){const{a,m}=L,N=o.clumps||Math.round(26+r/4),cl=[],lit=(x,y)=>1+.3*(-x*.8-y*.6)/r;
- for(let i=0;i<N;i++){const t=R()*TAU,d=Math.sqrt(R())*r*(o.spread||.72),cr=r*rr(o.cmin||.15,o.cmax||.25)*(1-d/r*.3);cl.push([Math.cos(t)*d,Math.sin(t)*d,cr,d])}
- cl.sort((p,q)=>q[3]-p[3]);
- for(const[cx,cy,cr,d]of cl){const hi=(.92+(1-d/r)*.3)*lit(cx,cy),cc=c.map(v=>v*rr(.9,1.1)),p=smooth(Array.from({length:14},(_,k)=>{const u=k/14*TAU,q=cr*(k%2?rr(.78,.88):rr(.98,1.08));return[cx+Math.cos(u)*q,cy+Math.sin(u)*q]}));
-  a.save();a.shadowColor='#000a';a.shadowBlur=5*Q;a.shadowOffsetX=2*Q;a.shadowOffsetY=3*Q;fill(L,p,'#0a100c');a.restore();
-  const g=a.createRadialGradient(cx-cr*.4,cy-cr*.35,cr*.1,cx,cy,cr*1.1);g.addColorStop(0,rgb(cc,hi*1.22));g.addColorStop(.55,rgb(cc,hi*.92));g.addColorStop(1,rgb(cc,hi*.58));a.fillStyle=g;a.fill(p);
-  const gm=m.createRadialGradient(cx,cy,0,cx,cy,cr);gm.addColorStop(0,mat(Math.min(255,190+(1-d/r)*60|0),40));gm.addColorStop(1,mat(140+(1-d/r)*50|0,20));m.fillStyle=gm;m.fill(p);
-  if(o.speck)clipTo(L,p,()=>{for(let k=0;k<cr*cr/14;k++){const x=cx+rr(-cr,cr),y=cy+rr(-cr,cr),lt=(x-cx)+(y-cy)<rr(-cr*.4,cr*.4);fill(L,circle(x,y,rr(1.2,2.2)),lt?tint(cc,.5,1.7*hi):'#06100870',lt?mat(230,70):null)}});
-  ink(L,p,1,'#08100a99')}}
+/* the crown of a tree that has its own limbs or strands (leafCrown in countryside.js) */
+function cbCanopy(L,r,c,o={}){leafCrown(L,r,c,{leaf:o.leaf||5+r*.09})}
 function cbTreeShadow(L,r,k=1){const p=smooth(ngon(14,r*.92*k,R()*TAU).map(([x,y])=>[x*rr(.9,1.05),y*rr(.9,1.05)]));if(L.s)return castShadow(L,p,14,'#0a0c10a0');L.a.save();L.a.filter=`blur(${14*Q}px)`;L.a.translate(r*.45,r*.18);fill(L,p,'#0a0c10a0');L.a.restore()}
 
-registerScenicProp('birch',{cat:'wilderness',name:'Birch tree',desc:'A light, open crown: sprays of small leaves along white, black-scarred limbs that show through the gaps.',
+registerScenicProp('birch',{cat:'wilderness',name:'Birch tree',desc:'A full, light crown: sprays of small leaves in three heights, with white, black-scarred limbs glinting through the gaps.',
  params:{r:{def:80,range:[50,120],desc:'crown radius in units'},season:{def:'summer',values:['summer','autumn'],desc:'leaf colour'}},
  n:4,box:230,shade:[36,14],sizeBy:['r',80,90],foot:[160,160],gallery:[{season:'autumn'}],
  place:'Edges of woods, riverbanks, northern forests, in groups of three to five. The trunk blocks; the crown is overhead. Three squares.',
- make:(L,o)=>{const r=o.r||80,c=o.season==='autumn'?[222,172,64]:[142,176,88],bark=[226,222,210];cbTreeShadow(L,r,.8);
-  const tips=[];for(let i=0;i<6;i++){const a=i/6*TAU+rr(-.3,.3),l=r*rr(.55,.8),m=[Math.cos(a)*l*.5,Math.sin(a)*l*.5],e=[Math.cos(a+rr(-.2,.2))*l,Math.sin(a+rr(-.2,.2))*l];
-   ScenicBrush.limb(L,[0,0],m,8,4.5,bark,195);ScenicBrush.limb(L,m,e,4.5,1.6,bark,200);tips.push(m,e);const f=[m[0]+Math.cos(a+.9)*l*.35,m[1]+Math.sin(a+.9)*l*.35];ScenicBrush.limb(L,m,f,3,1.2,bark,200);tips.push(f)}
-  for(const[x,y]of[[2,-3],[-4,2],[3,4]])ink(L,line([x-3,y],[x+3,y+rr(-1,1)]),1.4,'#2a2420',mat(190));
-  const g=[];for(const[x,y]of tips)for(let k=0;k<4;k++){const a=R()*TAU,d=rr(0,r*.2);g.push([x+Math.cos(a)*d,y+Math.sin(a)*d,r*rr(.09,.15)])}
-  g.sort((p,q)=>(p[0]+p[1])-(q[0]+q[1])).reverse();
-  for(const[x,y,cr]of g){const lit=1+.3*(-x*.8-y*.6)/r,p=ScenicBrush.blobPath(x,y,cr,12,.16);L.a.save();L.a.shadowColor='#000a';L.a.shadowBlur=4*Q;L.a.shadowOffsetX=2*Q;L.a.shadowOffsetY=3*Q;fill(L,p,'#0a100c');L.a.restore();
-   const gr=L.a.createRadialGradient(x-cr*.4,y-cr*.4,1,x,y,cr);gr.addColorStop(0,rgb(c,1.25*lit));gr.addColorStop(1,rgb(c,.62*lit));fill(L,p,gr,mat(215,50));
-   clipTo(L,p,()=>{for(let k=0;k<cr*cr/7;k++){const u=x+rr(-cr,cr),v=y+rr(-cr,cr),lt=(u-x)+(v-y)<0;fill(L,circle(u,v,rr(1,1.8)),lt?tint(c,.5,1.75*lit):'#0a140870',lt?mat(235,80):null)}});ink(L,p,.9,'#0a140a90')}}});
+ make:(L,o)=>{const r=o.r||80,c=o.season==='autumn'?[232,176,58]:[140,176,84],bark=[232,228,216];cbTreeShadow(L,r,.9);
+   const n=7,s=R()*TAU,edge=Array.from({length:n},()=>rr(.86,1.04)),reach=a=>{const u=((a-s)/TAU%1+1)%1*n,i=u|0,f=u-i;return r*lerp(edge[i],edge[(i+1)%n],f)*(1-.13*Math.sin(f*Math.PI))};
+   // a full crown of small leaves in three heights; the limbs run between the lowest and the middle one
+   const spray=(x,y,l,k,top,m)=>{const u=Math.atan2(y,x)+rr(-.4,.4);for(let j=0;j<m;j++){const a=u+(j-(m-1)/2)*.72+rr(-.2,.2);inkLeaf(L,x,y,a,l*rr(.85,1.15),c,k*(1+.14*Math.cos(Math.atan2(y,x)+2.4)*Math.hypot(x,y)/r)*rr(.92,1.08),top,{ink:1.5,wide:.34})}};
+   const ring=(q,step,l,k,top,m,keep=1)=>{const d=r*q,w=Math.max(4,Math.round(TAU*d/step)),e=R()*TAU;for(let i=0;i<w;i++){if(R()>keep)continue;const a=e+i/w*TAU+rr(-.09,.09),z=q*reach(a)*rr(.95,1.05);spray(Math.cos(a)*z,Math.sin(a)*z,l,k,top,m)}};
+   fill(L,smooth(Array.from({length:28},(_,i)=>{const a=i/28*TAU,z=reach(a)*.8;return[Math.cos(a)*z,Math.sin(a)*z]})),rgb(c,.3),mat(140,8));
+   const l=r*.15;for(const q of[.84,.68,.5,.3])ring(q,r*.2,l,.56,168,5);
+   for(let i=0;i<n;i++){const a=s+(i+.5)/n*TAU+rr(-.2,.2),b=a+rr(-.3,.3),e=r*rr(.58,.7),m=[Math.cos(a)*e*.5,Math.sin(a)*e*.5],t=[Math.cos(b)*e,Math.sin(b)*e];ScenicBrush.limb(L,[0,0],m,r*.085,r*.05,bark,184);ScenicBrush.limb(L,m,t,r*.05,r*.02,bark,188);for(const u of[.35,.62,.86]){const x=m[0]*u,y=m[1]*u,g=a+TAU/4;ink(L,line([x-Math.cos(g)*r*.03,y-Math.sin(g)*r*.03],[x+Math.cos(g)*r*.012,y+Math.sin(g)*r*.012]),1.6,'#2a2420')}}
+   for(const q of[.78,.6])ring(q,r*.23,l,.8,196,5,.86);ring(.42,r*.25,l,.92,210,5,.8);ring(.26,r*.27,l*.96,1.04,222,5,.9);spray(rr(-3,3),rr(-3,3),l,1.12,232,7);ring(.62,r*.42,l*.9,1.14,226,3,.7)}});
 
 registerScenicProp('willow',{cat:'wilderness',name:'Weeping willow',desc:'A broad, soft crown whose outer strands fall in a hanging curtain, darker and finer at the hem.',
  params:{r:{def:100,range:[70,140],desc:'crown radius in units'}},n:4,box:270,shade:[40,16],sizeBy:['r',100,110],foot:[200,200],
  place:'Beside ponds, streams and graves. The curtain hides what is beneath from above; tokens may stand under it. Four squares.',
- make:(L,o)=>{const r=o.r||100,c=[120,154,76];cbTreeShadow(L,r);
-  const T=30;for(let t=0;t<T;t++){const a0=t/T*TAU+rr(-.05,.05),len=r*rr(.86,1.04),bend=rr(-.12,.12),lt=Math.cos(a0+2.4)>0;
-   for(let k=0;k<7;k++){const a=a0+(k-3)*.018,r0=r*rr(.5,.62),l=len*rr(.92,1),p=line([Math.cos(a)*r0,Math.sin(a)*r0],[Math.cos(a+bend*.5)*(r0+l)/2,Math.sin(a+bend*.5)*(r0+l)/2+4],[Math.cos(a+bend)*l,Math.sin(a+bend)*l+7]);
-    ink(L,p,3,'#08120a70',mat(150));ink(L,p,1.6,rgb(c,(lt?1.15:.68)*rr(.9,1.1)),mat(180+k*4,40))}
-   for(let k=0;k<6;k++){const q=rr(.35,1),x=Math.cos(a0+bend*q)*(r*.55+(len-r*.55)*q),y=Math.sin(a0+bend*q)*(r*.55+(len-r*.55)*q)+q*7;fill(L,box(x-1,y-2,2,4,1),rgb(c,lt?1.4:.9),mat(205,50))}}
-  cbCanopy(L,r*.68,c.map(v=>v*.95),{clumps:40,cmin:.16,cmax:.26,spread:.75,speck:1})}});
+ make:(L,o)=>{const r=o.r||100,c=[136,164,78];cbTreeShadow(L,r);
+  // slim strands fall from several boughs: long ones outward over the rim, short ones back towards the trunk
+  fill(L,smooth(Array.from({length:18},(_,i)=>{const a=i/18*TAU,k=r*.78*rr(.92,1.04);return[Math.cos(a)*k,Math.sin(a)*k]})),rgb(c,.3),mat(140,10));
+  const strand=(x,y,a,len,wd,k,top)=>{const b=rr(-.3,.3),ex=x+Math.cos(a+b)*len,ey=y+Math.sin(a+b)*len,mx=x+Math.cos(a)*len*.55,my=y+Math.sin(a)*len*.55,nx=-Math.sin(a),ny=Math.cos(a),p=new Path2D(),m=new Path2D();
+   p.moveTo(x,y);p.quadraticCurveTo(mx+nx*wd*1.7,my+ny*wd*1.7,ex,ey);p.quadraticCurveTo(mx-nx*wd*1.7,my-ny*wd*1.7,x,y);p.closePath();m.moveTo(x,y);m.quadraticCurveTo(mx,my,ex,ey);
+   const lit=k*(1+.18*Math.cos(a+2.4))*rr(.88,1.12);ink(L,p,2.6,'#10180bf0',mat(top-30));
+   // narrow leaves stand off the lower half of the strand
+   for(let u=.5;u<1;u+=5.5/len){const q=1-u,px=q*q*x+2*q*u*mx+u*u*ex,py=q*q*y+2*q*u*my+u*u*ey,s=R()<.5?-1:1;inkLeaf(L,px,py,a+b*u*1.6+s*rr(.35,.7),rr(5,7.5),c,lit*rr(.95,1.15),top-4,{ink:1})}
+   fill(L,p,rgb(c,lit),mat(top,16));ink(L,m,.9,rgb(c,lit*.55))};
+  const bough=(x,y,s,k,top,mid)=>{const out=Math.atan2(y,x),d=Math.hypot(x,y),N=26;for(const[q,m]of[[1,0],[.62,1]]){const o=R()*TAU;for(let i=0;i<N*(m?.7:1);i++){const a=o+i/(N*(m?.7:1))*TAU+rr(-.1,.1),g=mid?1:.72+.42*Math.cos(a-out);strand(x,y,a,s*q*g*rr(.82,1.1),r*.034,k*(m?1.2:.92),top+m*14)}}};
+  const turn=R()*TAU;for(let i=0;i<6;i++){const a=turn+i/6*TAU+rr(-.15,.15),d=r*rr(.44,.54);bough(Math.cos(a)*d,Math.sin(a)*d,r*.5,rr(.76,.9),178)}
+  bough(r*rr(-.05,.05),r*rr(-.05,.05),r*.56,1.04,214,true)}});
 
-registerScenicProp('deadTree',{cat:'wilderness',name:'Dead tree',desc:'A bare, grey tree seen from above: gnarled limbs forking and thinning to twigs, the trunk split and hollow.',
+registerScenicProp('deadTree',{cat:'wilderness',name:'Dead tree',desc:'A bare tree seen from above: six gnarled limbs with side branches and sprays of twigs, round a broken, hollow trunk.',
  params:{r:{def:90,range:[50,140],desc:'reach in units'}},n:4,box:240,shade:[24,12],sizeBy:['r',90,100],foot:[170,170],
  place:'Haunted woods, blasted heaths, graveyards, swamps. The trunk blocks; the limbs do not. Three squares.',
- make:(L,o)=>{const r=o.r||90,c=[124,116,110],segs=[];
-  const grow=(p,a,len,w,d)=>{let q=p;const n=3;for(let k=0;k<n;k++){a+=rr(-.35,.35);const e=[q[0]+Math.cos(a)*len/n,q[1]+Math.sin(a)*len/n];segs.push([q,e,w*(1-k*.18),w*(1-(k+1)*.18)]);q=e}
-   if(d<3){const kids=d===0?2:1+(R()<.6);for(let k=0;k<kids;k++)grow(q,a+(k?-1:1)*rr(.35,.8),len*rr(.5,.68),w*.62,d+1)}};
-  const n=4+(R()*2|0);for(let i=0;i<n;i++)grow([0,0],i/n*TAU+rr(-.4,.4),r*rr(.34,.46),11,0);
-  segs.sort((p,q)=>p[2]-q[2]);for(const[a,b,w]of segs)ScenicBrush.softShadow(L,line(a,b),w*.6+3,'#000a');
-  ScenicBrush.limbs(L,segs.map(([a,b,w0,w1])=>[a,b,Math.max(1,w0),Math.max(.8,w1)]),c,175);
-  const t=ScenicBrush.blobPath(0,0,15,11,.18);fill(L,t,rgb(c,1.1),mat(240,20));clipTo(L,t,()=>{for(let k=0;k<3;k++)ink(L,ScenicBrush.blobPath(1,1,4+k*3.6,9,.12),.8,'#3a2e2860')});
-  for(let k=0;k<4;k++)crack(L,rr(-6,6),rr(-6,6),rr(8,14),R()*TAU,1.1);ink(L,t,2)}});
+ make:(L,o)=>{const r=o.r||90,c=[142,124,108],segs=[],snapped=[];
+   // limbs bend as they go, throw side branches from both sides and end in sprays of twigs
+   const grow=(p,a,len,w,d)=>{const n=d<2?5:3,turn=rr(-.16,.16);let q=p,side=R()<.5?-1:1;for(let k=0;k<n;k++){a+=turn+rr(-.2,.2);const u=k/n,w0=w*(1-u*.62),w1=w*(1-(k+1)/n*.62),e=[q[0]+Math.cos(a)*len/n,q[1]+Math.sin(a)*len/n];segs.push([q,e,w0,w1]);q=e;
+     if(d<3&&k>0&&k<n-1&&(d<1||R()<.62)){grow(q,a+side*rr(.6,1.05),len*rr(.42,.62)*(1-u*.25),w1*.66,d+1);side=-side}}
+    if(d===1&&R()<.12)return snapped.push([q,a,w*.4]);if(d<3)for(const s of[-1,1])if(d<1||R()<.75)grow(q,a+s*rr(.2,.55),len*rr(.36,.56),w*.36,d+2)};
+   const n=6,s=R()*TAU;for(let i=0;i<n;i++)grow([0,0],s+i/n*TAU+rr(-.24,.24),r*rr(.6,.8),r*rr(.09,.145),0);
+   // keep the reach inside r
+   let far=1;for(const[,b]of segs)far=Math.max(far,Math.hypot(...b));const z=Math.min(1,r*1.02/far);for(const g of segs){g[0]=g[0].map(v=>v*z);g[1]=g[1].map(v=>v*z)}
+   segs.sort((p,q)=>p[2]-q[2]);const sh=new Path2D();for(const[a,b,w]of segs)if(w>1.6)sh.addPath(line(a,b));for(const[w,f]of[[3,x=>x<4],[7,x=>x>=4]]){const q=new Path2D();for(const[a,b,v]of segs)if(f(v)){const t=Math.atan2(b[1]-a[1],b[0]-a[0]),x=-Math.sin(t)*w/2,y=Math.cos(t)*w/2;q.addPath(poly([[a[0]+x,a[1]+y],[b[0]+x,b[1]+y],[b[0]-x,b[1]-y],[a[0]-x,a[1]-y]]))}ScenicBrush.softShadow(L,q,6,'#000a')}
+   ScenicBrush.limbs(L,segs.map(([a,b,w0,w1])=>[a,b,Math.max(1.1,w0),Math.max(.9,w1)]),c,175);
+   for(const[p,a,w]of snapped)at(L,p[0]*z,p[1]*z,()=>{const q=poly([[-3,-w],[w*.8,-w*.7],[w*.2,-w*.1],[w*1.5,w*.3],[-1,w]]);fill(L,q,'#d8bc94',mat(200,12));ink(L,q,1.2)},a);
+   // the bole, broken off and hollow
+   const t=ScenicBrush.blobPath(0,0,r*.135,13,.13);dropShadow(L,t,7);fill(L,t,rgb(c,1.02),mat(236,16));clipTo(L,t,()=>{for(let i=0;i<17;i++){const a=i/17*TAU+rr(-.2,.2);ink(L,line([Math.cos(a)*r*.09,Math.sin(a)*r*.09],[Math.cos(a+.05)*r*.18,Math.sin(a+.05)*r*.18]),1.1,'#2a1c16b0')}});ink(L,t,1.9);
+   const x=-r*.01,f=ScenicBrush.blobPath(x,x,r*.092,12,.2);fill(L,f,'#b89a76',mat(246,14));ink(L,f,1.4);const h=smooth([[x-r*.05,x+r*.01],[x-r*.01,x-r*.045],[x+r*.05,x-r*.03],[x+r*.03,x+r*.02],[x+r*.045,x+r*.05],[x-r*.02,x+r*.045]]);fill(L,h,'#1c1010',mat(120));ink(L,h,1.2);for(let i=0;i<3;i++){const a=rr(0,TAU);ink(L,line([x+Math.cos(a)*r*.05,x+Math.sin(a)*r*.05],[x+Math.cos(a)*r*.1,x+Math.sin(a)*r*.1]),1.1,'#3a2418')}}});
 registerScenicProp('fallenBranch',{cat:'wilderness',name:'Fallen branch',desc:'A broken bough with forking twigs and a few clinging leaves.',
  params:{season:{def:'summer',values:['summer','autumn','bare'],desc:'leaves left on it'}},n:6,box:[200,150],turn:TAU,mirror:true,foot:[140,70],
  place:'Woodland floors and paths, under trees after a storm, against ruins. Difficult terrain if piled; one fallen branch is scenery. Two squares long.',

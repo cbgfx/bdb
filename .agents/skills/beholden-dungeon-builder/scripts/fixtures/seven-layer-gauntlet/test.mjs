@@ -3,6 +3,9 @@ export default async d => {
  const vis = (x, y) => d.ev(`visibleAt(${x},${y})`);
  const clear = (a, b) => d.ev(`(sightFrame(),clearLine(${a},${b}))`);
  const lum = (x, y, width = 10) => d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,n=Math.max(1,Math.round(${width}*k)),b=new Uint8Array(n*n*4),r=Math.floor(n/2);gl.readPixels(Math.round(${x}*k)-r,gl.canvas.height-Math.round(${y}*k)-r,n,n,gl.RGBA,gl.UNSIGNED_BYTE,b);let s=0;for(let i=0;i<b.length;i+=4)s+=b[i]+b[i+1]+b[i+2];return s/(n*n)})()`);
+ // every pixel round a point, to tell two pictures apart that happen to be equally bright
+ const picture = (x, y, width = 10) => d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,n=Math.max(1,Math.round(${width}*k)),b=new Uint8Array(n*n*4),r=Math.floor(n/2);gl.readPixels(Math.round(${x}*k)-r,gl.canvas.height-Math.round(${y}*k)-r,n,n,gl.RGBA,gl.UNSIGNED_BYTE,b);return [...b]})()`);
+ const apart = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
  const waitFloor = id => d.ev(`new Promise(r=>{(function f(){scene.id===${JSON.stringify(id)}?r():setTimeout(f,25)})()})`);
  const settle = () => d.sleep(1900);
 
@@ -123,10 +126,10 @@ export default async d => {
  d.check('Upper Floor loads with Balcony and Master Bedroom, chandeliers hidden by default', await d.ev(`scene.id==='upper'&&!roomState('balcony').chandeliers`) && await vis(300, 540));
  d.check('Upper Floor roofs match full bedroom wing footprint', await d.ev(`IMGS.masterBed.roof.w>=1240&&IMGS.masterBed.roof.h>=1720&&indoorAt(900,540)&&!indoorAt(300,540)`));
  await d.shot('04-upper-roofs-on');
- const roofOn = await lum(900, 540, 20);
+ const roofPicture = await picture(900, 540, 60);
  await d.dm('balcony>roofs'); await d.sleep(250);
- const roofOff = await lum(900, 540, 20);
- d.check('hiding Upper Floor roofs independently exposes interior bedroom artwork', Math.abs(roofOff - roofOn) > 3 && roofOff > 15, `${roofOn.toFixed(1)} -> ${roofOff.toFixed(1)}`);
+ const roofOff = await lum(900, 540, 20), roofChange = apart(roofPicture, await picture(900, 540, 60));
+ d.check('hiding Upper Floor roofs independently exposes interior bedroom artwork', roofChange > 8 && roofOff > 15, `mean pixel change ${roofChange.toFixed(1)}, brightness ${roofOff.toFixed(1)}`);
  await d.dm('weather:snow'); await d.sleep(250);
  const bedSnowHiddenRoof = await lum(900, 540, 20);
  d.check('hiding roof for tabletop display does not allow snow inside bedroom', Math.abs(bedSnowHiddenRoof - roofOff) < 4, `${roofOff.toFixed(1)} -> ${bedSnowHiddenRoof.toFixed(1)}`);

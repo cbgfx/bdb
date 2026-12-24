@@ -61,33 +61,46 @@ PROPS.coinScatter = (L, o = {}) => {
 };
 reusableProp('coinScatter', { n: 6, box: 72, turn: TAU, shade: null });
 
-/* Rich treasure pile: mound of gold coins, gems, goblets & jeweled trinkets (~68 units) */
+/* One coin lying at a slight tilt: thickness, struck face, rim and glint. k: how much light reaches it */
+function hoardCoin(L, x, y, r, tone, k, top) {
+ const sq = rr(.62, 1), a = R() * TAU, c = tone.map(v => v * k);
+ at(L, x, y, () => {
+  const e = new Path2D(), n = new Path2D(); e.ellipse(.5, .9, r, r * sq, 0, 0, TAU); n.ellipse(0, 0, r, r * sq, 0, 0, TAU);
+  fill(L, e, rgb(c, .34), mat(top - 26, 120)); fill(L, n, rgb(c, 1), mat(top, 236));
+  const g = L.a.createLinearGradient(-r * Math.cos(a - .8), -r * Math.sin(a + .8), r * Math.cos(a - .8), r * Math.sin(a + .8)); g.addColorStop(0, 'rgba(255,240,196,.5)'); g.addColorStop(.45, 'rgba(255,240,196,0)'); g.addColorStop(1, 'rgba(50,20,8,.26)'); fill(L, n, g);
+  const f = new Path2D(); f.ellipse(0, 0, r * .68, r * sq * .68, 0, 0, TAU); ink(L, f, .45, rgb(c, .5)); if (r > 2.5) ink(L, line([-r * .22, 0], [r * .22, 0]), .6, rgb(c, .55));
+  ink(L, n, .55, rgb(c, .24));
+ }, a);
+ if (R() < .16 * k) fill(L, circle(x - r * .35, y - r * .4, .55), '#fff8dc');
+}
+/* a cut stone seen from above: table, eight facets, each with its own light */
+function hoardGem(L, x, y, r, c, n = 8) {
+ const o = ngon(n, r, R()), q = o.map(v => [v[0] * .52, v[1] * .52]), p = poly(o.map(v => [v[0] + x, v[1] + y])); dropShadow(L, p, 3); fill(L, p, rgb(c, .6), mat(240, 250, 50));
+ for (let i = 0; i < n; i++) { const k = (i + 1) % n, m = Math.atan2(o[i][1] + o[k][1], o[i][0] + o[k][0]), l = .62 + .62 * Math.max(0, Math.cos(m + 2.3)); fill(L, poly([o[i], o[k], q[k], q[i]].map(v => [v[0] + x, v[1] + y])), rgb(c.map(v => v + 30 * l), l)) }
+ const tb = poly(q.map(v => [v[0] + x, v[1] + y])); fill(L, tb, rgb(c.map(v => v + 34), 1.05)); fill(L, poly([q[0], q[1], q[2]].map(v => [v[0] + x, v[1] + y])), 'rgba(255,255,255,.4)'); ink(L, p, .8, rgb(c, .16)); fill(L, circle(x - r * .4, y - r * .42, r * .15), '#ffffff');
+}
+/* Treasure hoard: coins heaped up a mound in overlapping courses and spilling at the foot, with a jewelled chalice, a circlet,
+   cut gems, ingots and a string of pearls half buried (~68 units) */
 PROPS.treasurePile = (L, o = {}) => {
- const r = o.r || 32;
- const mound = smooth(ngon(12, r, R(), r * .88).map(p => [p[0] + rr(-4, 4), p[1] + rr(-4, 4)]));
- dropShadow(L, mound, 14);
- fill(L, mound, '#b48224', mat(196, 225, 22));
- ink(L, mound, 2.4);
- // layered coins across the mound
- for (let i = 0; i < 48; i++) {
-  const a = R() * TAU, d = Math.sqrt(R()) * (r - 4), cr = rr(2.2, 3.6);
-  const cx = Math.cos(a) * d, cy = Math.sin(a) * d;
-  fill(L, circle(cx, cy, cr), rgb(R() < .82 ? TONE.gold : TONE.silver, rr(.85, 1.18)), mat(208 + (1 - d / r) * 28 | 0, 248, 25));
-  ink(L, circle(cx, cy, cr), .8, '#3a240888');
+ const r = o.r || 32, w1 = R() * TAU, w2 = R() * TAU, reach = a => 1 + .1 * Math.sin(a * 2 + w1) + .07 * Math.sin(a * 3 + w2), rim = k => smooth(ngon(22, 1, 0).map(([x, y]) => { const a = Math.atan2(y, x), q = r * k * reach(a) * rr(.97, 1.03); return [x * q, y * q * .9] }));
+ const coin = (d, k, top, s = 1) => { const a = R() * TAU, q = d * r * reach(a), lit = k * (1 + .3 * Math.cos(a + 2.3) * d); hoardCoin(L, Math.cos(a) * q, Math.sin(a) * q * .9, rr(4.3, 5.4) * s, R() < .92 ? TONE.gold.map((v, i) => v * [1.12, rr(1.04, 1.14), rr(.6, .85)][i]) : R() < .7 ? TONE.silver : [176, 104, 62], lit, top) };
+ for (let i = 0; i < 9; i++) coin(rr(1.06, 1.26), rr(.6, .8), 120);        // strays on the floor
+ const foot = rim(.98); dropShadow(L, foot, 12); fill(L, foot, '#7c4e18', mat(130, 90));
+ // courses from the foot up: each ring overlaps the one below and catches more light
+ for (const [d0, d1, n, k, top] of [[.86, 1, 30, .96, 146], [.68, .86, 27, 1.1, 170], [.46, .68, 21, 1.22, 194], [.22, .46, 13, 1.32, 218], [0, .22, 5, 1.42, 240]]) {
+  if (d0) { const q = rim(d1 * .96), g = L.a.createRadialGradient(0, 0, r * d0 * .7, 0, 0, r * d1 * 1.1); g.addColorStop(0, 'rgba(26,10,4,0)'); g.addColorStop(1, 'rgba(26,10,4,.5)'); fill(L, q, g) }
+  for (let i = 0; i < n; i++) coin(rr(d0, d1), k * rr(.88, 1.12), top + rr(-8, 8));
  }
- // faceted rubies, sapphires & emeralds glinting on top
- const gems = ['#e83444', '#38a8f0', '#38d878', '#b854f8'];
- for (let i = 0; i < 6; i++) {
-  const a = R() * TAU, d = rr(4, r * .65);
-  const gx = Math.cos(a) * d, gy = Math.sin(a) * d;
-  const gm = poly([[gx, gy - 4], [gx + 3.5, gy], [gx, gy + 4], [gx - 3.5, gy]]);
-  fill(L, gm, pick(gems), mat(236, 255, 140));
-  ink(L, gm, 1.1);
- }
- // gilded goblet lying on its side
- bronze(L, line([-12, -8], [-2, -4]), 4, 232);
- fill(L, circle(-14, -9, 5), rgb(TONE.gold, 1.1), mat(236, 245));
- ink(L, circle(-14, -9, 5), 1.3);
+ // half-buried ingots
+ for (let i = 0; i < 2; i++) { const a = w1 + i * 2.5 + .6; at(L, Math.cos(a) * r * .62, Math.sin(a) * r * .55, () => { const b = poly([[-6.5, -3], [6, -3.2], [6.6, 3], [-6, 3.2]]); dropShadow(L, b, 4); Finish.sheen(L, b, [-6.5, -3, 13, 6], TONE.gold, 226, { ink: .9 }); const t = poly([[-4.6, -1.5], [4.2, -1.6], [4.6, 1.4], [-4.2, 1.6]]); fill(L, t, rgb(TONE.gold, 1.22), mat(240, 236)); ink(L, t, .5, '#5a3410') }, R() * TAU) }
+ // circlet with points and stones
+ at(L, Math.cos(w1 + 4.3) * r * .4, Math.sin(w1 + 4.3) * r * .38, () => { const e = new Path2D(); e.ellipse(0, 0, 7.6, 6.2, 0, 0, TAU); L.a.save(); L.a.shadowColor = '#000c'; L.a.shadowBlur = 4 * Q; ink(L, e, 4.6, '#1c0c04', mat(210)); L.a.restore(); ink(L, e, 3, rgb(TONE.gold, .86), mat(244, 236)); L.a.save(); L.a.translate(-.4, -.5); ink(L, e, .8, '#fff0b8d0'); L.a.restore(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, x = Math.cos(a) * 8, y = Math.sin(a) * 6.6, p = poly([[x - Math.sin(a) * 1.7, y + Math.cos(a) * 1.7], [x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2], [x + Math.sin(a) * 1.7, y - Math.cos(a) * 1.7]]); fill(L, p, rgb(TONE.gold, 1.14), mat(250, 240)); ink(L, p, .5, '#4a280c'); fill(L, circle(x * .95, y * .95, .85), i % 2 ? '#d83a4a' : '#3a86d8') } }, R() * TAU);
+ // chalice on its side: foot, knop, stem and a cup that shows its dark mouth
+ at(L, Math.cos(w1 + 1.9) * r * .3, Math.sin(w1 + 1.9) * r * .28, () => { const body = smooth([[-13, -3.6], [-11, -4.2], [-9.6, -1.4], [-5, -1.2], [-3.6, -2.3], [-2, -1.4], [0, -4.4], [7.6, -5.6], [9.4, 0], [7.6, 5.6], [0, 4.4], [-2, 1.4], [-3.6, 2.3], [-5, 1.2], [-9.6, 1.4], [-11, 4.2], [-13, 3.6]]); dropShadow(L, body, 6); Finish.sheen(L, body, [-13, -6, 23, 12], TONE.gold.map((v, i) => v * [1.06, 1, .86][i]), 246, { ink: 1 }); const m = new Path2D(); m.ellipse(8.2, 0, 1.9, 5.1, 0, 0, TAU); fill(L, m, '#241006', mat(170, 60)); ink(L, m, .9, '#f2cf7e', mat(252, 240)); ink(L, line([2.4, -4.3], [2.4, 4.3]), .8, '#6a3c10'); for (const y of [-2.3, 0, 2.3]) fill(L, circle(4.6, y, .9), y ? '#3aa0d8' : '#d83248') }, rr(-.7, .7) + (R() < .5 ? Math.PI : 0), 1.3);
+ // pearls lying across the coins
+ const px = Math.cos(w1 + 3.1) * r * .6, py = Math.sin(w1 + 3.1) * r * .5; for (let i = 0; i < 15; i++) { const t = i / 14, x = px + (t - .5) * r * .66, y = py + Math.sin(t * 5 + w2) * r * .12; fill(L, circle(x + .4, y + .7, 1.35), 'rgba(20,8,4,.6)'); fill(L, circle(x, y, 1.25), '#d8d0c4', mat(244, 220)); fill(L, circle(x - .35, y - .4, .5), '#ffffff') }
+ const cut = [[206, 34, 52], [36, 110, 206], [32, 156, 92], [140, 66, 196], [222, 146, 40]], s = R() * 5 | 0; for (let i = 0; i < 6; i++) { const a = w2 + i * 1.12 + rr(-.2, .2), d = r * rr(.34, .82); hoardGem(L, Math.cos(a) * d, Math.sin(a) * d * .9, i ? rr(3, 4.1) : 5.2, cut[(i + s) % 5], i % 3 ? 8 : 6) }
+ const g = L.a.createRadialGradient(-r * .3, -r * .34, 1, 0, 0, r * 1.05); g.addColorStop(0, 'rgba(255,236,180,.2)'); g.addColorStop(.5, 'rgba(255,236,180,0)'); g.addColorStop(1, 'rgba(18,6,10,.22)'); fill(L, foot, g);
 };
 reusableProp('treasurePile', { n: 4, box: 108, turn: TAU, sizeBy: ['r', 32, 32] });
 
@@ -131,14 +144,21 @@ reusableProp('floorCrack', { n: 6, box: 108, turn: TAU, shade: null });
 
 /* Damp creeping cellar moss & lichen floor patch (~60 units) */
 PROPS.mossPatch = (L, o = {}) => {
- const r = o.r || 26, cols = [[66, 98, 48], [88, 120, 56], [54, 84, 46], [104, 130, 62]], lobes = [];
- for (let i = 0; i < 9; i++) { const a = R() * TAU, d = Math.sqrt(R()) * r * .62; lobes.push([Math.cos(a) * d, Math.sin(a) * d, rr(7, 12) * r / 26]) }
- // damp earth under it, then cushions built from tiny tufts, brightest on the lit side
- for (const [x, y, s] of lobes) { const g = L.a.createRadialGradient(x, y, s * .4, x, y, s * 1.35); g.addColorStop(0, '#141c0e90'); g.addColorStop(1, '#141c0e00'); fill(L, circle(x, y, s * 1.35), g) }
- for (const [x, y, s] of lobes) { const c = pick(cols), p = smooth(ngon(11, s, R(), s * rr(.8, 1)).map(v => [x + v[0] * rr(.86, 1.12), y + v[1] * rr(.86, 1.12)])); fill(L, p, rgb(c, .68), mat(152, 14)); ink(L, p, .8, '#121c0c90');
-  for (let i = 0; i < s * 6; i++) { const a = R() * TAU, d = Math.sqrt(R()) * s, tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d, lit = 1 - (Math.cos(a) + Math.sin(a) * 1.2) * d / s * .3; ink(L, line([tx, ty], [tx + rr(-1.4, 1.4), ty - rr(.6, 2.2)]), rr(.7, 1.3), rgb(c, lit * rr(.85, 1.35)), i % 3 ? null : mat(150 + lit * 22 | 0, 18)) } }
- for (let i = 0; i < 9; i++) { const a = R() * TAU, d = r * rr(.4, 1.02); fill(L, circle(Math.cos(a) * d, Math.sin(a) * d, rr(.7, 2)), rgb(pick(cols), 1.1), mat(152, 14)) }
- for (let i = 0; i < 6; i++) { const [x, y, s] = pick(lobes), px = x + rr(-s, s) * .6, py = y + rr(-s, s) * .6; ink(L, line([px, py], [px + rr(-1, 1), py - 4]), .7, '#9a7a48'); fill(L, circle(px, py - 4.4, 1), '#c89a58', mat(190)) }
+ const r = o.r || 26, k = r / 26, cols = [[84, 116, 50], [98, 130, 56], [74, 104, 52], [116, 142, 64]], lobes = [];
+ // creepers feel their way out over the stone first
+ for (let i = 0, n = 5, s = R() * TAU; i < n; i++) { const a = s + i / n * TAU + rr(-.55, .55), l = r * rr(.8, 1.15), b = a + rr(-.5, .5), p0 = [Math.cos(a) * r * .4, Math.sin(a) * r * .4], p1 = [Math.cos(b) * r * .72, Math.sin(b) * r * .72], p2 = [Math.cos(a) * l, Math.sin(a) * l], q = new Path2D(); q.moveTo(...p0); q.quadraticCurveTo(...p1, ...p2); ink(L, q, 2.8 * k, '#141e0ae0', mat(126)); ink(L, q, 1.4 * k, '#6e8c3e', mat(140, 10));
+  for (let j = 2; j < 7; j++) { const u = j / 6.4, x = (1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * p1[0] + u * u * p2[0], y = (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1], c = circle(x + rr(-1.6, 1.6) * k, y + rr(-1.6, 1.6) * k, rr(1.5, 2.7) * k * (1.2 - u * .4)); fill(L, c, rgb(pick(cols), rr(.85, 1.15)), mat(148, 10)); ink(L, c, 1, '#141e0ad0') } }
+ const lean = R() * TAU;
+ for (let i = 0; i < 26; i++) { const a = R() * TAU, d = Math.pow(R(), .7) * r * .8, q = [Math.cos(a) * d, Math.sin(a) * d * .72], x = q[0] * Math.cos(lean) - q[1] * Math.sin(lean), y = q[0] * Math.sin(lean) + q[1] * Math.cos(lean); lobes.push([x, y, rr(3.4, 8) * k * (1.15 - d / r * .55)]) }
+ lobes.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+ // cushions, the outer ones low and dark, the inner ones heaped on top
+ for (const [x, y, s] of lobes.reverse()) {
+  const c = pick(cols), up = 1 - Math.hypot(x, y) / r * .34, n = 9, blob = f => { const v = []; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI, d = s * f * (i % 2 ? .9 : 1.06) * rr(.95, 1.05); v.push([x + Math.cos(a) * d - (1 - f) * s * .3, y + Math.sin(a) * d * .9 - (1 - f) * s * .36]) } return smooth(v) }, p = blob(1);
+  dropShadow(L, p, 3); fill(L, p, rgb(c, .7 * up), mat(150 + 26 * up | 0, 10)); fill(L, blob(.74), rgb(c, .96 * up), mat(166 + 26 * up | 0, 10)); fill(L, blob(.4), rgb(c, 1.2 * up), mat(178 + 26 * up | 0, 12));
+  for (let i = 0; i < s * 1.3; i++) { const a = R() * TAU, d = s * Math.sqrt(R()) * .84; fill(L, circle(x + Math.cos(a) * d, y + Math.sin(a) * d * .9, rr(.6, 1.2) * k), i % 3 ? rgb(c, 1.42 * up) : rgb(c, .42)) } ink(L, p, 1.3 * Math.max(.8, k), '#141e0af0');
+ }
+ // spore cups on thin red stalks
+ for (let i = 0; i < 6; i++) { const [x, y, s] = pick(lobes), a = rr(-2.4, -.7), px = x + rr(-.5, .5) * s, py = y + rr(-.5, .5) * s, X = px + Math.cos(a) * 5 * k, Y = py + Math.sin(a) * 5 * k; ink(L, line([px, py], [X, Y]), 1.1 * k, '#a8502c', mat(206)); fill(L, circle(X, Y, 1.7 * k), '#e0b05c', mat(216, 30)); ink(L, circle(X, Y, 1.7 * k), .9, '#2a160c') }
 };
 reusableProp('mossPatch', { n: 6, box: 96, turn: TAU, sizeBy: ['r', 26, 26], shade: null });
 

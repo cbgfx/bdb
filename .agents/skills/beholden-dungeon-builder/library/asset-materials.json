@@ -964,18 +964,6 @@
       ]
     ],
     "candles": "wax",
-    "chandelier": [
-      [
-        "iron",
-        0.75,
-        "wheel and chains"
-      ],
-      [
-        "wax",
-        0.25,
-        "candles"
-      ]
-    ],
     "coals": "fuel",
     "fireBowl": [
       [
@@ -1360,6 +1348,7 @@
       ]
     ],
     "pierDeck": "wood",
+    "pierEnd": "wood",
     "raft": [
       [
         "wood",
@@ -2482,6 +2471,278 @@
         "iron",
         0.05
       ]
-    ]
+    ],
+    "astralRock": [
+      [
+        "stone",
+        0.85,
+        "rock"
+      ],
+      [
+        "arcaneCrystal",
+        0.15,
+        "crystals"
+      ]
+    ],
+    "banquetTable": [
+      [
+        "wood",
+        0.6,
+        "table"
+      ],
+      [
+        "cloth",
+        0.25,
+        "linen"
+      ],
+      [
+        "silver",
+        0.15,
+        "plate"
+      ]
+    ],
+    "carpetRunner": "cloth",
+    "colorPool": "arcaneEnergy",
+    "crownDisplay": [
+      [
+        "marble",
+        0.75,
+        "pedestal"
+      ],
+      [
+        "cloth",
+        0.15,
+        "cushion"
+      ],
+      [
+        "gold",
+        0.1,
+        "crown"
+      ]
+    ],
+    "dais": "marble",
+    "deckBallista": [
+      [
+        "wood",
+        0.75,
+        "bow and carriage"
+      ],
+      [
+        "iron",
+        0.15,
+        "turntable"
+      ],
+      [
+        "bronze",
+        0.1,
+        "fittings"
+      ]
+    ],
+    "ropeBarrier": [
+      [
+        "brass",
+        0.7,
+        "posts"
+      ],
+      [
+        "cloth",
+        0.3,
+        "rope"
+      ]
+    ],
+    "royalBanner": [
+      [
+        "cloth",
+        0.85,
+        "banner"
+      ],
+      [
+        "gold",
+        0.15,
+        "rail"
+      ]
+    ],
+    "spelljammingHelm": [
+      [
+        "silver",
+        0.55,
+        "wings and back"
+      ],
+      [
+        "wood",
+        0.2,
+        "seat"
+      ],
+      [
+        "cloth",
+        0.1,
+        "pad"
+      ],
+      [
+        "arcaneCrystal",
+        0.15,
+        "stars"
+      ]
+    ],
+    "starLantern": [
+      [
+        "iron",
+        0.35,
+        "mount"
+      ],
+      [
+        "silver",
+        0.35,
+        "ribs"
+      ],
+      [
+        "arcaneCrystal",
+        0.3,
+        "star"
+      ]
+    ],
+    "throne": [
+      [
+        "wood",
+        0.6,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.2,
+        "cushions"
+      ],
+      [
+        "gold",
+        0.2,
+        "crest and lions"
+      ]
+    ],
+    "armchair": [
+      [
+        "wood",
+        0.45,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.55,
+        "upholstery"
+      ]
+    ],
+    "couch": [
+      [
+        "wood",
+        0.45,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.55,
+        "upholstery"
+      ]
+    ],
+    "chaiseLongue": [
+      [
+        "wood",
+        0.45,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.55,
+        "upholstery"
+      ]
+    ],
+    "fancyChair": [
+      [
+        "wood",
+        0.7,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.3,
+        "seat"
+      ]
+    ],
+    "ottoman": [
+      [
+        "wood",
+        0.45,
+        "frame"
+      ],
+      [
+        "cloth",
+        0.55,
+        "upholstery"
+      ]
+    ],
+    "ornateRug": "cloth",
+    "privySeat": "wood",
+    "garderobe": [
+      [
+        "stone",
+        0.7,
+        "slab"
+      ],
+      [
+        "wood",
+        0.3,
+        "seat"
+      ]
+    ],
+    "chamberPot": "ceramic",
+    "woodenTub": [
+      [
+        "wood",
+        0.6,
+        "staves"
+      ],
+      [
+        "cloth",
+        0.4,
+        "lining"
+      ]
+    ],
+    "copperTub": "copper",
+    "bathPool": "stone",
+    "washstand": [
+      [
+        "wood",
+        0.6,
+        "stand"
+      ],
+      [
+        "ceramic",
+        0.4,
+        "basin"
+      ]
+    ],
+    "towelRack": [
+      [
+        "wood",
+        0.45,
+        "shelf"
+      ],
+      [
+        "cloth",
+        0.55,
+        "towels"
+      ]
+    ],
+    "bathBoiler": [
+      [
+        "stone",
+        0.5,
+        "firebox"
+      ],
+      [
+        "copper",
+        0.5,
+        "boiler"
+      ]
+    ],
+    "bathStool": "wood"
   }
 }

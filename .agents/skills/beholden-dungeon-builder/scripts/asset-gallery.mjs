@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {artworkSources} from './build.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=f=>fs.readFileSync(path.join(root,f),'utf8').replace(/^\uFEFF/,'');
-export const manifest=JSON.parse(read('library/manifest.json'));
+export const manifest=JSON.parse(read('library/manifest.json')),search=JSON.parse(read('library/search.json'));
 export function validateManifest(){
  const ids=new Set(),categories=new Set();
  for(const a of manifest.assets){
@@ -28,6 +28,7 @@ export function validateManifest(){
    if(a.dependencies.some(dep=>!Object.hasOwn(manifest.modules,dep)))throw Error('Missing dependency '+a.id);
   }
  }
+ for(const [name,list] of [...Object.entries(search.synonyms),...Object.entries(search.settings).map(([k,s])=>[k,s.assets.split(' ')])])for(const id of list)if(!ids.has(id))throw Error('search.json: '+name+' names an unknown asset '+id);
  artworkSources(Object.keys(manifest.modules));
  return {assets:ids.size,categories:categories.size};
 }
@@ -36,7 +37,7 @@ export function buildGallery(output=path.join(root,'library','gallery.html')){
  const engine=['paint','reuse','light','sight','sky'].map(f=>read('engine/'+f+'.js'));
  const legacy=['const CANONICAL_LIQUIDS='+read('library/liquids.json')+';',...['architecture','countryside','liquids','mechanisms','props'].map(f=>read('library/'+f+'.js'))];
  const js=["const $=id=>document.getElementById(id); const scene=null,SCENES=[]; let now=0;",...engine,...legacy,...artworkSources(Object.keys(manifest.modules)),
-  'const CATALOG='+JSON.stringify(manifest.assets)+';',read('library/review/demo-scenes.js'),read('library/review/gallery.js')].join('\n').replace(/<\/script/gi,'<\\/script');
+  'const CATALOG='+JSON.stringify(manifest.assets)+',SEARCH='+JSON.stringify(search)+';',read('scripts/asset-search.mjs').replace(/^export /gm,''),read('library/review/demo-scenes.js'),read('library/review/gallery.js')].join('\n').replace(/<\/script/gi,'<\\/script');
  const css=read('engine/dm.css').split('}')[0]+'}'+read('library/review/gallery.css');
  const html=read('library/review/gallery-template.html').replace('/* CSS */',()=>css).replace('/* JS */',()=>js)
   .replace('%%MARK%%',()=>fs.readFileSync(path.join(root,'engine','dm-mark.png')).toString('base64'));

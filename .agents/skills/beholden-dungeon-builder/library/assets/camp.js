@@ -59,93 +59,46 @@ reusableProp('tentPitch', { n: 3, box: [248, 188], turn: 0, key:()=>({}) });
 
 /* Helper that paints the pitched canvas canopy (used both by PROPS.militaryTent and tentCanopySprite) */
 function paintTentCanopy(L, o = {}) {
- const pal = TENT_PALETTES[o.style] || TENT_PALETTES[pick(['undyed', 'olive', 'crimson', 'patched'])];
- const hw = 78, hh = 43;
- // scalloped eave edges pulled inward slightly between guy-rope grommets
- const topEave = [[-hw + 2, 0], [-66, -hh], [-44, -hh + 3.5], [-22, -hh - 1.5], [0, -hh + 3], [22, -hh - 1.5], [44, -hh + 3.5], [66, -hh], [hw, 0]];
- const botEave = [[-hw + 2, 0], [-66, hh], [-44, hh - 3.5], [-22, hh + 1.5], [0, hh - 3], [22, hh + 1.5], [44, hh - 3.5], [66, hh], [hw, 0]];
- const fullPoly = poly([...topEave, ...botEave.slice(1, -1).reverse()]);
- dropShadow(L, fullPoly, 18);
-
- // Paint sunlit north-west upper slope and shaded south-east lower slope
- for (const [pts, dir, lightMul] of [[topEave, -1, 1.12], [botEave, 1, .84]]) {
-  const p = poly(pts);
-  cloth(L, p, -hw - 4, -hh - 4, hw * 2 + 8, hh * 2 + 8, pal.base.map(v => v * lightMul), 360);
+ const pal = TENT_PALETTES[o.style] || TENT_PALETTES[pick(['undyed', 'olive', 'crimson', 'patched'])], c = pal.base;
+ const hw = 78, hh = 43, seams = [-66, -22, 22, 66];
+ // the doorway at the east end: trodden shadow under the ridge, and both flaps thrown wide and staked open
+ const door = poly([[70, -30], [84, -15], [87, 0], [84, 15], [70, 30]]);
+ fill(L, door, 'rgba(22,14,14,.86)', mat(96, 5));
+ for (const s of [-1, 1]) {
+  const fl = poly([[70, s * 41], [71, s * 24], [82, s * 13], [99, s * 25], [93, s * 38]]);
+  dropShadow(L, fl, 6); fill(L, fl, rgb(c, s < 0 ? 1.12 : .94), mat(168, 12));
+  clipTo(L, fl, () => { fill(L, poly([[82, s * 13], [99, s * 25], [94, s * 27], [80, s * 18]]), rgb(pal.trim, .95)); ink(L, line([72, s * 34], [84, s * 28], [95, s * 27]), 1.5, 'rgba(30,16,12,.5)'); ink(L, line([72, s * 39], [82, s * 35], [92, s * 34]), 1.2, 'rgba(30,16,12,.36)') });
+  ink(L, fl, 2); fill(L, circle(97, s * 26, 2.2), '#d8b070', mat(196, 160)); ink(L, circle(97, s * 26, 2.2), 1.1);
+ }
+ // eaves sag between the guy ropes; the ridge runs out over the door
+ const eave = s => { const q = [[-73, 0], [-74, s * hh]]; for (let i = 0; i < 3; i++) for (const [k, d] of [[0, 0], [.25, 2.6], [.5, 3.6], [.75, 2.6]]) q.push([seams[i] + 44 * k, s * (hh + 1 - d)]); q.push([66, s * (hh + 1)], [73, s * hh], [76, s * 20], [hw + 2, 0]); return q };
+ const whole = poly([...eave(-1), ...eave(1).slice(0, -1).reverse()]);
+ dropShadow(L, whole, 18);
+ for (const s of [-1, 1]) {
+  const p = poly(eave(s)), k = s < 0 ? 1.1 : .82;
+  const gm = L.m.createLinearGradient(0, 0, 0, s * hh); gm.addColorStop(0, mat(248, 20)); gm.addColorStop(1, mat(150, 10));
+  fill(L, p, rgb(c, k), gm);
   clipTo(L, p, () => {
-   // volumetric colour shading from bright ridge peak to deeper eave skirt
-   const ga = L.a.createLinearGradient(0, 0, 0, dir * hh);
-   ga.addColorStop(0, dir < 0 ? 'rgba(255,244,218,.18)' : 'rgba(24,16,12,.06)');
-   ga.addColorStop(.68, 'rgba(24,16,12,.08)');
-   ga.addColorStop(1, 'rgba(18,12,8,.34)');
-   L.a.fillStyle = ga; L.a.fill(p);
-
-   // strong material height ramp from ridge (248) down to eave (152) so dynamic lights rake across the pitch
-   const gm = L.m.createLinearGradient(0, 0, 0, dir * hh);
-   gm.addColorStop(0, mat(248, 22));
-   gm.addColorStop(.55, mat(202, 16));
-   gm.addColorStop(1, mat(150, 10));
-   fill(L, p, null, gm);
-
-   // weathered mud & rain spatter near the bottom hem
-   for (let i = 0; i < 6; i++) {
-    const bx = rr(-hw + 14, hw - 14), by = dir * rr(hh * .62, hh * .98), br = rr(12, 26);
-    const g = L.a.createRadialGradient(bx, by, 0, bx, by, br);
-    g.addColorStop(0, pal.mud); g.addColorStop(1, 'rgba(0,0,0,0)');
-    L.a.fillStyle = g; L.a.fillRect(bx - br, by - br, br * 2, br * 2);
+   // each breadth of canvas bellies between its seams: flat shade toward the eave and along one side
+   for (let i = 0; i < 3; i++) {
+    const a = seams[i], b = seams[i + 1], q = new Path2D(); q.moveTo(a, s * hh * .5); q.quadraticCurveTo((a + b) / 2, s * hh * .86, b, s * hh * .5); q.lineTo(b, s * 50); q.lineTo(a, s * 50); q.closePath(); fill(L, q, 'rgba(52,28,18,.17)');
+    fill(L, poly([[b - 1, 0], [b - 9, s * hh * .4], [b - 12, s * 50], [b, s * 50]]), 'rgba(40,20,16,.15)');
+    fill(L, poly([[a + 2, 0], [a + 8, 0], [a + 5, s * hh * .7]]), 'rgba(255,244,214,.2)');
+    for (const u of [.24, .5, .77]) { const x = a + (b - a) * u, f = new Path2D(); f.moveTo(x + rr(-2, 2), s * rr(5, 10)); f.quadraticCurveTo(x + rr(-4, 4), s * 18, x + (u - .5) * 14, s * rr(24, 34)); ink(L, f, 1.3, 'rgba(38,20,16,.42)', mat(192, 10)) }
    }
-
-   // natural tension folds radiating from grommet points toward the ridge
-   for (const gx of [-64, -22, 22, 64]) {
-    const f1 = new Path2D();
-    f1.moveTo(gx * .88, dir * 2);
-    f1.quadraticCurveTo(gx + rr(-4, 4), dir * hh * .52, gx, dir * hh);
-    ink(L, f1, 3.2, 'rgba(22,14,10,.26)', mat(178, 8));
-    L.a.save(); L.a.translate(-2.2, 0);
-    ink(L, f1, 1.5, 'rgba(255,242,212,.26)', mat(218, 20));
-    L.a.restore();
-   }
-
-   // occasional stitched repair patch on campaign-worn tents
-   if (pal.patch && dir === 1) {
-    const px = rr(-34, 18), py = rr(10, 22);
-    const pt = slab(px, py, 24, 14, .8, 2);
-    cloth(L, pt, px, py, 24, 14, pal.patch, 45);
-    ink(L, pt, 1.1, '#2a1e16aa');
-   }
+   // seams, stitched on both sides
+   for (const x of seams) { ink(L, line([x, 0], [x, s * 48]), 2, 'rgba(34,18,14,.8)', mat(196, 10)); for (let y = 4; y < hh; y += 4.6) for (const d of [-2.8, 2.8]) ink(L, line([x + d, s * y], [x + d, s * (y + 2)]), .9, 'rgba(34,18,14,.55)') }
+   const e = eave(s).slice(1, -1); ink(L, line(...e), 12, 'rgba(34,18,14,.75)'); ink(L, line(...e), 9.4, rgb(pal.trim, k), mat(164, 14));
+   for (let i = 0; i < 3; i++) { const x = rr(-64, 58), r = rr(5, 10), q = smooth(ngon(8, r, R(), r * .5).map(v => [x + v[0] * rr(.7, 1.2), s * (hh - 10) + v[1]])); fill(L, q, pal.mud) }
+   if (pal.patch && s > 0) for (const [x, y, w, h, t] of [[-48, 12, 19, 13, .1], [32, 16, 15, 12, -.14]]) at(L, x, y, () => { const q = box(-w / 2, -h / 2, w, h, 1.5); fill(L, q, rgb(pal.patch), mat(206, 10)); ink(L, q, 1.5); for (let i = -w / 2 + 2; i < w / 2; i += 3.4) for (const d of [-1, 1]) ink(L, line([i, d * (h / 2 - 1.6)], [i, d * (h / 2 + 1.8)]), .9, '#2a1a14') }, t);
   });
-  ink(L, p, 2.2, INK);
+  ink(L, p, 2.1);
  }
-
- // decorative trim hem along eaves & stitched canvas ridge seam
- for (const side of [-1, 1]) {
-  ink(L, line([-64, side * (hh - 4)], [-22, side * (hh - 3)], [22, side * (hh - 3)], [64, side * (hh - 4)]), 2.2, rgb(pal.trim, .95), mat(168, 16));
- }
- // reinforced leather ridge strip & twin wooden pole finials
- const ridge = line([-hw + 2, 0], [hw, 0]);
- ink(L, ridge, 6.5, INK, mat(242));
- ink(L, ridge, 4.2, rgb(pal.trim, .92), mat(252, 32));
- ink(L, line([-hw + 6, -1], [hw - 4, -1]), 1.3, 'rgba(255,240,208,.45)');
- for (const px of [-hw + 3, hw - 1]) {
-  fill(L, circle(px, 0, 5.2), rgb(TONE.bronze, .95), mat(255, 190));
-  ink(L, circle(px, 0, 5.2), 1.6);
- }
-
- // parted & tied-back entrance flaps on the east (+x) gable revealing shadowed interior
- const opening = poly([[hw, 0], [hw - 12, -20], [hw - 26, -12], [hw - 26, 12], [hw - 12, 20]]);
- fill(L, opening, '#181114', mat(96, 5));
- ink(L, opening, 1.8, INK);
- // rolled canvas flaps tied back to either side of entrance
- for (const sy of [-1, 1]) {
-  const flap = smooth([[hw - 10, sy * 18], [hw - 20, sy * 26], [hw - 26, sy * 18], [hw - 22, sy * 10], [hw - 12, sy * 12]]);
-  cloth(L, flap, hw - 28, Math.min(sy * 8, sy * 28), 22, 22, pal.base.map(v => v * (sy < 0 ? 1.15 : .92)), 45);
-  ink(L, flap, 1.7);
-  ink(L, line([hw - 22, sy * 14], [hw - 14, sy * 20]), 1.8, '#8a6840', mat(218));
- }
- // brass grommet rings at guy-rope corners
- for (const sx of [-64, -22, 22, 64]) for (const sy of [-1, 1]) {
-  fill(L, circle(sx, sy * (hh - 2), 2.3), rgb(TONE.bronze, 1.1), mat(174, 190));
-  ink(L, circle(sx, sy * (hh - 2), 2.3), .9);
- }
+ // leather ridge strap, laced down, over the two pole heads
+ ink(L, line([-74, 0], [hw + 3, 0]), 8, INK, mat(242)); ink(L, line([-73, 0], [hw + 2, 0]), 5.2, rgb(pal.trim, 1.02), mat(252, 32)); ink(L, line([-71, -1.4], [hw, -1.4]), 1.1, 'rgba(255,240,208,.5)');
+ for (let x = -58; x < 74; x += 11) ink(L, line([x - 1.6, -5], [x + 1.6, 5]), 1.5, '#e4cc98', mat(250, 10));
+ for (const x of [-73, hw + 2]) { const q = circle(x, 0, 5); dropShadow(L, q, 5); fill(L, q, 'rgb(158,108,62)', mat(255, 40)); ink(L, circle(x, 0, 2.2), .9, '#4a2a16'); ink(L, q, 1.8) }
+ for (const x of [-64, -22, 22, 64]) for (const s of [-1, 1]) { fill(L, circle(x, s * (hh - 3), 2.4), rgb(TONE.bronze, 1.2), mat(174, 190)); ink(L, circle(x, s * (hh - 3), 2.4), 1.1) }
 }
 
 /* Complete static military tent (pitch + canopy) for outdoor camp maps */
@@ -405,34 +358,28 @@ reusableProp('spikedBarricade', { n: 4, box: [176, 102], turn: 0 });
 
 /* Traveller's / soldier's bedroll (unrolled canvas & wool blanket with pillow & rolled leather straps: 42 x 74) */
 PROPS.bedroll = (L, o = {}) => {
- const col = o.color || pick([[114, 52, 46], [58, 82, 62], [62, 74, 102], [136, 98, 52]]);
- // waxed canvas groundsheet peeking out
- const sheet = slab(-21, -35, 42, 70, 1.6, 3);
- dropShadow(L, sheet, 7);
- cloth(L, sheet, -21, -35, 42, 70, [132, 118, 92], 110);
- ink(L, sheet, 1.8);
- // wool blanket with woven end stripe & soft creases
- const bl = slab(-18, -22, 36, 54, 1.5, 3);
- cloth(L, bl, -18, -22, 36, 54, col, 140);
- const gm = L.m.createLinearGradient(-18, 0, 18, 0);
- gm.addColorStop(0, mat(168, 10)); gm.addColorStop(.5, mat(194, 16)); gm.addColorStop(1, mat(168, 10));
- fill(L, bl, null, gm);
- ink(L, line([-16, 22], [16, 22]), 2.6, '#e2cfa0aa');
- ink(L, line([-16, 26], [16, 26]), 1.4, '#e2cfa088');
- for (let i = 0; i < 3; i++) ink(L, line([rr(-12, 8), rr(-14, 16)], [rr(-6, 14), rr(-10, 18)]), 1.2, 'rgba(18,12,10,.32)');
- ink(L, bl, 1.8);
- // rolled bolster/pillow at head (-y) with leather cinch straps
- const roll = slab(-17, -33, 34, 13, 1, 5);
- dropShadow(L, roll, 4);
- cloth(L, roll, -17, -33, 34, 13, col.map(v => v * 1.18), 55);
- fill(L, roll, null, mat(214, 18));
- ink(L, roll, 1.7);
- for (const sx of [-9, 9]) {
-  ink(L, line([sx, -34], [sx, -19]), 3.2, '#4a2e1a', mat(220, 40));
-  fill(L, circle(sx, -26, 1.6), rgb(TONE.bronze), mat(224, 200));
- }
+ const col = o.color || pick([[136, 58, 50], [70, 100, 74], [72, 88, 122], [160, 116, 62]]), hem = [226, 206, 164];
+ // waxed canvas mat, its foot still half rolled
+ const mat0 = slab(-22, -36, 44, 70, 1, 4);
+ dropShadow(L, mat0, 6); fill(L, mat0, 'rgb(150,132,98)', mat(120, 12)); ink(L, box(-19.4, -33.4, 38.8, 64, 2), 1, '#4a3a2890'); ink(L, mat0, 2);
+ const roll = box(-23, 27, 46, 9, 4);
+ dropShadow(L, roll, 6); fill(L, roll, 'rgb(172,152,114)', mat(170, 14)); clipTo(L, roll, () => { fill(L, box(-24, 32, 48, 6), 'rgba(40,24,14,.34)'); ink(L, line([-22, 29.6], [22, 29.6]), 1, '#f0dcb080') }); ink(L, roll, 1.9);
+ for (const x of [-10, 10]) { ink(L, line([x, 26], [x, 37]), 5, INK, mat(180)); ink(L, line([x, 26], [x, 37]), 3, '#7a4a2a', mat(190, 40)); const b = box(x - 2.6, 29, 5.2, 4.4, 1); ink(L, b, 1.6, '#d0a050', mat(204, 200)) }
+ // pillow: a stuffed sack, dented by a head
+ const pl = smooth([[-17, -33], [-8, -34.5], [0, -33.6], [9, -34.6], [17, -33], [18, -26], [17, -19], [8, -18], [0, -18.6], [-8, -17.8], [-17, -19], [-18, -26]]);
+ dropShadow(L, pl, 7); fill(L, pl, 'rgb(222,206,172)', mat(204, 10)); clipTo(L, pl, () => { const d = new Path2D(); d.ellipse(1, -25, 9, 4.6, 0, 0, TAU); fill(L, d, 'rgba(92,66,44,.3)', mat(178, 6)); for (const s of [-1, 1]) for (const k of [-3, 0, 3]) ink(L, line([s * 17, -26 + k * 1.6], [s * rr(10.5, 13), -26 + k]), 1.1, '#5a4430b0') }); ink(L, pl, 1.9);
+ // blanket, thrown back at one corner to show its lining
+ const bl = smooth([[-20, -14], [-6, -15], [8, -14.4], [20, -12], [20.6, 4], [19.4, 18], [20.4, 29], [7, 30], [-7, 29], [-20.4, 30], [-19.4, 15], [-20.6, 0]]);
+ dropShadow(L, bl, 7); fill(L, bl, rgb(col), mat(176, 10));
+ clipTo(L, bl, () => {
+  for (const [y, w] of [[17, 3.4], [22.4, 1.8], [12.6, 1.8]]) ink(L, line([-22, y], [0, y + .8], [22, y]), w, rgb(hem, .92));
+  for (const [x, y, X, Y, b] of [[-12, -6, -15, 14, 4], [4, -4, 1, 20, -5], [13, 0, 15, 22, 3], [-4, 6, -8, 27, 3]]) { const q = new Path2D(); q.moveTo(x, y); q.quadraticCurveTo((x + X) / 2 + b, (y + Y) / 2, X, Y); ink(L, q, 1.7, 'rgba(18,8,12,.55)', mat(158, 6)); L.a.save(); L.a.translate(-1.6, 0); ink(L, q, 1.1, 'rgba(255,232,200,.3)'); L.a.restore() }
+ });
+ ink(L, bl, 2);
+ const f = smooth([[-20.4, -15], [-4, -16], [12, -15.4], [20.6, -13], [20.4, 2], [12, -1.6], [2, -6], [-10, -7.2], [-20.6, -7]]);
+ dropShadow(L, f, 5); fill(L, f, rgb(hem), mat(196, 8)); clipTo(L, f, () => { ink(L, line([-20, -9.6], [-9, -9.8], [3, -8.6], [13, -4.2], [20, -.8]), 1.2, rgb(col, .9)) }); ink(L, f, 1.8);
 };
-reusableProp('bedroll', { n: 5, box: [82, 112], turn: TAU });
+reusableProp('bedroll', { n: 5, box: [82, 112], turn: .08 });
 
 /* Field A-frame military weapon & shield rack (~108 x 40) */
 PROPS.campRack = (L, o = {}) => {

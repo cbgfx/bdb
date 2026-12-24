@@ -47,9 +47,20 @@ PROPS.sarcophagus=L=>{const b=box(-33,-62,66,124,6);dropShadow(L,b,20);stone(L,b
  ink(L,line([-15,-6],[13,8]),3,'#1d141c',mat(150));ink(L,line([15,-6],[-13,8]),3,'#1d141c',mat(150));ink(L,line([0,10],[0,44]),2,'#1d141c',mat(150));
  crack(L,-21+rr(0,30),rr(-2,38),34)};
 /* [golden at default size] fringed rug */
-PROPS.rug=(L,o)=>{const w=o.w||74,h=o.h||76,g=o.trim||'#c8954e',p=slab(-w/2,-h/2,w,h,2.5,3);dropShadow(L,p,8);cloth(L,p,-w/2,-h/2,w,h,o.color||[112,40,72],Math.round(190*w*h/5624));
+PROPS.rug=(L,o)=>{if(L.reuse)return plainRug(L,o);const w=o.w||74,h=o.h||76,g=o.trim||'#c8954e',p=slab(-w/2,-h/2,w,h,2.5,3);dropShadow(L,p,8);cloth(L,p,-w/2,-h/2,w,h,o.color||[112,40,72],Math.round(190*w*h/5624));
  ink(L,box(-w/2+7,-h/2+7,w-14,h-14,2),2.4,g);ink(L,smooth([[0,-h*.316],[w*.284,0],[0,h*.316],[-w*.284,0]]),2,g);fill(L,circle(0,0,6),g);ink(L,p,2.4);
  for(let x=-w/2+4;x<w/2;x+=6){ink(L,line([x,-h/2],[x+rr(-1,1),-h/2-7]),1.4,'#b08a5a');ink(L,line([x,h/2],[x+rr(-1,1),h/2+7]),1.4,'#b08a5a')}};
+/* the plain rug as maps draw it now: a flat weave with a striped band at each fringed end. PROPS.rug above stays as the reference draws it */
+function plainRug(L,o={}){const w=o.w||74,h=o.h||76,c=Array.isArray(o.color)?o.color:[112,40,72],g=o.trim||'#c8954e',X=-w/2,Y=-h/2,b=Math.max(8,Math.min(20,h*.15)),p=slab(X,Y,w,h,1.2,2);
+ for(const s of[-1,1]){const n=Math.round(w/6.4);for(let i=0;i<n;i++){const x=X+(i+.5)*w/n,y=s*h/2,q=line([x,y],[x+rr(-1.4,1.4),y+s*rr(6.6,8.6)]);ink(L,q,3.6,INK,mat(118));ink(L,q,2,'#d2ac76',mat(126,8))}}
+ dropShadow(L,p,5);fill(L,p,rgb(c),mat(140,6));
+ clipTo(L,p,()=>{const A=new Path2D(),B=new Path2D();for(let y=Y+2;y<-Y;y+=2.6)for(let x=X-rr(0,14);x<-X;x+=rr(11,24)){const q=R()<.5?A:B;q.moveTo(x,y);q.lineTo(x+rr(5,11),y)}ink(L,A,.9,'rgba(12,4,12,.3)');ink(L,B,.9,'rgba(255,226,184,.17)');
+  for(const s of[-1,1]){const y0=s<0?Y:-Y-b;fill(L,box(X,y0,w,b),rgb(c,.62));const n=Math.max(4,Math.round(w/(b*.9))),e=w/n,z=[];for(let i=0;i<=n*2;i++)z.push([X+i*e/2,y0+b*(i%2?.26:.74)]);ink(L,line(...z),2.1,g);for(let i=0;i<n;i++){fill(L,circle(X+(i+.5)*e,y0+b*.68,1.3),'#ecdcb6');fill(L,circle(X+i*e,y0+b*.32,1.3),'#ecdcb6')}
+   for(const[d,t]of[[0,2.6],[4.2,1.2]])ink(L,line([X,s*(h/2-b-d)],[-X,s*(h/2-b-d)]),t,g)}
+  // a scatter of small woven lozenges, and the paler wear of feet through the middle
+  const fh=h-2*b-14,nx=Math.max(1,Math.round((w-14)/30)),ny=Math.max(1,Math.round(fh/24));if(fh>10)for(let j=0;j<ny;j++)for(let i=0;i<nx+(j%2?-1:0)||(nx===1&&!i);i++){const x=X+w*(i+(j%2&&nx>1?1:.5))/nx,y=-fh/2+fh*(j+.5)/ny,r=4.2;fill(L,poly([[x,y-r],[x+r*.8,y],[x,y+r],[x-r*.8,y]]),g);fill(L,poly([[x,y-r*.45],[x+r*.36,y],[x,y+r*.45],[x-r*.36,y]]),rgb(c,.62))}
+  fill(L,smooth(ngon(11,w*.26,R(),h*.24).map(v=>[v[0]*rr(.8,1.15),v[1]*rr(.8,1.15)])),'rgba(255,232,200,.09)');for(const s of[-1,1])ink(L,line([s*(w/2-2.4),Y],[s*(w/2-2.4),-Y]),2.4,rgb(c,.62))});
+ ink(L,p,2.1)}
 /* [golden] clay urn from above */
 PROPS.urn=(L,o)=>{const r=o.r||20,c=o.color||[150,84,52];dropShadow(L,circle(0,0,r));stone(L,circle(0,0,r),-r,-r,r*2,r*2,c,{top:190,ink:2.6,hatch:2,shine:90});fill(L,circle(0,0,r*.58),'#120b10',mat(60));ink(L,circle(0,0,r*.62),3.4,rgb(c,1.25),mat(215,110));ink(L,circle(0,0,r*.8),1.2,'#1a1014')};
 /* [golden] scatter of broken stone */
@@ -101,7 +112,7 @@ PROPS.sack=(L,o)=>{const c=o.color||[158,128,84],p=smooth([[-17,-12],[-6,-20],[7
 PROPS.bones=(L,o)=>{const bone=(x,y,r,l)=>at(L,x,y,()=>{const p=smooth([[-l,-2],[-l-4,-5],[-l-5,0],[-l-4,5],[-l,2],[l,2],[l+4,5],[l+5,0],[l+4,-5],[l,-2]]);fill(L,p,'#d8cba8',mat(185,40));ink(L,p,1.6)},r);for(let i=0;i<(o.n||5);i++)bone(rr(-22,22),rr(-14,16),R()*TAU,rr(6,13));if(o.skull!==false){const p=smooth([[-9,-6],[0,-12],[9,-6],[9,3],[5,8],[4,12],[-4,12],[-5,8],[-9,3]]);dropShadow(L,p,5);fill(L,p,'#e6dab8',mat(220,50));ink(L,p,1.9);for(const x of[-4,4]){fill(L,circle(x,0,2.6),'#140c10',mat(100))}fill(L,poly([[0,4],[-1.5,7],[1.5,7]]),'#140c10')}};
 PROPS.papers=(L,o)=>{for(let i=0;i<(o.n||4);i++)at(L,rr(-22,22),rr(-16,16),()=>{const p=slab(-9,-12,18,24,.8,1);dropShadow(L,p,3);fill(L,p,pick(['#e3d3a6','#d8c594','#ebdfba']),mat(150));ink(L,p,1.4);for(let y=-8;y<9;y+=3.4)ink(L,line([-6,y],[rr(0,6),y]),.9,'#4a351f99')},R()*TAU)};
 /* bush or fern clump */
-PROPS.bush=(L,o)=>{const r=o.r||34,c=o.color||[58,96,62];dropShadow(L,circle(0,0,r*.9),14);for(let k=3;k>0;k--){const n=6+k*4;for(let i=0;i<n;i++){const t=i/n*TAU+k*.7+rr(-.12,.12),d=r*k/3.4,x=Math.cos(t)*d,y=Math.sin(t)*d,q=r*rr(.22,.32);at(L,x,y,()=>{const p=smooth([[-q*.9,-q*.5],[0,-q*.8],[q*1.3,0],[0,q*.8],[-q*.9,q*.5]]);fill(L,p,rgb(c,rr(.7,1.1)*(1.35-k*.16)),mat(205-k*28,20));ink(L,p,1.6);ink(L,line([-q*.5,0],[q*.9,0]),.9,'#0a120c88')},t)}}};
+PROPS.bush=(L,o)=>{const r=o.r||34,c=o.color||[74,120,70];dropShadow(L,circle(0,0,r*.9),12);leafCrown(L,r*1.06,c,{leaf:o.leaf||r*.3})}
 /* loose rock for caves, hillsides and woods */
 PROPS.rock=(L,o)=>{const r=o.r||rr(18,28),c=pick(o.tone||TONE.rock),n=9,q=ngon(n,r,R(),r*rr(.7,.9)).map(v=>[v[0]+rr(-3,3),v[1]+rr(-3,3)]),p=smooth(q);dropShadow(L,p,10);stone(L,p,-r,-r,2*r,2*r,c,{top:rr(120,140),ink:2.2,shine:40});
  /* broken faces: a high top plane, sides that turn toward or away from the light */
@@ -123,6 +134,7 @@ PROPS.mushrooms=(L,o)=>{const c=o.color||[70,190,180],glow=o.glow??170,caps=Arra
 PROPS.gargoyle=(L,o)=>{const c=o.color||[120,114,122],b=slab(-30,-28,60,56,1.5,8);dropShadow(L,b,16);stone(L,b,-30,-28,60,56,c.map(v=>v*.8),{top:160,ink:3});for(const s of[-1,1]){const p=smooth([[s*9,-14],[s*20,-27],[s*31,-24],[s*25,-12],[s*15,-2]]);stone(L,p,s>0?8:-32,-28,24,26,c.map(v=>v*1.05),{top:225,hatch:1,ink:2.4})}const h=smooth([[-15,-15],[0,-20],[15,-15],[19,0],[12,14],[6,25],[-6,25],[-12,14],[-19,0]]);stone(L,h,-20,-20,40,46,c,{top:215,hatch:3,ink:2.6});const e=o.eyes||'#7fe8ff';for(const s of[-1,1]){const p=poly([[s*3.5,3],[s*13,-4],[s*12,3],[s*6,6]]);ink(L,p,4,INK,mat(120));fill(L,p,e,mat(170,60,255))}ink(L,line([-5,-8],[0,-3],[5,-8]),2,'#140e16',mat(150));fill(L,smooth([[-7,13],[0,11],[7,13],[4,20],[-4,20]]),'#0d090e',mat(80))};
 
 /* ---- reusable: on a large floor (or with reuse:true) place() takes these from a few painted variants (engine/reuse.js) ---- */
+reusableProp('rug',{n:2,box:o=>[(o.w||74)+44,(o.h||76)+52],make:(L,o)=>plainRug(L,o)});
 reusableProp('rock',{n:8,box:96,turn:TAU,vary:.15,mirror:true});reusableProp('rubble',{box:110,turn:TAU});reusableProp('bones',{box:100,turn:TAU});reusableProp('urn',{box:92,turn:TAU,sizeBy:['r',20,20]});
 reusableProp('candles',{box:70,n:4});reusableProp('torch',{box:80,n:3});reusableProp('mushrooms',{box:96,turn:TAU,n:8});reusableProp('bush',{box:120,turn:TAU,sizeBy:['r',34,34]});
 reusableProp('barrel',{box:104,turn:.5,sizeBy:['r',24,24]});reusableProp('barrelSide',{box:[140,112],n:4});reusableProp('crate',{box:120,n:4,sizeBy:['size',50,50]});

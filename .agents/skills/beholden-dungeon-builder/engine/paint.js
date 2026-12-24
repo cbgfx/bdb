@@ -72,7 +72,7 @@ const dropShadow=(L,p,b=16)=>{if(L.s){fill(L,p,'#0a060c');return castShadow(L,p,
 /* groove cut into stone, with a lit lower lip */
 const engrave=(L,p,w)=>{L.a.save();L.a.translate(1.4,1.5);ink(L,p,w*.8,'#fff0d82e');L.a.restore();ink(L,p,w,'#1a1120b8',mat(84,10))};
 /* metal bar, rail or ring with a highlight */
-function metal(L,p,w,hi=190,tone=TONE.bronze,lit='#ffdc9a9c'){ink(L,p,w+3.5,INK,mat(hi-70));ink(L,p,w,rgb(tone,.8),mat(hi,200));L.a.save();L.a.translate(-.8,-.9);ink(L,p,w*.34,lit);L.a.restore()}
+function metal(L,p,w,hi=190,tone=TONE.bronze,lit='#ffdc9a9c'){if(L.fine)return fineMetal(L,p,w,hi,tone,lit);ink(L,p,w+3.5,INK,mat(hi-70));ink(L,p,w,rgb(tone,.8),mat(hi,200));L.a.save();L.a.translate(-.8,-.9);ink(L,p,w*.34,lit);L.a.restore()}
 const bronze=(L,p,w,hi)=>metal(L,p,w,hi);
 const iron=(L,p,w,hi)=>metal(L,p,w,hi,TONE.iron,'#dfe6f59c');
 /* painted wood: base wash, grain, knots, edge light, ink outline. Grain follows the long side. */
@@ -89,7 +89,21 @@ function wood(L,p,x,y,w,h,base,o={}){
  ink(L,p,o.ink||2.1);
 }
 /* woven cloth: fill, threads, ink */
-function cloth(L,p,x,y,w,h,c,n=190){fill(L,p,rgb(c),mat(142));L.a.save();L.a.clip(p);for(let i=0;i<n;i++)ink(L,line([x+R()*w,y+R()*h],[x+R()*w,y+R()*h]),.35,R()<.5?'#0004':'#ffd9b022');L.a.restore()}
+function cloth(L,p,x,y,w,h,c,n=190){if(L.fine)return fineCloth(L,p,x,y,w,h,c);fill(L,p,rgb(c),mat(142));L.a.save();L.a.clip(p);for(let i=0;i<n;i++)ink(L,line([x+R()*w,y+R()*h],[x+R()*w,y+R()*h]),.35,R()<.5?'#0004':'#ffd9b022');L.a.restore()}
+
+/* the same two for reusable artwork (L.fine, engine/reuse.js), painted more richly */
+function fineMetal(L,p,w,hi,tone,lit){ink(L,p,w+3,INK,mat(hi-70));ink(L,p,w,rgb(tone,.5),mat(hi-22,190));
+ const m=(k,x,y,c,q)=>{L.a.save();L.m.save();L.a.translate(x*w,y*w);L.m.translate(x*w,y*w);ink(L,p,w*k,c,q);L.a.restore();L.m.restore()};
+ m(.74,-.07,-.08,rgb(tone,.88),mat(hi,205));m(.46,-.13,-.15,rgb(tone.map(v=>v+16),1.12));m(.17,-.18,-.2,lit);
+ if(w>3){L.a.save();L.a.translate(w*.3,w*.32);ink(L,p,w*.1,'#ffd9a83c');L.a.restore()}}
+function fineCloth(L,p,x,y,w,h,c){fill(L,p,rgb(c),mat(142,12));clipTo(L,p,()=>{const S=Math.min(w,h),long=Math.max(w,h);
+  for(let i=0;i<3;i++){const u=x+R()*w,v=y+R()*h,r=long*rr(.3,.6),g=L.a.createRadialGradient(u,v,0,u,v,r),q=i%2?'20,8,22,.3':'255,226,190,.16';g.addColorStop(0,`rgba(${q})`);g.addColorStop(1,`rgba(${q.replace(/[^,]+$/,'0')})`);L.a.fillStyle=g;L.a.fillRect(x-2,y-2,w+4,h+4)}
+  // folds: a dark hollow beside a lit crest, colour and relief
+  const n=S<14?0:Math.max(2,Math.min(9,Math.round(w/15)));for(let i=0;i<n;i++){const u=x+w*(i+rr(.2,.8))/n,l=h*rr(.35,.95),v=y+rr(0,h-l),b=rr(-.12,.12)*h,q=new Path2D(),t=Math.min(6,S*.1)*rr(.7,1.2);q.moveTo(u,v);q.bezierCurveTo(u+b,v+l*.35,u-b,v+l*.7,u+b*.5,v+l);
+   L.a.save();L.a.filter=`blur(${t*.32*Q}px)`;ink(L,q,t,'rgba(16,6,16,.42)');L.a.translate(-t*.75,-t*.1);ink(L,q,t*.6,'rgba(255,232,200,.26)');L.a.restore();ink(L,q,t*.8,null,mat(126,8))}
+  // the weave
+  for(let v=y;v<y+h;v+=1.7)ink(L,line([x,v+rr(-.2,.2)],[x+w,v+rr(-.2,.2)]),.45,'rgba(12,5,12,.2)');const k=Math.min(900,w*h/9);for(let i=0;i<k;i++){const u=x+R()*w,v=y+R()*h;ink(L,line([u,v],[u+rr(1,3),v]),.6,R()<.5?'rgba(255,234,204,.16)':'rgba(10,4,12,.22)')}
+  L.a.save();L.a.filter=`blur(${1.6*Q}px)`;ink(L,p,5,'rgba(12,4,14,.55)');L.a.restore();ink(L,p,4,null,mat(122,6))})}
 
 /* ---- prop registry: library files add PROPS.name = (L,o) => {...}, painted around 0,0 ---- */
 const PROPS={};

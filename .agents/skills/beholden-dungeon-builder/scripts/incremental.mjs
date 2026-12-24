@@ -121,7 +121,7 @@ function fingerprint(bundle){
  const browser=findBrowser(),st=fs.statSync(browser);
  const source=name=>fs.readFileSync(fileURLToPath(new URL(name,import.meta.url)),'utf8');
  return digest([bundle.framework.engine,bundle.framework.modularArt,bundle.framework.env,bundle.artworkLib,source('./incremental.mjs'),source('./adventure.mjs'),
-  source('./artwork-codec.mjs'),browser,st.size,st.mtimeMs,process.platform,process.arch,process.versions.zlib]);
+  ...['./artwork-codec.mjs','./bake.mjs','./build.mjs','../runtime/compose.mjs'].map(source),browser,st.size,st.mtimeMs,process.platform,process.arch,process.versions.zlib]);
 }
 const BROWSER_HELPER=`
 window.__bdbFloor=id=>{
