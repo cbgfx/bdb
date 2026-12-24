@@ -206,16 +206,19 @@ function layerItems(r,kind){
  return typeof list==='function'?list():(list||[]);
 }
 function drawSceneLayer(rs,kind){
+ let marks=false;
  for(const r of rs)inRoom(r,()=>{
   for(const item of layerItems(r,kind)){
    if(item.present===false||(typeof item.present==='function'&&!item.present()))continue;
    const x=typeof item.x==='function'?item.x():item.x,y=typeof item.y==='function'?item.y():item.y;
    const s=sceneSprite(r,item.sprite||('layer:'+kind+':'+item.id))||(item.fallback?sceneSprite(r,item.fallback):null);if(!s)continue;
    const opt={rot:typeof item.rot==='function'?item.rot():item.rot||0,glow:typeof item.glow==='function'?item.glow():item.glow||0,clip:item.clip,scale:item.scale};
+   if(!!item.mark!==marks)groundOnly(marks=!!item.mark);
    if(item.w&&item.h)draw(s,x-item.w/2,y-item.h/2,item.w,item.h,opt);
    else put(s,x,y,opt);
   }
  });
+ if(marks)groundOnly(false);
 }
 let last=0,frameId=0,frameWindow=null,animated=false,sampledFloor=false,environmentalSample=null;
 let dirtyFrame=false,lastPaint=-Infinity,ambientFx=false,fxPainted=false,FRAMEGLOW=1,GRIDKEY='';
@@ -345,7 +348,7 @@ function clipPlayerPass(){
    by the page; a tiled floor's canvases are the size of the window and draw the part of the floor in view. */
 let scale=1,fit=1;const view={z:1,cx:W/2,cy:H/2};
 const closeUp=()=>TILES.on||view.z>1.001;   // the canvases show the window, not the whole floor
-const zoomMax=()=>4*Math.max(1,FW/W,FH/H);   // as close as on a standard floor
+const zoomMax=()=>2*Math.max(1,FW/W,FH/H);   // 16 squares across: artwork has 2 pixels a unit, so closer in there is nothing more to see
 function resize(force){
  fit=Math.min(innerWidth/FW,innerHeight/FH);view.z=clamp(view.z,1,zoomMax());scale=fit*view.z;
  const half=(n,size)=>n*scale<=size?n/2:null,keep=(v,n,size)=>half(n,size)??clamp(v,size/2/scale,n-size/2/scale);
@@ -393,26 +396,29 @@ function find(x,y){
 }
 const runHit=(o,f,...a)=>{if(f){requestFrame();return inRoom(o.room,()=>f.apply(o.drag&&f!==o.click?o.drag:o,a))}};
 const hit=$('hit'),cur=o=>hit.style.cursor=!o?'default':o.cursor||(o.drag?'grab':o.click?'pointer':'default');
-/* right or middle button drags the view; the left button stays with the dungeon */
-/* The DM's object menu opens when a still right button is released, never on the contextmenu event of that press: Firefox on Linux
-   and macOS sends contextmenu on the press, before a drag can be told from a click; Windows sends it after the release.
-   These two buttons use mouse events: while the browser believes another button is held, a press gives no pointerdown at all. */
-let panning=null,rightPress=false;
+/* The left button drags the view, unless it took hold of something that is itself dragged; a press that moves is never a click. The middle button drags it too.
+   The right button only opens the DM's object menu, when it is released and never on the contextmenu event of that press: Firefox on Linux
+   and macOS sends contextmenu on the press, Windows after the release.
+   Mouse events: while the browser believes another button is held, a press gives no pointerdown at all. */
+let panning=null,rightPress=false,rightDown=false;
 hit.onmousedown=e=>{
- if(e.button!==1&&e.button!==2)return;
+ if(e.button>2)return;
  if(e.button===1)e.preventDefault();   // no autoscroll
- dmCloseContextMenu(document,false);rightPress=e.button===2;if(!ready||dragging)return;
+ dmCloseContextMenu(document,false);rightPress=e.button===2;if(!ready)return;
+ if(rightPress){rightDown=!dragging&&!panning;return}
+ if(dragging&&(e.button||dragging.o.drag))return;   // the dungeon's own drag
  panning={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,button:e.button};if(e.button===1)hit.style.cursor='move';
 };
 addEventListener('mousemove',e=>{
  const p=panning;if(!p)return;
- if(!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>7){p.moved=true;hit.style.cursor='move'}
+ if(!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>7){p.moved=true;if(!p.button)dragging=null;hit.style.cursor='move'}
  if(p.moved){pan(p.x-e.clientX,p.y-e.clientY);p.x=e.clientX;p.y=e.clientY}
 });
 addEventListener('mouseup',e=>{
  if(e.button===0&&dragging)release(e);   // a release gives no pointerup either while another button seems held
+ if(e.button===2&&rightDown){rightDown=false;mapMenu(e);return}
  const p=panning;if(!p||e.button!==p.button)return;
- panning=null;cur(null);if(p.button===2&&!p.moved)mapMenu(e);
+ panning=null;if(p.moved||p.button)cur(null);
 });
 function mapMenu(e){
  if(!ready)return;
@@ -420,10 +426,11 @@ function mapMenu(e){
  if(MAP_TOOLS.cancel())return;
  const[x,y]=pt(e);dmOpenWorldContextMenu(document,x,y,e.clientX,e.clientY);
 }
-hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(!ready||dragging||e.button)return;rightPress=false;const[x,y]=pt(e);if(MAP_TOOLS.commit(x,y,document))return;if(spellTarget){spellCommitTargetClick(x,y);return}const o=find(x,y);if(!o)return;if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
+hit.onpointerdown=e=>{if(dmCtx?.doc===document)dmCloseContextMenu(document,false);if(!ready||dragging||e.button)return;rightPress=false;const[x,y]=pt(e);if(MAP_TOOLS.commit(x,y,document))return;if(spellTarget){spellCommitTargetClick(x,y);return}const o=find(x,y);if(!o)return;if(o.drag)enterHit(o);dragging={id:o.id,o,x,y,moved:false,ptr:e.pointerId};hit.setPointerCapture(e.pointerId);if(o.drag)hit.style.cursor='grabbing'};
 hit.onpointermove=e=>{if(panning||!ready)return;const[x,y]=pt(e),d=dragging;if(spellTarget&&!d){spellUpdateTargetPreview(x,y);hit.style.cursor='crosshair';return}if(!d){const o=find(x,y);if(HOVER?.id!==o?.id||HOVER?.room!==o?.room.id){environmentalSample=null;requestFrame()}HOVER=o?{room:o.room.id,id:o.id}:null;hoverId=HOVER&&HOVER.room===room.id?HOVER.id:null;cur(o);return}if(e.pointerId!==d.ptr)return;if(!hitVisible(d.o)){hit.onpointercancel();cur(null);return}const dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(dx,dy)>14){d.moved=true;runHit(d.o,d.o.drag?.start)}if(d.moved)runHit(d.o,d.o.drag?.move,dx,dy,x,y)};
+const enterHit=o=>{if(o.room!==room&&!scene.solo){setRoom(o.room);ALL.room=o.room.id;drawDM()}};
 hit.onpointerup=e=>{if(dragging&&e.pointerId===dragging.ptr)release(e)};
-function release(e){const d=dragging;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room)runHit(d.o,d.o.click,x,y);cur(find(x,y))};
+function release(e){const d=dragging;dragging=null;const[x,y]=pt(e),o=find(x,y);if(d.moved&&d.o.drag){const end=hitVisible(d.o)&&visibleAt(x,y,d.o.room);runHit(d.o,end?d.o.drag.end:d.o.drag.cancel,x-d.x,y-d.y,x,y)}else if(o?.id===d.id&&o.room===d.o.room){enterHit(d.o);runHit(d.o,d.o.click,x,y)}cur(find(x,y))};
 hit.oncontextmenu=e=>{e.preventDefault();if(rightPress)rightPress=false;else mapMenu(e)};   // without a right press: a long touch
 document.addEventListener('pointerdown',e=>{if(dmCtx?.doc===document&&!e.target.closest?.('#dm-ctx-menu'))dmCloseContextMenu(document,false)});
 addEventListener('wheel',e=>{if(!started)return;if(dmCtx?.doc===document)dmCloseContextMenu(document,false);e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
@@ -745,8 +752,8 @@ function dmOpenWorldContextMenu(d,wx,wy,cx,cy){
  const found=dmFindObjectAt(wx,wy);
  if(found){
   if(found.kind==='dm'){dmOpenObjectMenu(d,found.r.id,found.id,cx,cy,null,point);return true}
-  const rec=dmObjIndex.get(found.r.id+':'+found.o.id);
-  if(rec&&!rec.row){dmOpenObjectMenu(d,found.r.id,String(found.o.id),cx,cy,null,point);return true}
+  const rec=dmObjIndex.get(found.r.id+':'+found.o.id)||[...dmObjIndex.values()].find(v=>v.item.envId&&v.item.hitId===found.o.id);   // or the destructible object this is a click on
+  if(rec&&!rec.row){dmOpenObjectMenu(d,rec.r.id,String(rec.item.id??found.o.id),cx,cy,null,point);return true}
   const item=dmHitToObject(found.r,found.o);
   const target={kind:'object',id:String(found.o.id),room:found.r,scene,point,object:item,state:ALL.rooms[found.r.id]};
   dmOpenContextMenu(d,item.name,item.status||'',target,dmObjectActions(found.r,item),cx,cy);
@@ -1289,7 +1296,7 @@ function dmAuthored(d,r){
  }
  return result;
 }
-const dmSpellUi={open:false,query:'',selectedId:'s_wall_of_force',opts:{}};
+const dmSpellUi={open:false,query:'',selectedId:null,opts:{}};
 function dmSpellDefaults(def){
  return {
   segments:def.segments??4,
@@ -1359,7 +1366,7 @@ function dmSpellFootprintLabel(def,o){
  return `${r}-ft radius ${def.shape}`;
 }
 function dmRenderSpellsTab(d,extraHtml){
- const catalog=BDB_SPELLS.catalog();
+ const catalog=BDB_SPELLS.catalog().sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));   // by level, then by name
  if(!catalog.length)return;
  if(!catalog.some(s=>s.id===dmSpellUi.selectedId))dmSpellUi.selectedId=catalog[0].id;
  const def=BDB_SPELLS.get(dmSpellUi.selectedId)||catalog[0];

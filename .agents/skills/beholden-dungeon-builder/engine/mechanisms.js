@@ -244,7 +244,13 @@ function joinHooks(list){
  for(const key of new Set(list.flatMap(Object.keys))){
   const own=list.filter(h=>Object.hasOwn(h,key));
   if(own.length===1){out[key]=own[0][key];continue}
-  if(['hits','dmObjects','doors'].includes(key))out[key]=()=>own.flatMap(h=>value(h,h[key]));
+  if(key==='dmObjects')out[key]=()=>{   // a room's own row for a destructible object (same envId) and the object's row are one
+   const rows=[];for(const row of own.flatMap(h=>value(h,h[key]))){
+    const i=row?.envId?rows.findIndex(r=>r?.envId===row.envId):-1;if(i<0){rows.push(row);continue}
+    const env=rows[i];rows[i]={...env,...row,status:env.modified?env.status:row.status??env.status,actions:[...(row.actions||[]),...(env.actions||[])]};
+   }
+   return rows}
+  else if(['hits','doors'].includes(key))out[key]=()=>own.flatMap(h=>value(h,h[key]));
   else if(key==='assemblies'||key==='secrets')out[key]=own.flatMap(h=>h[key]);
   else if(key==='state')out[key]=()=>Object.assign({},...own.map(h=>h.state()));
   else if(key==='commands')out[key]=Object.assign({},...own.map(h=>h.commands));

@@ -527,7 +527,7 @@ function castCanonicalSpell(spellId,placement,opts={}){
      burned.push(e.record.label);
     }
     if(def.env&&typeof ENV==='object'){
-     envRes=ENV.applySpell({id,floor,label:def.name,shape,interaction:def.env.action,env:def.env});
+     envRes=ENV.applySpell({id,floor,label:def.name,shape,interaction:def.env.action,env:def.env,respectCover:def.respectCover});
     }
    };
    if(typeof BDB_UNDO==='object'&&typeof BDB_UNDO.group==='function')BDB_UNDO.group(`${def.name} ignition`,applyIgnition);

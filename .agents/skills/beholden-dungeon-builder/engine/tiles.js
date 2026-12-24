@@ -237,14 +237,17 @@ function overviewTiles(v){
 function overviewPixels(cw,ch,t,v){
  const fb=gl.createFramebuffer(),tx=floorTexture(cw,ch),was=CAM,scissor=gl.isEnabled(gl.SCISSOR_TEST);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
+ const sb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,sb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.STENCIL_INDEX8,cw,ch);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.STENCIL_ATTACHMENT,gl.RENDERBUFFER,sb);
  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cw,ch);gl.clear(gl.COLOR_BUFFER_BIT);
  const px=new Uint8Array(cw*ch*4);
  try{CAM=[v[0],v[1],2/v[2],2/v[3]];gl.useProgram(P1.p);if(TILES.on)gl.uniform1f(P1.u.occ,0);   // on a tiled floor the masks cover only the player's view
   draw(TILES.base||IMG._map,0,0,FW,FH,{glow:FRAMEGLOW,ground:true});
   for(const[q,ix,iy,tile]of overviewTiles(v)){const U=TILES.T/q,a=TILES.A/q,x=ix*U,y=iy*U;draw(tile,x-a,y-a,U+2*a,U+2*a,{glow:FRAMEGLOW,clip:[x,y,x+U,y+U],ground:true})}
-  for(const r of scene.rooms)inRoom(r,()=>r.draw?.(t,0));drawSpells(true);
+  // the same order as frame()
+  const rs=scene.rooms,each=f=>{for(const r of rs)inRoom(r,()=>f(r))};
+  each(r=>r.drawTerrain?.(t,0));for(const kind of['terrain','architecture','furniture'])drawSceneLayer(rs,kind);each(r=>r.draw?.(t,0));drawSceneLayer(rs,'overhead');each(r=>r.drawOverhead?.(t,0));drawSpells(true);
   gl.readPixels(0,0,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,px)}
- finally{CAM=was;gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,lightOcclusionOn()?1:0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(scissor)gl.enable(gl.SCISSOR_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tx)}
+ finally{CAM=was;gl.useProgram(P1.p);gl.uniform1f(P1.u.occ,lightOcclusionOn()?1:0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.canvas.width,gl.canvas.height);if(scissor)gl.enable(gl.SCISSOR_TEST);gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(sb);gl.deleteTexture(tx)}
  if(OVI.width!==cw||OVI.height!==ch){OVI.width=cw;OVI.height=ch}
  const x=OVI.getContext('2d'),img=x.createImageData(cw,ch),row=cw*4;
  for(let y=0;y<ch;y++){img.data.set(px.subarray((ch-1-y)*row,(ch-y)*row),y*row)}for(let i=3;i<img.data.length;i+=4)img.data[i]=255;

@@ -12,7 +12,7 @@ Run `node scripts/all.mjs` for release verification. It runs every framework reg
 
 Run `node scripts/cleanup-test-artifacts.mjs` to preview cleanup, then add `--apply` to remove the listed runs. Cleanup covers only completed, marked runs in the managed root that are older than 14 days. It retains the newest run for each test label, and leaves unmarked or active evidence in place.
 
-Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, right-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings. On every floor, once its mechanisms settle: every room that moves declares `animating()`, the page paints at most at the decorative rate, and the floor is not shaded again.
+Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, left-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings. On every floor, once its mechanisms settle: every room that moves declares `animating()`, the page paints at most at the decorative rate, and the floor is not shaded again.
 
 ## Your test.mjs
 ```js
@@ -29,7 +29,7 @@ export default async d=>{
 | `tapScreen(x,y)` | real click in window pixels, for the page's own buttons |
 | `rightTap(x,y)` | real right-click on the map, in world units |
 | `dmTap(selector or [x,y], 'right')` | real click in the DM window; fails when the element is missing, hidden or covered |
-| `wheel(x,y,deltaY)`, `rightDrag(x,y,dx,dy)` | real wheel and right-button drag, in window pixels |
+| `wheel(x,y,deltaY)`, `viewDrag(x,y,dx,dy,button)` | real wheel and drag (left unless named), in window pixels |
 | `state()`, `stateOf(id)` | copy of `S`, or of any room's state on any floor |
 | `ev('js')` | runs code in the page; every engine and dungeon name is visible |
 | `check(name,ok,info)` | records a result |

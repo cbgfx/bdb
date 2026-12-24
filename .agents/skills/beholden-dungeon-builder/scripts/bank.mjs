@@ -12,7 +12,7 @@ export const bankImage=(bank,hash)=>fs.readFileSync(path.join(DIR,hash+'.'+bank.
 export function bankRecipes(){
  const {objects}=JSON.parse(fs.readFileSync(path.join(ROOT,'bank.json'),'utf8')),sprites=sharedDecals();
  for(const o of objects){const object=objectRecipe(o);
-  for(const state of objectStates(object).states)sprites.push({id:`${object.asset}-${digest(object).slice(0,10)}:${state}`,code:'return declaredSprite(data);',data:{object,state}})}
+  for(const state of objectStates(object).states.filter(s=>!objectStates(object).made(s)))sprites.push({id:`${object.asset}-${digest(object).slice(0,10)}:${state}`,code:'return declaredSprite(data);',data:{object,state}})}
  return {sprites,assets:[...new Set(['brokenFurniture',...objects.map(o=>o.asset)])]};
 }
 export async function updateBank({write=true,quiet=false}={}){

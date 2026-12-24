@@ -50,7 +50,7 @@ try{
   return visible.length===1&&visible[0].id==='open'&&!!IMG['layer:furniture:open'];
  })()`));
  await d.ev(`(() => {Object.assign(view,{cx:256,cy:128,z:2/fit});viewChanged()})()`);
- for(let i=0;i<100&&!await d.ev('TILES.map.has(tileKey(scene.id,2,1,0))');i++)await d.sleep(50);
+ for(let i=0;i<100&&!await d.ev('TILES.map.has(tileKey(scene.id,2,0,0))&&TILES.map.has(tileKey(scene.id,2,1,0))');i++)await d.sleep(50);
  assert.ok(await d.ev('TILES.map.has(tileKey(scene.id,2,0,0))&&TILES.map.has(tileKey(scene.id,2,1,0))'));
  assert.ok(await d.ev('TILES.bytes<=TILES.budget&&SCENE_ART.bytes<=SCENE_ART.budget'));
  const fidelity=await d.ev('('+compareArtwork.toString()+')()');

@@ -73,6 +73,8 @@ const ENV_MATERIALS=(()=>{
  /* every damage state a kind can show, and whether one can be reached. The compiler (scripts/adventure.mjs) asks the same questions */
  const STATES={window:['intact','cracked','broken'],wall:['intact','damaged','breached'],secretDoor:['intact','damaged','breached','discovered'],door:['intact','scorched','charred','wrecked','wreckedBurnt','damaged'],structure:['intact','damaged','collapsed']};
  const states=kind=>STATES[kind]||['intact','scorched','charred','wrecked','wreckedBurnt'];
+ /* States that are not stored: the runtime makes them from the picture of the whole object, once, when they are first shown (makeDamaged in scene-art.js) */
+ const made=(kind,s)=>s!=='intact'&&(!STATES[kind]||kind==='door');
  function reachable(ob,s){
   if(s==='intact'||s==='discovered')return true;
   if(ob.protection==='indestructible')return false;
@@ -82,7 +84,7 @@ const ENV_MATERIALS=(()=>{
   if((s==='wrecked'||s==='damaged'||s==='breached'||s==='collapsed')&&(p.breakability==='none'||p.breakability==='disperses')&&p.flammability<2&&!ob.allowForceBreak)return false;
   return true;
  }
- return{registry:REG,assigned:ASSIGNED,components,resolve,matches,describe,ofAsset,states,reachable,LABEL};
+ return{registry:REG,assigned:ASSIGNED,components,resolve,matches,describe,ofAsset,states,reachable,made,LABEL};
 })();
 
 const ENV_ART=(()=>{
@@ -199,11 +201,37 @@ const ENV_ART=(()=>{
   for(let i=0;i<7;i++){const a=R()*TAU,l=r*rr(.5,.95);ink(L,line([Math.cos(a)*r*.15,Math.sin(a)*r*.15],[Math.cos(a)*l,Math.sin(a)*l]),rr(1,2.4),'rgba(8,5,4,.35)')}
  }
  function dust(L,rx,ry){const g=L.a.createRadialGradient(0,0,0,0,0,Math.max(rx,ry));g.addColorStop(0,'rgba(170,158,140,.28)');g.addColorStop(1,'rgba(170,158,140,0)');L.a.save();L.a.scale(1,ry/rx);L.a.fillStyle=g;L.a.fill(circle(0,0,rx));L.a.restore()}
+ /* a hull that has given way: it parts in three across its length, the pieces turn a little, and planks drift between them */
+ function hullWreck(L,src,w,h,burnt){
+  const sw=src.a.canvas.width/Q,sh=src.a.canvas.height/Q,cutAt=k=>Array.from({length:9},(_,i)=>[k*w+rr(-w*.022,w*.022),(i/8-.5)*(sh+8)]),cuts=[cutAt(-.17),cutAt(.16)];
+  const parts=[[[[-sw/2,-sh/2],...cuts[0],[-sw/2,sh/2]],-w*.022,h*.07,-.05],[[...cuts[0],...cuts[1].slice().reverse()],w*.004,-h*.09,.035],[[...cuts[1],[sw/2,sh/2],[sw/2,-sh/2]],w*.026,h*.05,.06]];
+  scatter(L,src,{n:Math.round(w/45),from:[-w*.4,-h*.2,w*.8,h*.4],to:[-w*.48,-h*.6,w*.96,h*1.2],size:[16,38],shadow:false});
+  for(const[pts,dx,dy,turn]of parts){const p=poly(pts);at(L,dx,dy,()=>{
+   for(const[c,cv]of[[L.a,src.a.canvas],[L.m,src.m.canvas]]){c.save();c.clip(p);c.drawImage(cv,-sw/2,-sh/2,sw,sh);c.restore()}
+  },turn)}
+  for(const c of cuts)for(let i=0;i<9;i++){const[x,y]=c[R()*9|0];if(Math.abs(y)<h*.3)at(L,x+rr(-14,14),y,()=>{const b=box(-rr(10,24),-3,rr(24,44),rr(5,8),2);fill(L,b,burnt?'#1c1512':'#7a5a3c',mat(170,14));ink(L,b,1.4,'#0f0b12')},rr(-.5,.5))}
+ }
+ /* a felled tree: the stump, the bare trunk beside it and what is left of the crown */
+ function treeWreck(L,src,w,h,burnt){
+  const r=Math.min(w,h)*.43,wood=burnt?'#211b19':'#76553a',a=rr(-.7,.7),t=r*.13,sx=-r*.5,sy=r*.12,tip=r*1.05;
+  if(burnt)scorch(L,r*.95);
+  else scatter(L,src,{n:Math.round(14+r/4),from:[-w*.4,-h*.4,w*.8,h*.8],to:[-w*.46,-h*.46,w*.92,h*.92],size:[r*.16,r*.34],shadow:false});
+  const limb=(pts,wide)=>{const n=pts.length-1,side=k=>pts.map(([x,y],i)=>{const[x0,y0]=pts[Math.max(0,i-1)],[x1,y1]=pts[Math.min(n,i+1)],d=Math.hypot(x1-x0,y1-y0)||1,q=wide*(1-.8*i/n)*k;return[x-(y1-y0)/d*q,y+(x1-x0)/d*q]});
+   const p=poly([...side(1),...side(-1).reverse()]);L.a.save();L.a.shadowColor='#000a';L.a.shadowBlur=5*Q;L.a.shadowOffsetX=L.a.shadowOffsetY=3*Q;fill(L,p,wood,mat(170,14));L.a.restore();ink(L,p,1.6,'#0f0b12')};
+  at(L,sx,sy,()=>{
+   for(const[k,b]of[[.4,-.85],[.55,.8],[.72,-.6],[.86,.55]]){const x=r*.3+tip*k,l=r*rr(.38,.55)*(1.25-k*.5);limb([[x,0],[x+Math.cos(b)*l*.55,Math.sin(b)*l*.5],[x+Math.cos(b*.8)*l,Math.sin(b)*l]],t*.42)}
+   limb([[r*.3,0],[r*.3+tip*.35,r*.03],[r*.3+tip*.7,-r*.03],[r*.3+tip,r*.02]],t);
+   for(let i=0;i<4;i++)ink(L,line([r*.36+i*r*.16,rr(-t,t)*.4],[r*.5+i*r*.16,rr(-t,t)*.4]),1,'#0f0b1290');
+  },a);
+  const s=smooth(jagPts(sx,sy,r*.2,r*.19,11,.18));L.a.save();L.a.shadowColor='#000a';L.a.shadowBlur=6*Q;fill(L,s,wood,mat(170,14));L.a.restore();ink(L,s,2.2,'#0f0b12');
+  const cutFace=circle(sx,sy,r*.135);fill(L,cutFace,burnt?'#3a302b':'#c79a63',mat(165,8));for(const k of[.135,.085,.04])ink(L,circle(sx,sy,r*k),1,burnt?'#0f0b12':'#5a3b22');
+  if(burnt)for(let i=0;i<9;i++)fill(L,circle(sx+Math.cos(a)*r*rr(0,1.2)+rr(-5,5),sy+Math.sin(a)*r*rr(0,1.2)+rr(-5,5),rr(1.2,2.4)),'#ff8a3a',mat(160,0,255));
+ }
  const N=(id,s)=>`env:${id}:${s}`;
  const seedOf=id=>(hashText('env:'+id)>>>0)%100000;
  const artSeed=spec=>seedOf(spec.artKey||(spec.asset?`${spec.kind}:${spec.asset}:${(spec.size||[]).join('x')}:${spec.w||''}:${spec.len||''}`:spec.id));
  function burnable(spec){
-  const {id,paint}=spec,[w,h]=spec.size,s0=artSeed(spec),bw=w+24,bh=h+24,wide=Math.max(w,h)*.45+40;
+  const {id,paint}=spec,[w,h]=spec.size,s0=artSeed(spec),bw=w+24,bh=h+24,tree=spec.asset==='tree',wide=tree?12:spec.breaks==='hull'?70:Math.max(w,h)*.45+40;
   const intactL=()=>spriteLayer(bw,bh,L=>paint(L),s0);
   const charredL=()=>spriteLayer(bw,bh,L=>{paint(L);reseed(s0+3);burnLayer(L,spec,L=>{char(L,.9,w,h,7);bites(L,w,h,spec.kind==='vegetation'?7:5,Math.min(w,h)*.14)})},s0);
   const standsInAsh=(spec.physical?.resists||[]).reduce((n,c)=>n+c.share,0)>=.5;
@@ -212,7 +240,9 @@ const ENV_ART=(()=>{
    [N(id,'scorched')]:()=>spriteLayer(bw,bh,L=>{paint(L);reseed(s0+2);burnLayer(L,spec,L=>char(L,.4,w,h,2))},s0),
    [N(id,'charred')]:charredL,
    [N(id,'wrecked')]:()=>spriteLayer(w+wide*2,h+wide*2,L=>{
-    const src=intactL();reseed(s0+4);dust(L,w*.7+20,h*.7+20);
+    const src=intactL();reseed(s0+4);if(tree){treeWreck(L,src,w,h,false);free(src);return}
+    if(spec.breaks==='hull'){hullWreck(L,src,w,h,false);free(src);return}
+    dust(L,w*.7+20,h*.7+20);
     if(spec.kind==='vegetation'){scatter(L,src,{n:10,from:[-w/2,-h/2,w,h],to:[-w*.6,-h*.6,w*1.2,h*1.2],size:[10,22]})}
     else{
      const k=Math.min(2.2,Math.max(.7,Math.min(w,h)/48));
@@ -223,7 +253,8 @@ const ENV_ART=(()=>{
     free(src);
    },s0),
    [N(id,'wreckedBurnt')]:()=>spriteLayer(w+wide*2,h+wide*2,L=>{
-    const src=charredL();reseed(s0+5);
+    const src=charredL();reseed(s0+5);if(tree){treeWreck(L,src,w,h,true);free(src);return}
+    if(spec.breaks==='hull'){hullWreck(L,src,w,h,true);free(src);return}
     ash(L,w*.55+10,h*.55+10,9);
     if(standsInAsh){const keep=unburnt(intactL(),spec);if(keep){drawLayer(L,keep);free(keep);free(src);return}}
     scatter(L,src,{n:Math.round(7+w*h/1400),from:[-w/2,-h/2,w,h],to:[-w*.55,-h*.55,w*1.1,h*1.1],size:[10,Math.min(26,Math.max(14,Math.min(w,h)*.35))]});
@@ -379,7 +410,12 @@ const ENV_ART=(()=>{
   if(spec.kind==='structure')return structureSet(spec);
   return burnable(spec);
  }
- return{sprites,decals,DECALS,fromSprite,char,cut,scatter,ash,scorch,name:N};
+ /* a damaged state painted over the finished picture {a,m} of the whole object instead of over its painter */
+ function fromWhole(ob,state,{a,m}){
+  const w=a.width/Q,h=a.height/Q,paint=L=>{L.a.drawImage(a,-w/2,-h/2,w,h);if(m)L.m.drawImage(m,-w/2,-h/2,w,h)};
+  return sprites({...ob,paint})[N(ob.id,state)]();
+ }
+ return{sprites,fromWhole,decals,DECALS,fromSprite,char,cut,scatter,ash,scorch,name:N};
 })();
 
 const ENV=(()=>{
@@ -546,7 +582,8 @@ const ENV=(()=>{
       const dir=spec.slideDir??-1,dist=spec.slideDist??spec.len*.92;
       return{x:spec.x+Math.cos(baseRot)*dir*open*dist,y:spec.y+Math.sin(baseRot)*dir*open*dist,rot:baseRot};
      }
-     return{x:spec.x,y:spec.y,rot:spec.rot||0};
+     const s=spec.sway,t=typeof now==='number'?now:0,by=a=>a?a[0]*Math.sin(t*a[1]+(s.at||0)):0;   // afloat: {x:[units,speed],y,rot,at}
+     return s?{x:spec.x+by(s.x),y:spec.y+by(s.y),rot:(spec.rot||0)+by(s.rot)}:{x:spec.x,y:spec.y,rot:spec.rot||0};
     },
     centre(){return OPENINGS.includes(spec.kind)?[(spec.line[0][0]+spec.line[1][0])/2,(spec.line[0][1]+spec.line[1][1])/2]:[spec.x,spec.y]},
     radius:(spec.kind==='wall'||spec.kind==='secretDoor')?spec.len/2:Math.hypot(...(spec.size||[spec.w||56,20]))/2
@@ -576,14 +613,16 @@ const ENV=(()=>{
    if(!ob.occlude||o.s==='wrecked')return[];
    const pose=ob.pose();return ob.occlude.map(s=>segOf(ob,s,pose));
   }
-  const glowOf=ob=>{const o=ob.state();if(ob.kind==='window')return ob.glow??.35;return o.f?1.05+.25*Math.sin((typeof now==='number'?now:0)*7.3+ob.radius):0};
+  const glowOf=ob=>{const o=ob.state();if(ob.kind==='window')return ob.glow??.35;return o.f?1.05+.25*Math.sin((typeof now==='number'?now:0)*7.3+ob.radius):ob.hit&&hoverId===ob.hit?.35:0};
   function item(ob){const pose=ob.pose();return{id:'env-'+ob.id,x:pose.x,y:pose.y,rot:pose.rot,...shown(ob),glow:glowOf(ob),occlude:()=>occluders(ob)}}
+  const above=objects.some(ob=>ob.above);   // drawn over what the room's own draw() shows, such as a ship on a liquid
   S.layers={
+   ...(above?{overhead:()=>objects.filter(ob=>ob.above).map(item)}:{}),
    architecture:()=>[
-    ...st().d.map(d=>({id:'env-decal-'+d.id,x:d.x,y:d.y,rot:d.rot,scale:d.sc,sprite:`env:decal:${d.k}:${d.v}`})),
+    ...st().d.flatMap(d=>(d.in||[undefined]).map(clip=>({id:'env-decal-'+d.id,mark:true,clip,x:d.x,y:d.y,rot:d.rot,scale:d.sc,sprite:`env:decal:${d.k}:${d.v}`}))),
     ...objects.filter(ob=>['wall','secretDoor','window','door'].includes(ob.kind)).map(item)
    ],
-   furniture:()=>objects.filter(ob=>!['wall','secretDoor','window','door'].includes(ob.kind)&&!(ob.kind==='structure'&&['floor','bridge'].includes(ob.variant))).map(item),
+   furniture:()=>objects.filter(ob=>!ob.above&&!['wall','secretDoor','window','door'].includes(ob.kind)&&!(ob.kind==='structure'&&['floor','bridge'].includes(ob.variant))).map(item),
    terrain:()=>objects.filter(ob=>ob.kind==='structure'&&['floor','bridge'].includes(ob.variant)).map(item)
   };
   S.doors=()=>objects.filter(ob=>OPENINGS.includes(ob.kind)).map(ob=>{
@@ -625,14 +664,15 @@ const ENV=(()=>{
    for(const ob of objects){
     const o=ob.state();if(!o.f)continue;
     const partialEmbers=ob.physical.isPartialBurn&&o.s==='wrecked'&&o.b;
-    const k=(partialEmbers?.45:o.s==='wrecked'?.7:ob.kind==='vegetation'?.9:1.15)*(.5+.5*ob.physical.burnShare);
+    const k=(partialEmbers?.45:o.s==='wrecked'?.7:ob.kind==='vegetation'?.9:1.15)*(.5+.5*ob.physical.burnShare)*(ob.fireSize||1);
     firePoints(ob).forEach(([x,y],i)=>flame(x,y,i*2.3+ob.radius,t,dt,k));
     if(Math.random()<dt*(partialEmbers?2.5:5)){const[x,y]=ob.centre();spark({x:x+rr(-ob.radius,ob.radius)*.5,y:y+rr(-ob.radius,ob.radius)*.4,vx:Math.random()*20-10,vy:-30-Math.random()*30,d:1.8,r:1.4,c:'#ffb347'})}
    }
   };
-  S.draw=t=>{
+  const smoke=over=>t=>{
    const a=A();
    for(const ob of objects){
+    if(!!ob.above!==over)continue;
     const o=ob.state(),gone=a.smoke[ob.id];let amt=o.f?1:0;
     if(!o.f&&gone!=null){amt=Math.max(0,1-(t-gone)/7);if(!amt){delete a.smoke[ob.id];continue}}
     if(!amt)continue;
@@ -640,6 +680,7 @@ const ENV=(()=>{
     effect('smoke',x-L/2,y-L/2-40,L,110+ob.radius*.6,{rot:-TAU/4+.22,c1:[.17,.16,.15],k:.42*amt,amt:1});
    }
   };
+  S.draw=smoke(false);if(above)S.drawOverhead=smoke(true);
   S.reset=()=>{const a=A();a.smoke={};a.door={};a.shown={}};
   /* Standardized object rows for the Interactions tab (primary action on row, all environmental actions & Inspect in DM context menu). */
   S.dmObjects=()=>objects.map(ob=>{
@@ -658,7 +699,7 @@ const ENV=(()=>{
    const roomId=actualRoomOf(ob,x,y);
    const layer=ob.layer||LAYER_OF[ob.kind]||'furniture';
    return{
-    id:ob.id,name:ob.name,x,y,size:sz,rot:pose.rot||0,envId:ob.id,
+    id:ob.id,name:ob.name,x,y,size:sz,rot:(ob.sway?ob.rot:pose.rot)||0,envId:ob.id,
     roomId,cmdRoom:ob.host,layer,modified,
     status:label(o,ob),tone,
     protection:protTag,
@@ -681,7 +722,7 @@ const ENV=(()=>{
   };
   S.room=()=>({state:()=>({env:blank()}),sprites:eager,lazySprites:lazy,layers:S.layers,doors:S.doors,hits:S.hits,
    animating:S.animating,update:S.update,enter:S.enter,reset:S.reset,environmentLights:S.lights,atmosphere:S.atmosphere,
-   draw:S.draw,dmObjects:S.dmObjects,commands:S.commands});
+   draw:S.draw,...(above?{drawOverhead:S.drawOverhead}:{}),dmObjects:S.dmObjects,commands:S.commands});
   return S;
  }
  function spriteFor(ob,o=ob.state()){
@@ -731,14 +772,32 @@ const ENV=(()=>{
  }
  const decalSeq=st=>'d'+(++st.n);
  function addDecal(st,k,x,y,sc,of,key){const h=hashText(key)>>>0;const d={id:decalSeq(st),k,v:h%ENV_ART.DECALS[k],x,y,rot:(h%628)/100,sc,of};st.d.push(d);return d}
+ /* the ground a blast from (x,y) can mark: boxes of 5-ft squares not cut off by a wall, or null when nothing is */
+ function openGround(x,y,r){
+  if(typeof clearLine!=='function')return null;
+  const U=60,out=[];let cut=false,above=[];
+  for(let v=Math.floor((y-r)/U)*U;v<y+r;v+=U){
+   const runs=[];for(let u=Math.floor((x-r)/U)*U;u<x+r;u+=U){
+    if(!clearLine(x,y,u+U/2,v+U/2)){cut=true;continue}
+    const l=runs.at(-1);if(l&&l[2]===u)l[2]=u+U;else runs.push([u,v,u+U,v+U])}
+   above=runs.map(b=>{const a=above.find(a=>a[0]===b[0]&&a[2]===b[2]);if(a){a[3]=b[3];return a}out.push(b);return b});
+  }
+  return cut?out:null;
+ }
  const pick=o=>({s:o.s,f:o.f,b:o.b,o:o.o||0,disc:o.disc||0});
  const same=(a,b)=>a.s===b.s&&a.f===b.f&&a.b===b.b&&(a.o||0)===(b.o||0)&&(a.disc||0)===(b.disc||0);
  const linkRef=(S,k)=>Array.isArray(k)?k:[S.host,k];
  const linkGet=(S,k)=>{const[r,key]=linkRef(S,k);return JSON.stringify(roomState(r)[key]??null)};
  const linkSet=(S,k,v)=>{const[r,key]=linkRef(S,k);roomState(r)[key]=JSON.parse(v)};
+ /* can a blast from (x,y) touch it past the walls and closed doors of the floor? Its middle and its corners are tried, each from the near side, as a door or a wall stands in the line itself */
+ function exposed(ob,[x,y]){
+  if(typeof clearLine!=='function'||!onFloor(ob))return true;
+  const[w,h]=ob.size||[0,0],pts=[ob.centre(),...(OPENINGS.includes(ob.kind)?[]:toWorld(ob,[[-w*.42,-h*.42],[w*.42,-h*.42],[w*.42,h*.42],[-w*.42,h*.42]],ob.pose()))];
+  return pts.some(([u,v])=>{const d=Math.hypot(x-u,y-v),k=d>16?16/d:1;return clearLine(x,y,u+(x-u)*k,v+(y-v)*k)});
+ }
  function apply(e){
   if(!ACTION_LABEL[e.action])throw Error('Unknown environmental action '+e.action);
-  const obs=select(selOf(e)),bySet=new Map(),skipped=[];
+  const obs=select(selOf(e)).filter(ob=>!e.from||exposed(ob,e.from)),bySet=new Map(),skipped=[];
   for(const ob of obs){const r=eligible(ob,e.action,ob.state(),e);if(!r.ok){skipped.push({id:ob.id,reason:r.reason,protection:r.protection||null});continue}
    if(!bySet.has(ob.set))bySet.set(ob.set,[]);bySet.get(ob.set).push([ob,r.next])}
   if(e.mark&&!bySet.size){const S=SETS.find(s=>onFloor(s.objects[0],e.floor));if(S)bySet.set(S,[])}
@@ -762,7 +821,7 @@ const ENV=(()=>{
     if(onFloor(ob))cue(ob,e.action,n);
    }
    for(const k of S.linked){const key=JSON.stringify(k),now2=linkGet(S,k);if(now2!==linkBefore[key])t.link[key]=[linkBefore[key],now2]}
-   if(e.mark&&!marked){marked=true;t.add.push(addDecal(st,e.mark.kind||'scorch',e.mark.x,e.mark.y,Math.max(.5,(e.mark.r??66)/66),null,'mark'+st.n).id)}
+   if(e.mark&&!marked){marked=true;const d=addDecal(st,e.mark.kind||'scorch',e.mark.x,e.mark.y,Math.max(.5,(e.mark.r??66)/66),null,'mark'+st.n),open=e.from&&openGround(e.mark.x,e.mark.y,(e.mark.r??66)*1.15);if(open)d.in=open;t.add.push(d.id)}
    if(e.area&&e.action==='restore'){const gone=st.d.filter(d=>!d.of&&reaches({centre:()=>[d.x,d.y],radius:0},e.area));t.rem.push(...gone);st.d=st.d.filter(d=>!gone.includes(d))}
    if(!t.ids.length&&!t.add.length&&!t.rem.length)continue;
    st.h.push(t);if(st.h.length>(S.historyLimit||40))st.h.shift();tx=t.id;
@@ -869,7 +928,7 @@ const ENV=(()=>{
   if(!action)return null;
   const c=areaCentre(spell.shape),r=spell.shape.radius??90,decal=spell.env?.decal;
   const mark=opts.mark!==undefined?opts.mark:(decal?{x:c[0],y:c[1],r,kind:decal}:action==='ignite'?{x:c[0],y:c[1],r,kind:'scorch'}:null);
-  return apply({action,area:spell.shape,floor:spell.floor,filter:opts.filter??spell.env?.filter,source:opts.source||spell.label||spell.name||spell.id,spellId:spell.id,temporary:opts.temporary,durationMs:opts.durationMs,force:opts.force,authorize:opts.authorize,mark});
+  return apply({action,area:spell.shape,floor:spell.floor,filter:opts.filter??spell.env?.filter,source:opts.source||spell.label||spell.name||spell.id,spellId:spell.id,temporary:opts.temporary,durationMs:opts.durationMs,force:opts.force,authorize:opts.authorize,mark,from:spell.respectCover&&spell.shape.kind==='circle'?c:null});
  }
  on('change',()=>{if(typeof drawDM==='function')drawDM()});
  if(typeof BDB_SPELLS==='object'){
@@ -883,7 +942,8 @@ const ENV=(()=>{
    if(target.kind==='object'){
     const ob=OBJ.get(target.object?.envId||target.id);if(!ob)return[];
     const o=ob.state(),out=[];
-    const acts=ACTIONS[ob.kind].filter(a=>eligible(ob,a,o).ok);
+    const can=ACTIONS[ob.kind].filter(a=>eligible(ob,a,o).ok),twin=(a,b)=>can.includes(a)&&can.includes(b)&&same(next(o,ob.kind,a),next(o,ob.kind,b));
+    const acts=can.filter(a=>!(a==='break'&&twin('break','destroy')||a==='destroy'&&twin('destroy','breach')));   // one entry for two words with the same result
     const gated=ob.protection==='puzzle'||ob.protection==='warded'?ACTIONS[ob.kind].filter(a=>!acts.includes(a)&&eligible(ob,a,o,{force:true,authorize:true}).ok):[];
     for(const a of acts){
      const grp=['discover','conceal','open','close'].includes(a)?'Secret passage':'Environment';

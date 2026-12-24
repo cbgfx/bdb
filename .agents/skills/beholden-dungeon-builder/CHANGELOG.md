@@ -2,8 +2,23 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
-## Unreleased
+## 0.6.3 (2026-12-24) · smaller files
 
+- **Damaged objects are no longer stored.** Scorched, charred, wrecked and burnt pictures are made from the whole object's picture once, when first shown, by the same painter as before. Zandria is a third smaller and the runtime two thirds. Rebuild every map.
+- **Sprites are stored about a quarter smaller:** invisible colour under see-through pixels no longer takes space.
+
+## 0.6.2 (2026-12-24) · fire, mouse and new towns
+
+- **The left button drags the map**; the right button only opens menus.
+- **Fire stops at walls and closed doors** for spells that respect cover.
+- **Ships burn and break up.** Destructible objects can sway, lie over a liquid, burn with larger flames and break as a hull. Zandria's crates, barrels, stalls, inn and office furniture and both ships are now objects.
+- **Scorch marks stay on the ground**: under roofs (`cover` in `room.json`) and on the blast's side of a wall.
+- **The DM's map of a large floor shows everything**: destructible objects, marks and roofs were missing there.
+- **The object menu has one entry** where Break, Breach and Destroy give the same result.
+- **Trees catch fire.**
+- **The spell list is alphabetical within each level** and opens on its first spell instead of Wall of Force.
+- **Closest zoom is 16 squares across** (was 8). The artwork has no more detail to show closer in.
+- **Guidance:** a package must carry its finished sprites and stamps. Painting maps live in the runtime was tried and rejected.
 - **Astral Sea is a liquid.** Preset `astral`: drifting violet and blue mist, silver veils and stars, for `liquidGround`, liquid mechanisms and the new `liquidSurface()`.
 - **An adventure can borrow a floor from another one.** `"from"` on a floor in `adventure.json` brings that floor with its rooms, art and behaviour, read from its own adventure at every build. New suite `borrow-regression`.
 - **Windows as seen from above.** `window` has stone cheeks, a sill, a window board and a framed strip of glass instead of a dark box, and `windowGlass` has upright panes. Its point is still the inner wall line; the reference now says so.

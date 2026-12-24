@@ -246,14 +246,39 @@ function wakeScenePreparation(){
    only when drawn through a layer item or requested via prepareSprites(). */
 const lazyKey=(r,name)=>r.id+'\n'+name;
 function lazyEntry(){const e=scene&&SCENE_ART.entries.get(scene.id);return e?.done?e:null}
+/* The damaged states of an object are not stored. The state is painted once over the object's stored picture and is an ordinary sprite from then on.
+   One at a time, so that a fireball over a full room never holds up the map; equal objects share the result. */
+let MAKING=Promise.resolve();
+function damagedObject(name){
+ const [env,id,state,more]=name.split(':'),ob=env==='env'&&more===undefined&&typeof ENV!=='undefined'?ENV.object(id):null;
+ return ob&&ENV_MATERIALS.made(ob.kind,state)?{ob,state}:null;
+}
+function makeDamaged(sc,entry,r,{ob,state}){
+ const job=MAKING.then(async()=>{
+  const key=sceneSpriteKey(sc,r,ENV_ART.name(ob.id,'intact')),whole=PREPARED_ART.records[preparedRecordKey(key)];
+  const own=[ob.fireproof,ob.fireproofMask,ob.componentMasks].some(Boolean)||!(ob.asset||ob.artKey)?ob.id:'';
+  const share=whole&&JSON.stringify([whole.a,whole.m,state,own,ob.kind,ob.asset,ob.artKey,ob.size,ob.w,ob.len,ob.breaks,ob.materials,ob.shineKeeps,ob.stub,ob.debrisSide]);
+  if(share&&entry.pool.get(share))return uploadArtwork({share},entry.pool);
+  const px=await readArtwork(key);if(!px)throw Error('its whole picture is missing');
+  await new Promise(done=>setTimeout(done));   // decoding and painting are two short steps
+  const t=performance.now(),L=withSceneArt(sc,entry,false,()=>{setRoom(r);return ENV_ART.fromWhole(ob,state,px)}),a=L.a.canvas,m=document.createElement('canvas');
+  releaseDecodedImage(px.a);releaseDecodedImage(px.m);
+  m.width=Math.max(1,Math.round(a.width/2));m.height=Math.max(1,Math.round(a.height/2));m.getContext('2d').drawImage(L.m.canvas,0,0,m.width,m.height);
+  const s=uploadArtwork({a,m,share},entry.pool);a.width=m.width=L.m.canvas.width=0;
+  const ms=performance.now()-t;PREPARED_STATE.made++;PREPARED_STATE.madeMs+=ms;PREPARED_STATE.madeMax=Math.max(PREPARED_STATE.madeMax,ms);
+  return s;
+ });
+ MAKING=job.catch(()=>{});return job;
+}
 function loadLazySprite(sc,entry,r,name){
  const id=lazyKey(r,name),rec={s:null,used:performance.now(),seen:-1,dead:false,promise:null};
  entry.lazy.set(id,rec);SCENE_ART.lazyLoads++;
  const k=sceneSpriteKey(sc,r,name),disk=sc.cfg.cacheArtwork!==false;
  rec.promise=(async()=>{
-  const px=disk||hasPreparedArtwork(k)?await readArtwork(k):null;
+  const made=preparedArtworkActive()&&!hasPreparedArtwork(k)?damagedObject(name):null;
+  const px=!made&&(disk||hasPreparedArtwork(k))?await readArtwork(k):null;
   if(rec.dead){if(px?.prepared){releaseDecodedImage(px.a);releaseDecodedImage(px.m)}return null}
-  const image=px?uploadArtwork(px,entry.pool):withSceneArt(sc,entry,false,()=>{
+  const image=made?await makeDamaged(sc,entry,r,made):px?uploadArtwork(px,entry.pool):withSceneArt(sc,entry,false,()=>{
    if(disk)reportPreparedFallback(k);
    PREPARED_STATE.spritePaintCalls++;
    setRoom(r);reseed(40);const L=r.lazySprites[name]();

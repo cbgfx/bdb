@@ -91,8 +91,8 @@ try{
  await d.wheel(650,520,-220);
  await check('zoom leaves stored marker coordinates fixed',"view.z>1&&ALL.mapNotes.some(m=>m.x===1470&&m.y===330)");
  const previousCamera=await d.ev('view.cx');
- await d.drag(780,490,670,490,2);
- await check('right-drag pan keeps the marker anchored in the tiled render pass','view.cx>'+previousCamera+'&&'+pixel(1470,330)+'[3]>0');
+ await d.drag(780,490,670,490);
+ await check('left-drag pan keeps the marker anchored in the tiled render pass','view.cx>'+previousCamera+'&&'+pixel(1470,330)+'[3]>0');
  await d.viewport(1200,800);
  await check('resizing Firefox keeps the marker at the same world point','innerWidth===1200&&'+pixel(1470,330)+'[3]>0');
  await d.viewport(1450,850);

@@ -67,7 +67,7 @@ try{
  await d.tap('fireplace');ok('a hearth named in JSON goes out at a click',await until(`ALL.rooms.hall.hearthOn===false`));
  await d.openDM();await d.ev(`command('hall>env:ignite:chair-3'),command('hall>env:burn:chair-3')`);
  ok('a chair named in JSON burns, and its siblings do not',await until(`ALL.rooms.hall.env.o['chair-3'].s==='charred'&&ALL.rooms.hall.env.o['chair-4'].s==='intact'`));
- ok('its charred picture comes from the shared artwork',await until(`!!SCENE_ART.entries.get('ground').images.hall['env:chair-3:charred']&&PREPARED_STATE.errors.length===0`));
+ ok('its charred picture is made once from the shared whole one',await until(`PREPARED_STATE.made>0&&PREPARED_STATE.madeMax<1000&&!!SCENE_ART.entries.get('ground').images.hall['env:chair-3:charred']&&PREPARED_STATE.errors.length===0`));
  ok('a shared texture counts once toward the memory budget, and the count is exact',await d.ev(`(()=>{const e=SCENE_ART.entries.get('ground'),all=new Set(Object.values(e.images).flatMap(Object.values));return e.bytes===[...all].reduce((n,s)=>n+spriteBytes(s),0)+spriteBytes(e.map)})()`));
  ok('notes reach the DM window',/one picture of a chair/.test(await d.dmEv('document.body.textContent')));
  await d.dmShot('02-dm');

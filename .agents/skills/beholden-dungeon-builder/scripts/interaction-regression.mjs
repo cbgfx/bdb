@@ -58,11 +58,12 @@ try{
  // zoom, pan
  await d.wheel(...await at(other.x,other.y),-480);const z=await J('view.z');await check('the wheel zooms',z>1.3,String(z));
  await check('zoomed: the right object',await right(other)===other.name);await dismiss();
- const c0=await J('[view.cx,view.cy]'),p=await at(other.x,other.y);await d.drag(p[0],p[1],p[0]-160,p[1]-90,2);const c1=await J('[view.cx,view.cy]');
- await check('a right-drag that starts on an object pans',Math.hypot(c1[0]-c0[0],c1[1]-c0[1])>40,[c0,c1]);await check('and opens no menu',await menu()===null);
+ const c0=await J('[view.cx,view.cy]'),p=await at(other.x,other.y);await d.drag(p[0],p[1],p[0]-160,p[1]-90);const c1=await J('[view.cx,view.cy]');
+ await check('a left-drag that starts on an object pans',Math.hypot(c1[0]-c0[0],c1[1]-c0[1])>40,[c0,c1]);await check('and opens no menu',await menu()===null);
+ {const e=await at(other.x,other.y);await d.drag(e[0],e[1],e[0]+60,e[1]+30,2);await check('a right-drag never pans',(await J('[view.cx,view.cy]')).join()===c1.join());await check('and still opens the menu',await settle(menu)!==null);await dismiss()}
  await d.move(400,400);const c2=await J('[view.cx,view.cy]');await check('the pan ends with the release',c2.join()===c1.join());
  await check('panned: the right object',await right(other)===other.name);
- const q=await at(other.x,other.y);await d.drag(q[0]-200,q[1]-150,q[0]-100,q[1]-100,2);await check('a pan closes an open menu',await menu()===null);
+ const q=await at(other.x,other.y);await d.drag(q[0]-200,q[1]-150,q[0]-100,q[1]-100);await check('a pan closes an open menu',await menu()===null);
 
  // fullscreen
  if(native){
@@ -76,6 +77,8 @@ try{
 
  // two windows
  await check('Shift+D opens the DM window',await d.openDM());
+ const spells=await J(`[...document.querySelectorAll('#dm-spell-list [data-spell-pick]')].map(e=>{const[n,l]=[...e.children].map(c=>c.textContent);return[l==='Cantrip'?0:+l.slice(3),n,e.getAttribute('aria-selected')==='true']})`,'dm');
+ await check('Spells are listed by level, then by name, and the first is chosen',spells.length>20&&spells[0][2]&&spells.every((s,i)=>!i||s[0]>spells[i-1][0]||s[0]===spells[i-1][0]&&s[1].localeCompare(spells[i-1][1])>0));
  await check('no DM map / player-safe toggle button in DM window',!await J(`!!document.querySelector('[data-c="dmmapmode"],[data-c="playersafe"]')`,'dm'));
  await check('right-click on the map straight after using the DM window',await right(other)===other.name);await dismiss();
  await d.dmMap();await d.sleep(300);

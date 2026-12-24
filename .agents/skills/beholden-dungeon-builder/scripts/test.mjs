@@ -23,13 +23,15 @@ try{
  await d.tapScreen(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
  d.check('nothing loaded from the internet',!d.requests.some(u=>/^(https?|wss?):/.test(u)),d.requests.join());
  const before=await d.ev('gridOn');await d.key('g');d.check('G toggles the grid',before!==await d.ev('gridOn'));await d.key('g');
- // view: wheel zoom at the pointer, right-drag pan, clicks still land on the right thing, 0 fits again
+ // view: wheel zoom at the pointer, left-drag pan, clicks still land on the right thing, 0 fits again
  const T=`$('stage').style.transform`,t0=await d.ev(T),o=await d.ev(`(()=>{const o=(room.hits?.()||[]).filter(Boolean)[0];return o&&[o.id,o.x,o.y]})()`);
  if(o){const at=await d.ev(`(()=>{const b=$('hit').getBoundingClientRect();return[b.left+${o[1]}*b.width/FW,b.top+${o[2]}*b.height/FH]})()`);await d.wheel(at[0],at[1],-400);
   const z=await d.ev('view.z');d.check('mouse wheel zooms in at the pointer',z>1.5&&await d.ev(`(()=>{const b=$('hit').getBoundingClientRect();return Math.hypot(b.left+${o[1]}*b.width/FW-${at[0]},b.top+${o[2]}*b.height/FH-${at[1]})<2})()`),'zoom '+z);
   const hv=await d.ev(`(()=>{const b=$('hit').getBoundingClientRect();hit.dispatchEvent(new PointerEvent('pointermove',{clientX:b.left+${o[1]}*b.width/FW,clientY:b.top+${o[2]}*b.height/FH,bubbles:true}));return String(hoverId)})()`);
   d.check('pointer over an object finds it while zoomed',hv===String(o[0]),hv+' instead of '+o[0]);
-  const c0=await d.ev('[view.cx,view.cy]');await d.rightDrag(960,540,-300,-200);const c1=await d.ev('[view.cx,view.cy]');d.check('right-drag moves the map',c1[0]>c0[0]&&c1[1]>c0[1],c0+' -> '+c1);
+  const c0=await d.ev('[view.cx,view.cy]');const from=JSON.parse(await d.ev(`JSON.stringify([[960,540],[760,540],[1160,540],[960,380],[960,700],[620,400]].find(([x,y])=>!find(...pt({clientX:x,clientY:y}))?.drag)||[960,540])`));   // not on something that is itself dragged
+  await d.viewDrag(...from,-300,-200);const c1=await d.ev('[view.cx,view.cy]');d.check('dragging with the left button moves the map',c1[0]>c0[0]&&c1[1]>c0[1],c0+' -> '+c1);
+  await d.viewDrag(...from,60,40,'right');d.check('the right button never moves it',(await d.ev('[view.cx,view.cy]')).join()===c1.join());await d.key('Escape');
   await d.shot('01b-zoomed');}
  await d.key('0');d.check('0 fits the whole map again',await d.ev(T)===t0&&await d.ev('view.z')===1);
  d.check('fit-map button present',await d.ev(`!!$('bFit')`));

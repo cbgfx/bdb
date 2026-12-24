@@ -102,7 +102,7 @@ async function compileLegacy(bundle, { quality, bakeTiles, allLevels, quiet }) {
      sprites: sc.rooms.flatMap(r => {
       const names = [...Object.keys(r.sprites || {}), ...Object.keys(r.lazySprites || {})];
       if (new Set(names).size !== names.length) throw new Error('Room ' + r.id + ' names a sprite in both sprites and lazySprites');
-      return names.map(name => [r.id, name]);
+      return names.filter(name => !damagedObject(name)).map(name => [r.id, name]);   // the runtime makes damaged objects from the whole one
      })
     };
     L.a.canvas.width = L.m.canvas.width = 0;
@@ -120,7 +120,7 @@ async function compileLegacy(bundle, { quality, bakeTiles, allLevels, quiet }) {
     await d.ev(`(async () => {
      const sc = sceneOf(${JSON.stringify(floorId)}), r = sc.rooms.find(x => x.id === ${JSON.stringify(roomId)});
      const S = withSceneArt(sc, window.__bdbEntry, false, () => { setRoom(r); reseed(40); return (r.sprites?.[${JSON.stringify(spriteName)}] || r.lazySprites[${JSON.stringify(spriteName)}])(); });
-     const a = S.m ? await window.__bdbEncodeColour(S.a.canvas, 0.9) : await window.__bdbEncodeLossless(S.a.canvas);
+     const a = S.m ? await window.__bdbEncodeColour(S.a.canvas, 0.85) : await window.__bdbEncodeLossless(S.a.canvas);
      const m = S.m ? await window.__bdbEncodeMaterial(S.m.canvas) : null;
      window.__bdbRow = JSON.stringify({ w: S.a.canvas.width, h: S.a.canvas.height, a, m });
      S.a.canvas.width = 0; if (S.m) S.m.canvas.width = 0;

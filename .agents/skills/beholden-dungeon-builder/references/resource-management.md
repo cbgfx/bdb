@@ -4,7 +4,9 @@ BDB uses **complete build-time procedural artwork compilation** by default for p
 
 - **Colour maps (`map/*.a`, `tile/*.a`):** WebP quality 78 (`image/webp`, `0.78`).
 - **Material maps (`map/*.m`, `tile/*.m`):** half width and height, WebP quality 82. The runtime also opens older packages with full-size ones.
-- **Sprites with a material map:** WebP quality 90 colour and a material map stored as above.
+- **Sprites with a material map:** WebP quality 85 colour and a material map stored as above.
+- **Damaged objects:** not stored; the runtime makes them from the intact sprite (see engine-api.md). A picture the engine can derive once from another must not be stored.
+- **Pictures with see-through parts:** `__bdbSheer` spreads the solid colours under faint pixels and rounds transparency to every 4th level (3rd for shade; every 8th showed bands in a ship's shadow on smooth water) before encoding. Sprites and stamps only: on floors it cost 1.6 dB and saved nothing. WebP stores transparency losslessly and spends bytes on invisible colour, so this makes sprites about a quarter smaller. It is an ordinary WebP: the table does no extra work. AV1 was measured on these maps and is no smaller at equal quality; flat inked art gains nothing from it.
 - **Mask-only sprites (`sprite/*`):** Pixel-exact optimal lossless (smaller of verified lossless WebP or adaptive-filter RGB-24/RGBA-32 PNG level 9), deduplicated via content-addressed `PREPARED_ART.blobs`.
 - **Geometry & metadata:** Occlusion walls (`walls`, to a hundredth of a unit), resolution (`q`), and tiled paint plans (`plan`) are stored beside each prepared floor record so dynamic lighting, shadows, fog of war, secret doors and interactions stay aligned with the artwork.
 - **Tiled large floors:** By default `bake.mjs` compiles both the overview (`map/<id>`) and one optimal detail level (`q = 2` when `<= 256` tiles, else `q = 1`, stored in `PREPARED_ART.tileLevels`; `--all-levels` overrides). At runtime `tiles.js` maps all zoom levels above the overview to the baked detail level and decodes prepared chunks on demand under the same viewport GPU budget and LRU eviction policy without invoking `paintArea` (`PREPARED_STATE.tilePaintCalls === 0`).
@@ -69,3 +71,7 @@ Cache dependencies include ordered bounded painter inputs, their declared data, 
 Identical encoded colour and material blobs share references inside the final HTML. Removing rooms or art removes their output records during packing. A finished build removes obsolete records from its cache. Concurrent builds publish complete cache records and complete modular HTML files atomically.
 
 Spell effects stay outside prepared artwork. A visible effect draws a bounded world-space mesh into the existing WebGL scene buffer after overhead art, before weather and fog. Light-emitting effects use the normal light budget and light-blocking boundaries reuse the existing occlusion atlas. The renderer keeps one small reusable mesh buffer and schedules one timer for the next expiration. Inactive floors never draw their effects. Static effects need only a redraw on placement, removal, light or view change, and expiration.
+
+## Do not paint maps live
+
+A package carries finished sprites, stamps and repeating grounds, and the runtime only places them. Shipping painters instead makes files of tens of KB, but the table computer pays. Measured on 2026-12-24 with the 62 x 34 square Zandria harbour in Firefox, on a fast desktop, just after zooming in: 248% of a processor core and 14 frames a second painted live, against 22% and 29 with prepared artwork. The table computer (i7-6700T, HD Graphics 530) is far slower. Make files smaller only in ways that add no work at the table.

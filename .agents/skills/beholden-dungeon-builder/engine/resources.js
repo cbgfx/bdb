@@ -5,7 +5,7 @@ const ARTWORK_DISK = {
 };
 const PREPARED_STATE = {
  enabled:false, hits:0, tileHits:0, decodeMs:0, uploadMs:0,
- paintCalls:0, spritePaintCalls:0, tilePaintCalls:0, missing:[], errors:[], fallbacks:[]
+ paintCalls:0, spritePaintCalls:0, tilePaintCalls:0, made:0, madeMs:0, madeMax:0, missing:[], errors:[], fallbacks:[]
 };
 const preparedArtworkActive=()=>typeof PREPARED_ART!=='undefined'&&!!PREPARED_ART?.records;
 function reportPreparedIssue(kind,key,reason){

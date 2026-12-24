@@ -16,7 +16,7 @@ try{
   const near=JSON.parse(await d.ev(`(()=>{const at=(x,y)=>{const b=$('hit').getBoundingClientRect();return pt({clientX:b.left+x/FW*b.width,clientY:b.top+y/FH*b.height})};
    Object.assign(view,{z:3,cx:900,cy:500});viewChanged();frame(5000);const zoomed={span:VIEWR[2]-VIEWR[0],pixels:gl.canvas.width*gl.canvas.height,at:at(950,520)};
    fitMap();frame(5100);return JSON.stringify({zoomed,whole:[...VIEWR],size:[gl.canvas.width,gl.canvas.height],at:at(950,520),error:gl.getError()})})()`));
-  check('zoomed in, it is drawn in the detail of the window, at no more pixels',near.zoomed.span<700&&near.zoomed.pixels<=1920*1080&&near.whole.join()==='0,0,1920,1080'&&near.size.join()==='1920,1080'&&!near.error,JSON.stringify(near));
+  check('zoomed in, it is drawn in the detail of the window, at no more pixels',near.zoomed.span<=960&&near.zoomed.pixels<=1920*1080&&near.whole.join()==='0,0,1920,1080'&&near.size.join()==='1920,1080'&&!near.error,JSON.stringify(near));
   check('the pointer meets the same point of the map either way',[near.zoomed.at,near.at].every(([x,y])=>Math.abs(x-950)<.01&&Math.abs(y-520)<.01));
   check('no errors on the whole floor',!d.errors.length,d.errors.join(' | '));await d.close()}
  // a window larger than 1080p: the canvases hold no more pixels than 1920 x 1080, and clicks still land

@@ -4,7 +4,7 @@
    sprite alpha, a configurable ambient colour, and a registry of shader effects.
    ========================================================================== */
 const NL=32;                                    // lights per frame (shader cost grows with this)
-const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false});
+const gl=$('gl').getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:true});
 /* CAM maps world units to the canvas: [left, top, 2/width, 2/height] of the part of the floor the canvas shows */
 let CAM=[0,0,1/960,1/540],VIEWR=[0,0,W,H],LIGHTCULL=null;
 const VS=`attribute vec2 p;uniform vec4 r,cam;uniform vec2 rot;varying vec2 uv,w;void main(){uv=p;vec2 q=(p-.5)*r.zw;w=r.xy+r.zw*.5+vec2(q.x*rot.x-q.y*rot.y,q.x*rot.y+q.y*rot.x);gl_Position=vec4((w.x-cam.x)*cam.z-1.,1.-(w.y-cam.y)*cam.w,0.,1.);}`;
@@ -29,6 +29,7 @@ float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,1.18);gl_FragColor=vec4(max(c,
    a small texture (noiseTex), far cheaper, for soft washes over a large area.
    Add new ones from a dungeon with EFFECTS.name = `...glsl...`. */
 const EFFECTS={
+ groundCover:`if(mk<.5)discard;a=1.;`,
  veil:`float x=abs(uv.x-.5)*2.;vec2 q=vec2(x*1.6,uv.y*9.);float f=fb(q+vec2(t*.12,-t*.35)+fb(q*1.7+t*.2)*1.6);float v=pow(1.-abs(f*2.-1.),5.);float e=smoothstep(1.,.55,x)*smoothstep(0.,.03,uv.y)*smoothstep(1.,.97,uv.y);float core=pow(max(0.,1.-x),3.);c=(c1*(.5+f)+c2*v*1.25+c3*core*(.35+.35*f))*e;a=e*.92;`,
  mist:`float f=fb(w/260.+vec2(t*.03,t*.018))*fb(w/120.-vec2(t*.04,0.));f=smoothstep(.16,.55,f);vec2 d=uv*2.-1.;float e=smoothstep(1.,.72,abs(d.x))*smoothstep(1.,.8,abs(d.y));c=c1*f*e*.5;a=f*e*.2;`,
  water:`vec2 q=w/90.;vec2 o=vec2(fb(q+t*.11),fb(q+7.3-t*.09));float f=fb(q*1.3+o*1.9);float v=pow(1.-abs(fb(q*2.2+o*2.4+t*.06)*2.-1.),9.);float v2=pow(1.-abs(fb(q*1.1-o*1.7-t*.05)*2.-1.),12.);c=c1*(.45+f*.8)+c2*v*.55+c3*v2*.5;a=k;`,
@@ -185,6 +186,15 @@ function effect(name,x,y,w,h,o={}){
  const e=PX[name]||(PX[name]=prog(PRE[name]||fxShader(EFFECTS[name]))),u=e.u,r=o.rot||0,m=typeof o.mask==='string'?IMG[o.mask]:o.mask;
  gl.useProgram(e.p);if(u.N){bind(4,noiseTex());gl.uniform1i(u.N,4)}bind(0,m?m.a:WHITE);gl.uniform1i(u.A,0);gl.uniform4f(u.r,x,y,w,h);gl.uniform4f(u.cam,...CAM);gl.uniform2f(u.rot,Math.cos(r),Math.sin(r));gl.uniform2f(u.size,w,h);
  gl.uniform1f(u.t,now);gl.uniform1f(u.amt,o.amt??1);gl.uniform1f(u.k,o.k??.6);const d=[[.2,.07,.42],[.78,.45,1],[.75,.6,1]];['c1','c2','c3'].forEach((n,i)=>gl.uniform3f(u[n],...(o[n]||d[i])));for(const n of['p1','p2','p3'])if(u[n])gl.uniform4fv(u[n],o[n]||[0,0,0,0]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+/* Marks on the ground (scorch, ash) stay under what stands on it. A room's cover names a sprite whose alpha, stretched over the
+   whole floor, is everything painted into the floor that is not ground: roofs and trees. Used only while a mark is on the floor. */
+function groundOnly(on){
+ if(!on){gl.disable(gl.STENCIL_TEST);return}
+ const masks=scene.rooms.map(r=>r.cover&&sceneSprite(r,r.cover)).filter(Boolean);if(!masks.length)return;
+ gl.enable(gl.STENCIL_TEST);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);gl.stencilFunc(gl.ALWAYS,1,1);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);gl.colorMask(false,false,false,false);
+ for(const mask of masks)effect('groundCover',0,0,FW,FH,{mask});
+ gl.colorMask(true,true,true,true);gl.stencilFunc(gl.EQUAL,0,1);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
 }
 /* call light(x, y, height, radius, [r,g,b], strength) from room.lights() every frame */
 let LPa=[],LCa=[],LRa=[],steadySlots=[],overBudget=false,steadyLights=false;   // steadyLights: lights() on a baked floor take no shared pulse

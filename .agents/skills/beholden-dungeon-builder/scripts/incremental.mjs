@@ -230,12 +230,13 @@ export async function compileAdventure(bundle,{quality,bakeTiles,allLevels,clean
    });
    areas.push({...map,id:mapId});summary.floors++;
    for(const sp of f.sprites){
+    if(sp.made)continue;   // the runtime makes it from the whole object
     const id=`sprite/${f.id}/${sp.room}/${sp.id}`;
     const sprite=await cached(id,digest([base,'sprite',f.layout.w,f.layout.h,sp.code,sp.data]),async()=>{
      const encoded=await evaluate(`(async()=>{
       const {sc,entry}=window.__bdbFloor(${JSON.stringify(f.id)}),r=sc.rooms.find(r=>r.id===${JSON.stringify(sp.room)});
       const L=withSceneArt(sc,entry,false,()=>{setRoom(r);reseed(40);return (r.sprites?.[${JSON.stringify(sp.id)}]||r.lazySprites[${JSON.stringify(sp.id)}])()});
-      const a=L.m?await window.__bdbEncodeColour(L.a.canvas,0.9):await window.__bdbEncodeLossless(L.a.canvas),m=L.m?await window.__bdbEncodeMaterial(L.m.canvas):null;
+      const a=L.m?await window.__bdbEncodeColour(L.a.canvas,0.85):await window.__bdbEncodeLossless(L.a.canvas),m=L.m?await window.__bdbEncodeMaterial(L.m.canvas):null;
       window.__bdbOutput=JSON.stringify({w:L.a.canvas.width,h:L.a.canvas.height,a,m});
       L.a.canvas.width=0;if(L.m)L.m.canvas.width=0;
      })()`);

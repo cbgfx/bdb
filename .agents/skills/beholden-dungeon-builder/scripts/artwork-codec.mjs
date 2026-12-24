@@ -89,9 +89,49 @@ window.__bdbPlain = async blob => {
  new DataView(head.buffer).setUint32(4, head.length - 8 + kept.reduce((n, c) => n + c.length, 0), true);
  return new Blob([head, ...kept], { type: 'image/webp' });
 };
-window.__bdbWebp = (canvas, quality) => new Promise(r => canvas.toBlob(r, 'image/webp', quality)).then(window.__bdbPlain);
-window.__bdbEncodeColour = async (canvas, quality) => {
- const blob = await window.__bdbWebp(canvas, quality);
+window.__bdbToWebp = (canvas, quality) => new Promise(r => canvas.toBlob(r, 'image/webp', quality)).then(window.__bdbPlain);
+window.__bdbWebp = (canvas, quality, step = 4) => quality < 1 && step && window.__bdbSheer(canvas, quality, step) || window.__bdbToWebp(canvas, quality);
+/* A picture with see-through parts, stored as an ordinary WebP a quarter smaller. Colour under a faint pixel is rounding noise, and WebP
+   spends most of its bytes on it: here the solid colours spread under it instead. Transparency itself is lossless in WebP, so it is
+   rounded to every step-th level first. Returns null for an opaque picture. */
+window.__bdbSheer = (canvas, quality, step) => {
+ const w = canvas.width, h = canvas.height, p = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+ let sheer = false;
+ for (let i = 3; i < p.length; i += 4) if (p[i] < 255) { sheer = true; break; }
+ if (!sheer) return null;
+ // the average colour of ever larger squares, weighted by opacity
+ const first = new Float32Array(w * h * 4), levels = [{ w, h, d: first }];
+ for (let i = 0; i < first.length; i += 4) { const k = p[i + 3] < step / 2 ? 0 : Math.min(1, p[i + 3] / 128); for (let c = 0; c < 3; c++) first[i + c] = p[i + c] * k; first[i + 3] = k; }
+ for (let s = levels[0]; s.w > 1 || s.h > 1; levels.push(s)) {
+  const W = Math.ceil(s.w / 2), H = Math.ceil(s.h / 2), d = new Float32Array(W * H * 4);
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const i = (y * s.w + x) * 4, j = ((y >> 1) * W + (x >> 1)) * 4; for (let c = 0; c < 4; c++) d[j + c] += s.d[i + c] / 4; }
+  s = { w: W, h: H, d };
+ }
+ const top = levels[levels.length - 1].d; for (let c = 0; c < 3; c++) top[c] /= top[3] || 1;
+ for (let n = levels.length - 2; n >= 0; n--) {
+  const s = levels[n], t = levels[n + 1];
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+   const i = (y * s.w + x) * 4, j = ((y >> 1) * t.w + (x >> 1)) * 4, own = s.d[i + 3], k = Math.min(1, own * (n ? 4 : 1));
+   for (let c = 0; c < 3; c++) s.d[i + c] = (own ? s.d[i + c] / own * k : 0) + t.d[j + c] * (1 - k);
+  }
+ }
+ const colour = new ImageData(w, h), cover = new ImageData(w, h);
+ for (let i = 0; i < p.length; i += 4) { for (let c = 0; c < 3; c++) colour.data[i + c] = first[i + c]; colour.data[i + 3] = 255; cover.data[i + 3] = Math.min(255, Math.round(p[i + 3] / step) * step); }
+ const part = async (px, name) => {
+  const c = window.__bdbCanvas(px), d = new Uint8Array(await (await window.__bdbToWebp(c, quality)).arrayBuffer()), v = new DataView(d.buffer); c.width = 0;
+  for (let i = 12; i < d.length;) { const n = 8 + v.getUint32(i + 4, true) + (v.getUint32(i + 4, true) & 1); if (String.fromCharCode(...d.subarray(i, i + 4)) === name) return d.subarray(i, i + n); i += n; }
+  return null;
+ };
+ return Promise.all([part(cover, 'ALPH'), part(colour, 'VP8 ')]).then(parts => {
+  if (!parts[1]) throw Error('WebP colour data is missing');
+  const extended = !!parts[0], chunks = parts.filter(Boolean), size = chunks.reduce((n, c) => n + c.length, 0), head = new Uint8Array(extended ? 30 : 12), v = new DataView(head.buffer), put = (s, i) => { for (let k = 0; k < 4; k++) head[i + k] = s.charCodeAt(k); };
+  put('RIFF', 0); v.setUint32(4, head.length - 8 + size, true); put('WEBP', 8);
+  if (extended) { put('VP8X', 12); v.setUint32(16, 10, true); head[20] = 16; for (const [at, n] of [[24, w - 1], [27, h - 1]]) for (let k = 0; k < 3; k++) head[at + k] = n >> 8 * k; }
+  return new Blob([head, ...chunks], { type: 'image/webp' });
+ });
+};
+window.__bdbEncodeColour = async (canvas, quality, step) => {
+ const blob = await window.__bdbWebp(canvas, quality, step);
  return { url: await window.__bdbBlobUrl(blob), bytes: blob.size, format: 'webp-q' + Math.round(quality * 100) };
 };
 window.__bdbEncodeLossless = async (canvas) => {
@@ -130,8 +170,8 @@ window.__bdbHalf = canvas => {
  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
  return c;
 };
-window.__bdbEncodeMaterial = async (canvas) => {
- const c = window.__bdbHalf(canvas), { width: w, height: h } = c, blob = await window.__bdbWebp(c, 0.82);
+window.__bdbEncodeMaterial = async (canvas, step) => {
+ const c = window.__bdbHalf(canvas), { width: w, height: h } = c, blob = await window.__bdbWebp(c, 0.82, step);
  c.width = 0;
  return { url: await window.__bdbBlobUrl(blob), bytes: blob.size, format: 'webp-mat-q82', w, h };
 };
@@ -142,7 +182,7 @@ window.__bdbCanvas = id => {
 };
 window.__bdbPair = async (a, m, quality) => {
  const ca = window.__bdbCanvas(a), cm = window.__bdbCanvas(m);
- const out = { w: a.width, h: a.height, a: await window.__bdbEncodeColour(ca, quality), m: await window.__bdbEncodeMaterial(cm) };
+ const out = { w: a.width, h: a.height, a: await window.__bdbEncodeColour(ca, quality, 0), m: await window.__bdbEncodeMaterial(cm, 0) };   // step 0: a floor is stored as it is, its few see-through pixels included
  ca.width = cm.width = 0;
  return out;
 };
@@ -306,7 +346,7 @@ window.__bdbStampWays = async ({ a, m }, x, y, q, quality, laid, stamps) => {
  spread(light, sw, sh, near => near.reduce((s, v) => s + v, 0) / near.length);
  const shades = new ImageData(sw, sh); let any = false;
  light.forEach((v, n) => { let alpha = v < 0 ? 0 : Math.round((1 - v) * 255 / 3) * 3; if (alpha < 6) alpha = 0; else any = true; shades.data.set([...dark, alpha], n * 4); });
- const shade = any ? await window.__bdbEncodeColour(window.__bdbCanvas(shades), .8) : null, shadeArt = shade && await decodePreparedImage(shade.url);
+ const shade = any ? await window.__bdbEncodeColour(window.__bdbCanvas(shades), .8, 3) : null, shadeArt = shade && await decodePreparedImage(shade.url);
  const area = { w, h, at: [x, y, q], shade: shadeArt, ops, grounds: grounds.map((g, i) => ({ ...g, on: n => pick[n] === i })) };
  const shown = (ch, k) => { const c = new OffscreenCanvas(Math.round(w * k), Math.round(h * k)).getContext('2d', cpu); layArea(c, ch, area, k); return c.getImageData(0, 0, c.canvas.width, c.canvas.height); };
  const got = shown('a', 1), gotM = shown('m', .5), halfM = window.__bdbHalf(window.__bdbCanvas(m)), wantM = halfM.getContext('2d').getImageData(0, 0, halfM.width, halfM.height);

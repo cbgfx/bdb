@@ -63,11 +63,11 @@ export function objectRecipe(o){
  const kind=o.kind||'furniture',part=o.part||(kind==='door'?'leaf':undefined),size=o.size||a.components.find(c=>c.id===part)?.dimensions||a.dimensions;
  return JSON.parse(JSON.stringify({id:'shared',asset:o.asset,kind,part:o.part,options:o.options||{},size,
   materials:o.materials,componentMasks:o.componentMasks,shineKeeps:o.shineKeeps,protection:o.protection==='indestructible'?o.protection:undefined,
-  allowForceBurn:o.allowForceBurn,allowForceBreak:o.allowForceBreak,w:o.w,len:o.len,tone:o.tone,breach:o.breach,stub:o.stub,debrisSide:o.debrisSide,variant:o.variant,below:o.below,hole:o.hole,fallDir:o.fallDir}));
+  breaks:o.breaks,allowForceBurn:o.allowForceBurn,allowForceBreak:o.allowForceBreak,w:o.w,len:o.len,tone:o.tone,breach:o.breach,stub:o.stub,debrisSide:o.debrisSide,variant:o.variant,below:o.below,hole:o.hole,fallDir:o.fallDir}));
 }
 export function objectStates(recipe){
  const {materials}=canonical(),physical=materials.resolve(recipe);
- return {burns:physical.flammability>=2,states:materials.states(recipe.kind).filter(s=>materials.reachable({...recipe,physical},s))};
+ return {burns:physical.flammability>=2,states:materials.states(recipe.kind).filter(s=>materials.reachable({...recipe,physical},s)),made:s=>materials.made(recipe.kind,s)};
 }
 function declared(r,known,rooms){
  const parts=[],sprites=[],assets=new Set(),{catalog}=canonical(),listed=(key)=>{const v=r[key]??[];if(!Array.isArray(v))fail(`${key} of room ${r.id} must be an array`);return v};
@@ -91,7 +91,7 @@ function declared(r,known,rooms){
   if(typeof o.id!=='string'||!validId.test(o.id)||known.has(o.id))fail('invalid or duplicate object ID '+o.id);
   known.add(o.id);const recipe=objectRecipe(o),s=objectStates(recipe);burns||=s.burns;assets.add(o.asset);
   if(!o.line)point(o,'object '+o.id);
-  for(const state of s.states)sprites.push({id:`env:${o.id}:${state}`,lazy:state!=='intact',code:DECLARED_SPRITE,data:{object:recipe,state}});
+  for(const state of s.states)sprites.push({id:`env:${o.id}:${state}`,lazy:state!=='intact',...(s.made(state)?{made:true}:{}),code:DECLARED_SPRITE,data:{object:recipe,state}});
   return {name:catalog.get(o.asset).name,...o,kind:recipe.kind,size:recipe.size};
  });
  if(burns)for(let v=0;v<4;v++)sprites.push({id:`env:decal:scorch:${v}`,lazy:true,code:DECLARED_SPRITE,data:{decal:`env:decal:scorch:${v}`}});
