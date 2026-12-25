@@ -2,7 +2,24 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
-## Unreleased
+## 0.7.0 (2026-12-24) · adventures
+
+- **Adventures (`.bda`).** A small file that puts maps in order, connects them, and holds the story notes, encounters, time and weather. The maps stay separate files and know nothing of each other.
+- **The start page has two boxes,** Open Map and Create Adventure: add maps, order them, connect them by clicking a spot on each, add notes and encounters, play or download.
+- **Connections have no "Players can use it" option:** the DM makes every click.
+- **The DM window stays open when the map changes.** Any map can also be opened from Location.
+- **Maps have a picture in Windows Explorer and file dialogs,** once `windows-previews.reg` has been opened on that computer.
+- **One save for the whole adventure;** Reset map and Reset adventure. The same map can be used twice.
+- **The start page** takes several files at once and lists any number; adventures and maps have their own colours.
+- **Maps list their ways out** (`exits`), with `exitOpen()` and `takeExit()` for a boat or an archway that should work by itself.
+- **Shops:** 20 new pieces: counter, goods shelves, display tables and cases for 13 trades, cloth and clothes, tailor's and cobbler's benches, meat rail, fish slab, grain bins, flowers, strongbox, wands, rugs, instruments, signs, awnings and a pedlar's cart.
+- **House walls that join:** `timberWalls` paints all timber and daub walls of a floor together, with posts where they meet and stone footing only outside; `timberDoorway` is a door frame to match.
+- **Stairs between floors:** `stairRun`, in wood or stone, from below and from above.
+- **Interactions wrap** long names and states instead of cutting them off.
+- **Layout check:** every map test names furniture that overlaps, blocks a door or lies outside its room.
+- **Double beds** also come in blue and green.
+- **Doors open from both sides.** A door could only be clicked once the room it is listed in had been seen; now either side will do.
+- **Removed: borrowing a floor (`"from"`).** Two adventures now simply use the same map.
 
 - **Fire spread goes by radius:** `Ignite within 5 / 10 / 15 / 20 ft`, and no longer through walls.
 - **Plain fire menu:** no part names such as "staves"; "Let it burn" is now "Char" and disappears once the object is charred.

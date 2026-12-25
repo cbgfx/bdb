@@ -202,6 +202,35 @@
         "footing"
       ]
     ],
+    "stairRun": [
+      [
+        "wood",
+        0.5,
+        "wooden steps"
+      ],
+      [
+        "masonry",
+        0.5,
+        "stone steps"
+      ]
+    ],
+    "timberWalls": [
+      [
+        "wood",
+        0.45,
+        "timber frame"
+      ],
+      [
+        "earth",
+        0.35,
+        "daub"
+      ],
+      [
+        "stone",
+        0.2,
+        "footing"
+      ]
+    ],
     "drawWell": [
       [
         "stone",
@@ -660,6 +689,13 @@
         "masonry",
         0.1,
         "jamb"
+      ]
+    ],
+    "timberDoorway": [
+      [
+        "wood",
+        1,
+        "posts and threshold"
       ]
     ],
     "boulders": "stone",
@@ -2758,6 +2794,180 @@
         "boiler"
       ]
     ],
-    "bathStool": "wood"
+    "bathStool": "wood",
+    "shopCounter": [
+      [
+        "wood",
+        0.85,
+        "counter"
+      ],
+      [
+        "cloth",
+        0.15,
+        "goods"
+      ]
+    ],
+    "goodsShelf": [
+      [
+        "wood",
+        0.8,
+        "shelves"
+      ],
+      [
+        "cloth",
+        0.2,
+        "goods"
+      ]
+    ],
+    "displayTable": [
+      [
+        "wood",
+        0.7,
+        "table"
+      ],
+      [
+        "cloth",
+        0.3,
+        "cloth"
+      ]
+    ],
+    "displayCase": [
+      [
+        "wood",
+        0.6,
+        "case"
+      ],
+      [
+        "glass",
+        0.4,
+        "top"
+      ]
+    ],
+    "fabricRolls": [
+      [
+        "wood",
+        0.25,
+        "rack"
+      ],
+      [
+        "cloth",
+        0.75,
+        "bolts"
+      ]
+    ],
+    "clothesRack": [
+      [
+        "wood",
+        0.25,
+        "stands"
+      ],
+      [
+        "cloth",
+        0.75,
+        "clothes"
+      ]
+    ],
+    "dressForm": [
+      [
+        "wood",
+        0.35,
+        "foot"
+      ],
+      [
+        "cloth",
+        0.65,
+        "gown"
+      ]
+    ],
+    "tailorTable": [
+      [
+        "wood",
+        0.75,
+        "table"
+      ],
+      [
+        "cloth",
+        0.25,
+        "cloth"
+      ]
+    ],
+    "cobblerBench": [
+      [
+        "wood",
+        0.75,
+        "bench"
+      ],
+      [
+        "cloth",
+        0.25,
+        "seat"
+      ]
+    ],
+    "meatRail": [
+      [
+        "wood",
+        0.6,
+        "board"
+      ],
+      [
+        "iron",
+        0.4,
+        "rail"
+      ]
+    ],
+    "fishSlab": "stone",
+    "grainBins": "wood",
+    "flowerStand": [
+      [
+        "wood",
+        0.6,
+        "stand"
+      ],
+      [
+        "iron",
+        0.4,
+        "buckets"
+      ]
+    ],
+    "strongbox": "iron",
+    "wandStand": [
+      [
+        "wood",
+        0.75,
+        "stand"
+      ],
+      [
+        "cloth",
+        0.25,
+        "velvet"
+      ]
+    ],
+    "rugRolls": "cloth",
+    "instrumentRack": "wood",
+    "shopSign": [
+      [
+        "wood",
+        0.7,
+        "board"
+      ],
+      [
+        "iron",
+        0.3,
+        "arm"
+      ]
+    ],
+    "shopAwning": "cloth",
+    "pedlarCart": [
+      [
+        "wood",
+        0.75,
+        "cart"
+      ],
+      [
+        "cloth",
+        0.25,
+        "canvas"
+      ]
+    ]
   }
 }

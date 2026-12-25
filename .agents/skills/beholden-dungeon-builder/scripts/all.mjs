@@ -52,13 +52,13 @@ suite('asset-regression',68,/library\/|asset-|gallery/);
 suite('resource-regression',28,/engine\/(resources|scene-art|tiles)/);
 suite('prepared-art-regression',18,/engine\/(scene-art|resources)|scripts\/(bake|build|artwork-codec|incremental)/);
 suite('incremental-regression',30,/scripts\/(incremental|paint-trace|adventure|bake|build|artwork-codec)|engine\/modular-art|modular-halls/);
-suite('borrow-regression',28,/scripts\/(adventure|build|incremental)|engine\/modular-art/);
 suite('ground-regression',30,/engine\/(reuse|tiles|resources)|library\/(architecture|countryside|liquids)|artwork-codec|incremental|fixtures\/wild/);
 suite('stamp-regression',30,/engine\/(reuse|tiles|resources)|artwork-codec|incremental/);
 suite('spell-regression',28,/engine\/(spells|env)|spells\.json|spell-layer/);
 suite('environment-regression',45,/engine\/(sky|light|core|dm)|fixtures\/environment/);
 suite('mechanism-regression',43,/engine\/(mechanisms|core)|library\/(mechanisms|liquids|atmospheres)|mechanism-works/);
 suite('rte-regression',50,/^runtime\/|scripts\/(runtime|pack|browser)|engine\/(shell|session)/);
+suite('adventure-regression',62,/^runtime\/|engine\/(trip|session|core|dm)|scripts\/(runtime|adventure)\.mjs/);
 suite('session-regression',42,/engine\/(session|core|map-notes|dm)|^runtime\//);
 suite('interaction-regression',30,/engine\/(core|map-notes|dm|tiles)|scripts\/(firefox|native)|fixtures\/interaction/);
 const examples=[];const walk=d=>{if(fs.existsSync(path.join(d,'dungeon.js')))examples.push(d);else for(const f of fs.readdirSync(d,{withFileTypes:true}))if(f.isDirectory())walk(path.join(d,f.name))};walk(E);
@@ -75,7 +75,9 @@ fixture('destructible-tavern',75,/engine\/(env|scene-art|map-notes)|materials|de
 suite('gatehouse-regression',28,/engine\/(map-notes|core|dm)|^runtime\/|gatehouse/);
 suite('presentation-regression',28,/engine\/(core|dm|shell|map-notes)|tabletop-presentation/);
 const maps=option('--maps');
-if(maps){const list=fs.existsSync(MAPS)?fs.readdirSync(MAPS).filter(n=>fs.existsSync(path.join(MAPS,n,'test.mjs'))):[],missing=maps===true?[]:maps.filter(n=>!list.includes(n));
+if(maps){const play=path.join(MAPS,'adventures/playthrough.mjs');   // the maps joined, on the installed files
+ if(maps===true&&fs.existsSync(play))run('adventures',[play],{s:40});
+ const list=fs.existsSync(MAPS)?fs.readdirSync(MAPS).filter(n=>fs.existsSync(path.join(MAPS,n,'test.mjs'))):[],missing=maps===true?[]:maps.filter(n=>!list.includes(n));
  if(missing.length)throw Error('No map with a test.mjs: '+missing.join(', '));
  for(const n of maps===true?list:maps)run('map-'+n,[path.join(D,'test.mjs'),path.join(MAPS,n)],{s:120,timeout:900000})}
 const only=option('--only'),changed=option('--changed');

@@ -1,10 +1,11 @@
 # Beholden Dungeon Builder (BDB)
 
-Beholden Dungeon Builder compiles authored D&D encounters, puzzle rooms, and multi-floor adventures into `.bdb` files, which one offline page, the BDB Runtime, plays with hand-painted procedural artwork, material-aware WebGL lighting, dynamic fog of war, and a separate DM window (`Shift+D`).
+Beholden Dungeon Builder compiles authored D&D encounters, puzzle rooms and multi-floor dungeons into `.bdb` maps. An adventure (`.bda`) strings maps together, and is made in the runtime. One offline page, the BDB Runtime, plays both with hand-painted procedural artwork, material-aware WebGL lighting, dynamic fog of war, and a separate DM window (`Shift+D`).
 
 ## Architecture
 
-- **One runtime, many adventures (the canonical architecture):** `dist/bdb-runtime.html` holds the engine, DM window, spells and shared artwork. A `.bdb` package holds one adventure. Open the page in Firefox and choose or drop a package; nothing needs a server or the internet. See [the runtime and packages](.agents/skills/beholden-dungeon-builder/references/runtime.md).
+- **One runtime, many adventures (the canonical architecture):** `dist/bdb-runtime.html` holds the engine, DM window, spells and shared artwork. A `.bdb` package holds one map. A `.bda` file names maps in order with their connections, notes and encounters. Open the page in Firefox and choose or drop files; nothing needs a server or the internet. See [the runtime and packages](.agents/skills/beholden-dungeon-builder/references/runtime.md).
+- **Pictures in the file manager:** open `windows-previews.reg` once on a Windows computer and every `.bdb` shows its map in Explorer and in the file dialog.
 - **Complete build-time procedural artwork compiler:** Procedural painters (`paint()`, `room.sprites`, and `room.layers`) generate static floor surfaces, the selected detail tile level for large maps, material maps, and interactive sprite variants once during adventure construction (`scripts/build.mjs`).
 - **Eight-layer logical scene model (`SCENE_LAYERS`):** Separates `0. terrain`, `1. architecture`, `2. furniture`, `3. interactive`, `4. overhead`, `5. spells`, `6. lighting`, and `7. fog`. Immutable layers are composited at build time to preserve GPU memory budgets, while independently addressable walls, furniture, interactive objects, and overhead roofs keep their own prepared sprites, logical identities, and dynamic occlusion over continuous underlying terrain.
 - **Prepared runtime compositor:** Production builds carry prepared artwork: WebP q78 for the colour of maps and tiles, q90 for sprites, q82 for material maps (half size for maps and tiles), and lossless images for sprites that are only a mask. Runtime static procedural painting is eliminated (`paintCalls === 0`, `spritePaintCalls === 0`, `tilePaintCalls === 0`).
@@ -67,6 +68,7 @@ node .agents/skills/beholden-dungeon-builder/scripts/all.mjs
 - **Mechanisms, liquids, auras and scene states:** `scripts/mechanism-regression.mjs`
 - **Real Firefox input:** `scripts/interaction-regression.mjs`, `gatehouse-regression.mjs` and `presentation-regression.mjs` (map notes, markers and the DM window)
 - **Runtime, packages and switching:** `scripts/rte-regression.mjs`
+- **Adventures across several maps, and the page that makes them:** `scripts/adventure-regression.mjs`
 - **Undo across restarts, save files, dropped files, altered packages:** `scripts/session-regression.mjs`
 - **Modular compilation and timings:** `scripts/incremental-regression.mjs`
 - **Firefox load and floor timings for one standalone page:** `scripts/firefox-check.mjs <page.html> <outDir>`

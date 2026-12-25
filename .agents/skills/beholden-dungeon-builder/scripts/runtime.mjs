@@ -7,7 +7,7 @@ const ROOT=fileURLToPath(new URL('../',import.meta.url)),rd=f=>fs.readFileSync(p
 export const RUNTIME=path.resolve(ROOT,'../../..','dist','bdb-runtime.html');
 export function buildRuntime(out=RUNTIME,{framework=captureFramework(),library=captureLibrary()}={}){
  const bank=readBank(),json=v=>JSON.stringify(v).replace(/</g,'\\u003c'),packed=v=>zlib.gzipSync(JSON.stringify(v),{level:9}).toString('base64'),shared=Object.fromEntries(Object.keys(bank.files).map(h=>[h,[bank.files[h],bankImage(bank,h).toString('base64')]]));
- const js=['runtime/compose.mjs','runtime/package.mjs','runtime/host.js'].map(rd).join('\n').replace(/^export /gm,'').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
+ const js=['runtime/compose.mjs','runtime/package.mjs','runtime/plan.mjs','runtime/journey.js','runtime/editor.js','runtime/host.js'].map(rd).join('\n').replace(/^export /gm,'').replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
  const treasureMap=rd('runtime/treasure-map.svg').trim();
  const fill={DM_CSS:framework.dmCss,MARK:framework.mark,TREASURE_MAP:treasureMap,FRAMEWORK:packed(framework),LIBRARY:packed({...library,shared:Object.keys(shared)}),SHARED:json(shared),JS:js};
  const html=rd('runtime/runtime.html').replace(/\{\{(\w+)\}\}/g,(_,k)=>fill[k]);

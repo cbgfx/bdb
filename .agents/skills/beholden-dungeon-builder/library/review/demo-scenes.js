@@ -449,3 +449,26 @@ const FurnishedScenes=[
    const quay=box(-20,690,W+40,H-660);dropShadow(L,quay,30);flagstones(L,quay,{x:0,y:690,w:W,h:H-690,tone:[[108,112,134],[96,100,124],[120,122,140]]});
    for(let x=-10;x<W;x+=62)stone(L,slab(x,684,60,24,1,3),x,684,60,24,[136,140,160],{top:206,ink:2,hatch:1});
    for(const x of[740,1160])paintAssetPart(L,'mooringBitts',entries.get('mooringBitts').components[0].id,x,752,{})}}))}
+
+{ /* --- shops: four of them on a street, with their signs, awnings and wares outside --- */
+ const X=[90,540,990,1440],W0=390,T=70,H0=540,items=[],torch=(x,y,s)=>items.push(['wallTorch',x,y,cbWall(s)]);
+ const at0=(i,l)=>l.forEach(([id,x,y,o])=>items.push([id,X[i]+x,T+y,o||{}]));
+ at0(0,[['goodsShelf',120,46,{w:190}],['grainBins',300,48,{bins:3}],['shopCounter',150,170,{w:200}],['displayTable',150,330,{cloth:'blue'}],['goodsShelf',44,330,{goods:'potter',w:150,rot:-TAU/4}],['crate',345,150],['uprightBarrel',345,215],['sack',340,440],['strongbox',335,300,{rot:TAU/4}]]);
+ at0(1,[['fabricRolls',112,54,{w:170}],['goodsShelf',290,46,{goods:'tailor',w:150}],['tailorTable',150,190],['dressForm',315,170,{color:'violet'}],['dressForm',315,250,{wears:'coat',color:'green'}],['clothesRack',50,365,{rot:TAU/4}],['wallMirror',330,360],['shopCounter',220,350,{goods:'tailor',w:120}]]);
+ at0(2,[['meatRail',105,48],['goodsShelf',290,46,{goods:'bakery',w:150}],['shopCounter',110,175,{goods:'butcher',w:170,wood:'painted'}],['shopCounter',298,175,{goods:'bakery',w:150}],['fishSlab',120,330],['displayTable',300,330,{goods:'greengrocer',cloth:'none',w:110}],['produceBasket',60,440]]);
+ at0(3,[['wandStand',90,52],['goodsShelf',270,46,{goods:'magic',w:200,wood:'walnut'}],['shopCounter',220,170,{goods:'magic',wood:'walnut'}],['displayCase',100,300,{holds:'relics',lining:'crimson'}],['displayCase',280,300,{wood:'walnut'}],['displayCase',100,390,{holds:'blades',lining:'green'}],['instrumentRack',270,410,{rot:Math.PI}]]);
+ X.forEach((x,i)=>{torch(x+24,T+110,'w');torch(x+W0-24,T+110,'e');items.push(['shopSign',x+276,T+H0+30,{trade:['general','tailor','butcher','magic'][i]}],['shopAwning',x+92,T+H0+24,{w:150,color:['cobalt','crimson','emerald','ochre'][i]}])});
+ items.push(['flowerStand',180,760],['displayTable',620,745,{goods:'cobbler',cloth:'cream'}],['pedlarCart',1080,800,{goods:'potter',color:'cobalt'}],['rugRolls',1560,790],['pedlarCart',420,920,{goods:'greengrocer'}],['cobblerBench',820,900],['marketStall',1350,930,{goods:'cloth'}]);
+ SCENIC_SCENES.push(cbScene({id:'s-shops',name:'Scene: street of shops',ambient:[.95,.93,.92],area:box(0,0,W,H),items,
+  text:'A general store, a tailor, a butcher with a baker, and a magic shop, with signs, awnings and carts on the street.',
+  paint(L){const s=box(0,0,W,H);cobbles(L,s,{x:0,y:0,w:W,h:H});for(const x of X){const b=box(x,T,W0,H0);planks(L,b,{x,y:T,w:W0,h:H0});walls(L,[[[x+225,T+H0],[x+W0,T+H0],[x+W0,T],[x,T],[x,T+H0],[x+165,T+H0]]],{tone:ScenicBrush.tones.grey})}}}))}
+
+{ /* --- shop goods: every trade on a shelf and on a counter, and the pieces of particular shops --- */
+ const items=[],G=['general','bakery','butcher','fishmonger','greengrocer','tailor','cobbler','jeweller','potter','weapons','books','magic','instruments'];
+ G.slice(1).forEach((goods,i)=>items.push([i%2?'goodsShelf':'displayTable',170+(i%6)*316,110+(i/6|0)*140,i%2?{goods,w:230}:{goods,w:200,cloth:['crimson','blue','green','cream','none'][i%5]}]));
+ [['shopCounter',190,420,{w:260}],['shopCounter',520,420,{goods:'jeweller',w:260,wood:'walnut'}],['shopCounter',850,420,{goods:'books',w:260,wood:'painted'}],['displayCase',1130,420],['displayCase',1310,420,{holds:'blades',lining:'crimson'}],['displayCase',1490,420,{holds:'relics',lining:'green'}],['wandStand',1680,420],
+  ['fabricRolls',150,580],['clothesRack',350,580],['dressForm',480,580],['dressForm',555,580,{wears:'coat',color:'green'}],['dressForm',630,580,{wears:'bare'}],['tailorTable',780,580],['cobblerBench',970,580],['meatRail',1150,580],['fishSlab',1350,580],['grainBins',1560,580],['strongbox',1700,570],['strongbox',1790,570,{open:true}],
+  ['flowerStand',140,750],['rugRolls',340,750],['instrumentRack',540,750],['pedlarCart',760,750],['pedlarCart',1000,750,{goods:'magic',color:'emerald'}],['shopAwning',1220,740],['shopAwning',1450,740,{color:'cobalt',w:220}],['shopAwning',1690,740,{color:'emerald'}]].forEach(i=>items.push(i));
+ ['general','bakery','butcher','fishmonger','tailor','cobbler','jeweller','potions','books','smith','magic'].forEach((trade,i)=>items.push(['shopSign',130+i*165,920,{trade,scale:1.25}]));
+ SCENIC_SCENES.push(cbScene({id:'s-goods',name:'Scene: shop goods',ambient:[1,1,1],area:box(0,0,W,H),items,text:'Goods of every trade, and the furniture of particular shops.',
+  paint(L){planks(L,box(0,0,W,H),{x:0,y:0,w:W,h:H})}}))}

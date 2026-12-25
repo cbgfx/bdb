@@ -1,5 +1,7 @@
 # Building a large adventure
 
+First decide what is one place. Each place is its own `.bdb` and the story between them is a `.bda` ([runtime.md](runtime.md), Adventures). What follows is for one map with several floors.
+
 Patterns and traps from multi-floor adventures. Read this before starting anything with more than one floor, a puzzle shared between rooms, or a place that changes for good. Puzzle basics are in `mechanics.md`; the API is in `engine-api.md`.
 
 Contents: Plan before painting · Permanent transformation · Shared and linked puzzle state · Drawing techniques · Settlements · DM controls and resets · Traps that cost a test cycle · Testing a long adventure
@@ -51,6 +53,33 @@ A town reads as a town from above when it has: lanes that feet and carts have wo
 - Bushes keep to walls and corners, trees to the turf, flowers to edges.
 - Then measure from every entrance, landmark steps included, to the edge of each prop near it: 15 ft clear in a square or street, 10 ft elsewhere. A sign or a barrel against the wall beside the door is fine. Pieces that arrived together (a ruin and a stall, two crates) need a visible gap unless they are stacked on purpose.
 
+## Inns, and any building of two floors
+What good inn maps share: one big common room with the bar along the kitchen wall (bottle shelves, a clear square, the counter, stools); the kitchen behind it with its own back door and pantry; a second, quieter hall round a great hearth with long tables; a private dining room; a low platform for a bard; a terrace in the corner of an L; privy, well, kitchen garden, stable. Upstairs: a corridor with a small lounge, a bunk room, rooms of different sizes, one suite with a bath, the innkeeper's room.
+- **Lay both floors on one grid.** Put the ground outside, the wall and stair painters and their numbers in `library.js`, and call them from both floors. Stairs, chimneys and outer walls must stand at the same coordinates upstairs and down.
+- **Upstairs the outside is still there:** paint the same yard, a little darker, with the roofs of the lower wings, the stable and the privy, and the furniture of an open terrace. Give it a room of its own, `revealed:true`.
+- **The stair that climbs north downstairs ends at the north upstairs.** Leave a passage beside it to come back, and a rail round the opening. Lighter treads with dark edges: planks on planks cannot be told apart.
+- **Room shapes meet on the grid lines, one unit apart**, so that a door between two rooms lies in neither. The outside is everything but the buildings, or their plan shows from the road. An open arch has nothing that reveals the hall behind it: make both one room with a `shape` of several rectangles.
+- **Walls run down the middle of a grid line** (21 units each side). `timberWalls` takes those middle lines as they are; for `walls` and `wallPath` offset the line by 21 and record the middle with `occludeRun`.
+- **Paint all walls of a floor in one call.** Called wall by wall, each one throws its shadow over those before it (some turn grey, others stay pale), ends in its own post and overlaps its neighbour instead of joining. Never use `cottageWalls` for partitions: its fieldstone footing belongs outside.
+- **Timber partitions in a stone house:** the stone first, then `timberWalls` inside a `clipTo` of the inner face, so the partitions butt against the stone and do not darken it.
+- **The door frame matches the wall:** `timberDoorway` in timber, the `jamb` of `swingDoor` in stone.
+- **Look at every corner and wall end close up** before showing a building, not only at the whole floor.
+- **Small lanes first, the main road last:** each end disappears under the next. An end in the open needs `fade`.
+- **Measure the doors by script:** a clear square on both sides, two in front of the entrance.
+
+## Furnishing a room
+- **Declare furniture in `room.json`** (`objects`, or `placements` for what cannot burn). Furniture painted in a script cannot catch fire, cannot be moved by the DM and cannot be checked.
+- **Ask who uses it.** A desk needs a chair and room to sit; a counter needs a clear square behind it and customers in front; a chest stands by a wall. A clerk's desk and a bar are two different places: never push one against the other to fill a corner.
+- **Run `node scripts/check-layout.mjs <folder>`** (every map test does): it names pieces that stand in each other, block a door or lie outside their room. Fix what it names, or know why it is fine.
+- **Look at each room close up** before handing it over: every door shut and open, every stair from both floors.
+
+## Shops
+- **Back to front:** wall shelves, a clear square for the shopkeeper, the counter, then display tables with a square to walk round each, a free aisle from the door to the counter. Storeroom and office open behind the counter; the storeroom has its own loading door on a cart lane; the strongbox stands in the office, not in the shop.
+- **Upstairs is the home:** bedrooms, a living room with the hearth, a workroom for the trade.
+- **Tall pieces cover windows.** Put the windows where no shelf stands, usually to the street, with low goods under them. Outside: awning over the window, a goods table in front of it, the sign on the other side of the door so that the two do not overlap.
+- **Light the counter:** a torch on the wall behind it, or the most important spot of the shop is its darkest.
+- One trade per shelf (`goods`), three or four trades in a general store, one or two in any other shop.
+
 ## The Astral Sea
 - It is violet and blue mist with silver veils and stars, never water: no ripples, foam or shoreline. Use the `astral` liquid, `liquidGround` for a still picture and `liquidSurface('astral',...)` where it should drift.
 - Land is a broken asteroid, not a quay. Draw one jagged edge line and push it outwards for two or three ledges that step down into the void, each a darker violet than the one above and lying wholly outside it. Leave gaps in any man-made edging. Add drifting rocks of very different sizes, some under the piers, and a few small crystals.
@@ -83,6 +112,15 @@ A town reads as a town from above when it has: lanes that feet and carts have wo
 | a wall is invisible or inside out | run drawn anticlockwise | room on the right; reverse mirrored runs |
 | a log check passes for the wrong reason | `ALL.log` holds unrelated entries | filter by a word only your rule writes |
 | a fixed-size helper overlaps its neighbour | can't pass `scale` | `at(L,x,y,()=>helper(L,0,0,{...}),0,.8)`, dividing its unit options by .8 |
+| walls overlap, double up or leave a notch where rooms meet | each room painted its own walls | all walls of a floor in **one** `walls()` or `timberWalls()` call, on shared middle lines; break a line only at a doorway |
+| crates or props rotate between zoomed-out overview and detail tiles | `R()` called inside `if (inView(...))` or unseeded loops on a tiled floor | keep RNG draws unconditional and `reseed(id)` before props on tiled floors |
+| `marketStall` canopy looks clipped or crates sit on top of awning | reusable stamp box clipped wide stall, or wares painted after stall | paint baskets/crates/barrels *before* `marketStall` and pass `{unique:true}` |
+| a door stands beside its opening, or its click area does | leaf, frame, opening and hit typed in as separate numbers | declare it as an object with `kind:"door"`: one position gives all four, and it opens from either side the players have seen. For a gate with rules of its own use one constant for all of them, `door:true` on the hit, and the point in the middle of the wall |
+| `Cannot read properties of undefined (reading 'canvas')` on modular mask sprite | modular sprite file returned `maskOf(...)` (a factory) instead of `{a}` | return `{a}` directly or invoke `maskOf(...)()` |
+| `Room X uses an assembly: declare its sprites` in modular build | `hearthAssembly()` added in `logic.js` instead of `room.json` | declare `"assemblies":[{type:'hearth',...}]` in `room.json` |
+| `d.idle()` fails right after a solve burst/flash | `burst()`/`ripple()` default to 60 Hz (`from:'fx'`) or `anim.flash` lingers | pass `from:'atmo'` on celebratory bursts and decay + snap `anim.flash` to `0` in `update()` |
+| stairs cannot be seen or clicked | `stairs()` is a dark way out of the map and draws away from its point; turned round it lands in the wall | `stairRun` between floors, the same call on both, with the click area on its middle |
+| upgrading one room's puzzle wipes unrelated saved dungeon progress | bumped `stateVersion` globally | validate a room-local `puzzleSchema` tag in `enter()` to migrate only that room's `S` |
 
 ## DM window authoring conventions
 

@@ -11,6 +11,7 @@
 {{DM_CSS}}
 html{height:100%;background:#0d1525}
 body.bdb-dm{min-height:100%;padding:0}
+body.bdb-dm:not(.playing){display:block;height:auto;overflow:visible}
 body.playing{overflow:hidden;background:#050407}
 body.playing #home{display:contents}
 body.playing #home> :not(main),body.playing #home main> :not(#notice){display:none}
@@ -25,12 +26,18 @@ body.playing #notice{position:fixed;z-index:3;top:16px;left:50%;transform:transl
 #home .bdb-brand-tile img{width:22px;height:22px}
 #home .bdb-title{font-size:clamp(21px,2.2vw,28px);font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.45)}
 #home main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:clamp(24px,5vw,60px) clamp(16px,3vw,36px)}
-#drop{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(220px,30vw,320px);padding:clamp(24px,5vw,56px);border:1px solid rgba(160,180,220,.26);border-radius:18px;background:radial-gradient(520px 260px at 14% 38%,rgba(245,176,39,.11),transparent 68%),linear-gradient(165deg,#18243a 0%,#121c2e 55%,#0e1626 100%);box-shadow:0 22px 48px rgba(3,7,18,.58),0 4px 14px rgba(3,7,18,.4),inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.35);transition:border-color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
+.start{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.start-box{position:relative;isolation:isolate;display:grid;align-items:stretch;padding:clamp(24px,3.4vw,40px);border:1px solid rgba(160,180,220,.26);border-radius:18px;background:radial-gradient(520px 260px at 14% 38%,rgba(245,176,39,.11),transparent 68%),linear-gradient(165deg,#18243a 0%,#121c2e 55%,#0e1626 100%);box-shadow:0 22px 48px rgba(3,7,18,.58),0 4px 14px rgba(3,7,18,.4),inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.35);transition:border-color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
 #drop::before{content:"";position:absolute;inset:10px;border:1px dashed rgba(160,180,220,.22);border-radius:12px;pointer-events:none}
-#drop h2{margin:0;display:inline-flex;align-items:center;gap:16px;color:#f6f3ed;font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.025em;text-shadow:0 3px 16px rgba(0,0,0,.45)}
-#drop .drop-icon{width:clamp(34px,4.2vw,50px);height:clamp(34px,4.2vw,50px);flex:none;color:var(--bdb-primary);filter:drop-shadow(0 4px 14px rgba(245,176,39,.34))}
-#drop .drop-icon svg{width:100%;height:100%;display:block}
-#drop p{max-width:30ch;margin:12px 0 22px;color:#c1cce0;font-size:var(--bdb-body);line-height:1.55}
+.start-box>div{display:flex;flex-direction:column;align-items:flex-start}
+.start-box .main{margin-top:auto}
+.start-box h2{margin:0;display:inline-flex;align-items:center;gap:16px;color:#f6f3ed;font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-.025em;text-shadow:0 3px 16px rgba(0,0,0,.45)}
+.start-box .drop-icon{width:clamp(32px,3.4vw,42px);height:clamp(32px,3.4vw,42px);flex:none;color:var(--bdb-primary);filter:drop-shadow(0 4px 14px rgba(245,176,39,.34))}
+.start-box .drop-icon svg{width:100%;height:100%;display:block}
+.start-box p{max-width:30ch;margin:12px 0 22px;color:#c1cce0;font-size:var(--bdb-body);line-height:1.55}
+#start-adventure{border-color:rgba(192,132,252,.4);background:radial-gradient(520px 260px at 14% 38%,rgba(192,132,252,.12),transparent 68%),linear-gradient(165deg,#1d2140 0%,#151a30 55%,#0f1426 100%)}
+#start-adventure .drop-icon{color:#c084fc;filter:drop-shadow(0 4px 14px rgba(192,132,252,.34))}
+#home #create{color:#1a0f2b;background:linear-gradient(180deg,#dfc4ff 0%,#b77af5 100%);border-color:#c084fc;box-shadow:0 4px 14px rgba(192,132,252,.25),inset 0 1px 0 rgba(255,255,255,.35)}
 body.over #drop{border-color:var(--bdb-primary);box-shadow:inset 0 0 0 2px var(--bdb-primary)}
 #recent h2{margin:32px 0 10px;font-size:var(--bdb-title);font-weight:800}
 #notice{margin:0 0 20px;padding:14px 16px;border:1px solid var(--bdb-border);border-radius:14px;background:var(--bdb-surface);font-size:var(--bdb-body);line-height:1.45}
@@ -39,7 +46,7 @@ body.over #drop{border-color:var(--bdb-primary);box-shadow:inset 0 0 0 2px var(-
 #notice .row{display:flex;gap:8px;flex-wrap:wrap}
 #home button.main{color:#0d1525;background:linear-gradient(180deg,#f9c74f 0%,#eab308 100%);border-color:#f5b027;font-weight:700;box-shadow:0 4px 14px rgba(245,176,39,.25),inset 0 1px 0 rgba(255,255,255,.35);transition:transform 140ms ease,box-shadow 140ms ease,filter 140ms ease}
 #home button.main:hover{filter:brightness(1.06);box-shadow:0 6px 20px rgba(245,176,39,.4),inset 0 1px 0 rgba(255,255,255,.45);transform:translateY(-1px)}
-#open,#show-guide,#home dialog button{min-height:44px;padding-inline:16px;font-size:var(--bdb-medium)}
+#open,#create,#show-guide,#home dialog button{min-height:44px;padding-inline:16px;font-size:var(--bdb-medium)}
 #home button:focus-visible{outline:2px solid var(--bdb-focus);outline-offset:2px}
 #list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 #list li{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid rgba(160,180,220,.2);border-radius:14px;background:linear-gradient(180deg,#162135 0%,#121b2c 100%);box-shadow:0 8px 20px rgba(3,7,18,.36),inset 0 1px 0 rgba(255,255,255,.06);transition:border-color 160ms ease,box-shadow 160ms ease,background 160ms ease,transform 160ms ease}
@@ -47,7 +54,37 @@ body.over #drop{border-color:var(--bdb-primary);box-shadow:inset 0 0 0 2px var(-
 #list .who{flex:1;min-width:0;display:grid;gap:2px}
 #list b{overflow-wrap:anywhere}
 #list span{color:var(--bdb-muted);font-size:var(--bdb-subtitle)}
-#toast{position:fixed;z-index:2;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(640px,90vw);margin:0;padding:12px 16px;border:1px solid rgba(255,93,93,.5);border-radius:14px;background:var(--bdb-surface);color:var(--bdb-text,#e8edf7);font-size:var(--bdb-body);line-height:1.45}
+#list li.bda{border-color:rgba(192,132,252,.45);border-left:4px solid #c084fc}#list li.bda b{color:#dfc4ff}
+#list li.bdb{border-left:4px solid #38bdf8}
+body.editing .start,body.editing #recent{display:none}
+body:not(.editing) #editor{display:none}
+#editor{display:grid;gap:18px}
+#editor .ed-head,#editor .ed-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#editor .ed-head{justify-content:space-between}#editor h2{margin:0;font-size:clamp(24px,3vw,34px)}#editor h3{margin:0;font-size:var(--bdb-title);color:var(--bdb-gold)}
+#editor .ed-section{display:grid;gap:12px;padding:18px;border:1px solid rgba(160,180,220,.2);border-radius:14px;background:#141e30}
+#editor .ed-help{margin:0;color:var(--bdb-muted);font-size:var(--bdb-medium);line-height:1.45}
+#editor .ed-field{display:grid;gap:4px;min-width:0}#editor .ed-field>span{color:var(--bdb-muted);font-size:var(--bdb-small);font-weight:700}
+#editor .ed-grid{display:grid;grid-template-columns:1fr 160px 180px;gap:12px}#editor select.bdb-field{padding:9px 10px}#editor textarea.bdb-field{min-height:0}
+#editor .ed-stops,#editor .ed-cards{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#editor .ed-stops li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(56,189,248,.35);border-radius:10px;background:#101a2c}#editor .ed-stops li.over{border-color:var(--bdb-primary)}
+#editor .ed-stops .bdb-field{flex:1;min-width:120px}#editor .ed-stops code{color:var(--bdb-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:26ch}
+#editor .ed-grip{cursor:grab;padding:4px 6px;font-size:18px;color:var(--bdb-muted);user-select:none}
+#editor .ed-cards li{display:grid;gap:8px;padding:12px;border:1px solid rgba(160,180,220,.2);border-radius:10px;background:#101a2c}#editor .ed-cards .ed-row b{flex:1 1 240px}#editor .ed-cards .ed-row select{flex:1 1 240px}
+#editor .ed-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#editor .ed-side{display:grid;gap:8px;min-width:0}#editor .ed-side select{flex:1 1 140px;min-width:0}
+#editor .ed-board{position:relative;overflow:hidden;border:1px solid var(--bdb-border);border-radius:10px;background:#070c17;cursor:crosshair;touch-action:none;aspect-ratio:16/9;user-select:none}
+#editor .ed-inner{position:absolute;inset:0;transform-origin:0 0}#editor .ed-inner img{width:100%;height:100%;display:block;pointer-events:none}#editor .ed-inner img:not([src]){visibility:hidden}
+#editor .ed-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--bdb-muted)}#editor .ed-wait[hidden]{display:none}
+#editor .ed-pin{position:absolute;width:0;height:0;padding:0;border:0;background:none;min-height:0;transform:scale(var(--k,1));color:#0d1525;font:700 12px system-ui;pointer-events:none}
+#editor button.ed-pin{pointer-events:auto;cursor:pointer}
+#editor .ed-pin b{position:absolute;left:-12px;top:-12px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:2px solid #0a0710;background:var(--bdb-gold);box-shadow:0 2px 6px #000a}
+#editor .ed-pin.exit b{background:#a9b6d6;border-radius:6px}#editor .ed-pin.new b{background:#8fe0a0;font-size:17px}#editor .ed-pin.fight b{background:#f28b82}
+#editor .ed-pin i{position:absolute;top:14px;left:0;transform:translateX(-50%);width:max-content;max-width:170px;color:#f4e6c8;font:700 11px system-ui;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 4px #000;text-align:center}
+#editor .ed-pin.low i{top:auto;bottom:14px}
+#editor .ed-foot{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1px solid rgba(160,180,220,.2);border-radius:14px;background:#111827}
+#editor .bdb-check{font-size:14px}
+@media(max-width:760px){.start{grid-template-columns:1fr}#editor .ed-two,#editor .ed-grid{grid-template-columns:1fr}#editor .ed-stops li{flex-wrap:wrap}}
+#toast{position:fixed;z-index:2;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(640px,90vw);margin:0;padding:12px 16px;border:1px solid var(--bdb-border);border-radius:14px;background:var(--bdb-surface);color:var(--bdb-text,#e8edf7);font-size:var(--bdb-body);line-height:1.45}
+#toast.error{border-color:rgba(255,93,93,.5)}
 #home footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px clamp(16px,3vw,36px);border-top:1px solid var(--bdb-border);background:#111827;color:var(--bdb-muted);font-size:var(--bdb-medium);line-height:1.45}
 #home footer a{color:inherit;text-underline-offset:3px}
 #runtime-version{justify-self:end}
@@ -93,10 +130,16 @@ body.over #drop{border-color:var(--bdb-primary);box-shadow:inset 0 0 0 2px var(-
  </header>
  <main>
   <div id="notice" role="alert" hidden></div>
-  <section id="drop" aria-labelledby="drop-title">
-   <div><h2 id="drop-title"><span class="drop-icon">{{TREASURE_MAP}}</span><span>Open an adventure</span></h2><p>Choose a <code>.bdb</code> file or drop it anywhere on this page.</p><button type="button" class="bdb-button main" id="open">Choose file</button><input type="file" id="file" accept=".bdb" hidden></div>
-  </section>
-  <section id="recent" hidden><h2>Recent Adventures</h2><ul id="list"></ul></section>
+  <div class="start">
+   <section class="start-box" id="drop" aria-labelledby="drop-title">
+    <div><h2 id="drop-title"><span class="drop-icon">{{TREASURE_MAP}}</span><span>Open Map</span></h2><p>Choose a map (<code>.bdb</code>) or a saved adventure (<code>.bda</code>), or drop files anywhere on this page.</p><button type="button" class="bdb-button main" id="open">Open Map</button><input type="file" id="file" accept=".bdb,.bda" multiple hidden></div>
+   </section>
+   <section class="start-box" id="start-adventure" aria-labelledby="create-title">
+    <div><h2 id="create-title"><span class="drop-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 37C24 40 15 23 25 24S35 21 37 13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 6.2"/><g fill="currentColor"><circle cx="9" cy="37" r="6"/><circle cx="24" cy="24" r="5"/><path d="M38 2a9 9 0 0 1 9 9c0 6-9 15-9 15s-9-9-9-15a9 9 0 0 1 9-9zm0 5.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></g></svg></span><span>Create Adventure</span></h2><p>Put maps in order, connect them, and add your notes and encounters.</p><button type="button" class="bdb-button main" id="create">Create Adventure</button></div>
+   </section>
+  </div>
+  <section id="editor"></section>
+  <section id="recent" hidden><h2>Adventures and maps</h2><ul id="list"></ul></section>
  </main>
  <footer>
   <div><span>© <span id="copyright-year"></span> Beholden. All rights reserved.</span><br>Icons by <a href="https://game-icons.net/" target="_blank" rel="noopener noreferrer">Game-icons.net</a></div>
@@ -106,7 +149,8 @@ body.over #drop{border-color:var(--bdb-primary);box-shadow:inset 0 0 0 2px var(-
  <dialog id="guide" aria-labelledby="guide-title">
   <h2 id="guide-title">How to use the runtime</h2>
   <ol>
-   <li><strong>Open an adventure.</strong> Choose a <code>.bdb</code> file from a source you trust. Pick an adventure from Recent adventures to return to it.</li>
+   <li><strong>Open a map or an adventure.</strong> A <code>.bdb</code> file is one map; a <code>.bda</code> file is an adventure that names maps in order. Drop them together the first time, from a source you trust. This browser keeps them in the list.</li>
+   <li><strong>Create an adventure.</strong> Choose <strong>Create Adventure</strong>, add maps in order, join them with pins, add your notes and encounters, then save. <strong>Download .bda</strong> gives you the file for another computer, which also needs the maps.</li>
    <li><strong>Set up the table.</strong> Put the map on the players’ display and use the map’s fullscreen button. Scroll to zoom, drag to pan, and press <kbd>0</kbd> to fit the map.</li>
    <li><strong>Open the DM window.</strong> Click <strong>DM</strong> or press <kbd>Shift</kbd> + <kbd>D</kbd>, then move the window to your display. Reveal rooms, control the environment, place spells, and right-click objects on either the overview or the main map.</li>
    <li><strong>Back up your session.</strong> Progress is saved in this browser. In the DM window, use <strong>Session → Export save</strong> for a portable backup. Use <strong>Restore checkpoint</strong> to recover from a full reset or import.</li>

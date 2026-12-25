@@ -7,7 +7,7 @@
 // Runs the standard checks below, then <folder>/test.mjs:  export default async d => {...}
 // `d` is documented in references/testing.md. Each run gets its own screenshot directory.
 import path from'node:path';import fs from'node:fs';import{pathToFileURL}from'node:url';import{build,testDigest}from'./build.mjs';import{bake}from'./bake.mjs';import{launch}from'./browser.mjs';import{buildRuntime}from'./runtime.mjs';
-import{testArtifacts}from'./test-artifacts.mjs';
+import{testArtifacts}from'./test-artifacts.mjs';import{checkLayout}from'./check-layout.mjs';
 const dir=path.resolve(process.argv[2]||'.'),proof=path.join(dir,'.bdb-tested'),rte=!['--html','--isolated','--baked'].some(f=>process.argv.includes(f)),baked=rte||process.argv.includes('--baked'),isolated=baked||process.argv.includes('--isolated');
 const shots=testArtifacts('dungeon-'+path.basename(dir)+(rte?'-rte':baked?'-baked':''));
 if(!isolated)fs.rmSync(proof,{force:true});
@@ -15,6 +15,7 @@ const b=baked?await bake(dir,path.join(shots,rte?'dungeon.bdb':'dungeon.html')):
 const digest=fs.existsSync(path.join(dir,'test.mjs'))?testDigest(dir,b.hash):null;
 console.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB), screenshots in ${shots}`);
 const d=rte?await launch(buildRuntime(path.join(shots,'runtime.html')).out+'?test',{shots,pkg:b.out}):await launch(b.out,{shots});let crash;
+for(const s of checkLayout(dir))console.log('LOOK  '+s);
 const secrets=async()=>{const s=await d.ev('CFG.rooms.flatMap(r=>r.secrets||[])'),t=(await d.playerText()).toLowerCase();return s.filter(x=>t.includes(x.toLowerCase()))};
 try{
  await d.rest(1200);d.check('opens straight onto the map, nothing to click',await d.ev('started'));await d.shot('01-start');
@@ -51,6 +52,7 @@ try{
  // DM controls reach the player screen in the same moment, with no delay or reload
  // the camera: the stage's transform on a standard floor, the view itself on a tiled one
  const now=b=>`(()=>{const c=()=>opener.eval('JSON.stringify([view.z,view.cx,view.cy,$("stage").style.transform])'),a=c();document.querySelector('[data-c="${b}"]').click();return a!==c()})()`;
+ {const cut=await d.dmEv(`(()=>{const p=document.querySelector('#panel-interactions');if(!p)return'no Interactions panel';const was=p.hidden,style=p.style.display;p.hidden=false;p.style.display='block';const l=[...p.querySelectorAll('.bdb-obj-row')].filter(r=>r.offsetParent&&(r.scrollWidth>r.clientWidth+1||r.getBoundingClientRect().right>p.getBoundingClientRect().right+1)).map(r=>r.textContent.slice(0,60));p.hidden=was;p.style.display=style;return l.join(' | ')})()`);d.check('no Interactions row runs out of its column',!cut,cut)}
  await d.ev('zoomAt(2)');d.check('DM fit changes the player screen at once',await d.dmEv(now('fit'))&&await d.ev('view.z')===1);
  d.check('DM grid toggles the player grid at once',await d.dmEv(`(()=>{const g=opener.eval('gridOn');document.querySelector('[data-c="grid"]').click();return g!==opener.eval('gridOn')})()`));
  await d.dm('grid');

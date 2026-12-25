@@ -73,6 +73,25 @@
   // the piers of the doorway, joining the blocking lines of the wall on either side (12 units inside its faces)
   ASSET_OCCLUDERS.set('swingDoor.jamb',[-1,1].flatMap(s=>[[30*s,-9,30*s,9],[30*s,-9,49*s,-9],[30*s,9,49*s,9]]));
 
+  /* The same doorway for a timber-framed wall: put it where the jamb of swingDoor would go and hang that door's leaf in it. */
+  define('doors','timberDoorway','Timber door frame',
+    'A doorway for partitions of timber and daub: two broad posts, a board threshold and the plates for hinge and latch.',
+    ['oak','walnut'],
+    [['frame',[112,60],'static',(L,i) => {
+      const tone=i===1?[104,66,46]:[122,84,54];
+      fill(L,box(-48,-22,96,44),INK,mat(70));
+      for(let k=0;k<3;k++) wood(L,box(-31,-21+k*14,62,13.4,1),-31,-21+k*14,62,13.4,tone.map(v=>v*(k===1?1.02:.9)),{top:148,ink:1.6,knots:0});
+      for(const s of [-1,1]){
+        const q=[s>0?30:-49,-24,19,48];
+        wood(L,slab(...q,.5,3),...q,tone,{top:236,ink:2.2,knots:0});
+        for(const y of [-16,16]) stud(L,s*39.5,y,1.8,'#d2a56c');
+      }
+      fill(L,box(-39,-6.5,9.5,13,1.4),rgb(darkIron[i],.8),mat(240,165));ink(L,box(-39,-6.5,9.5,13,1.4),1.3);
+      fill(L,box(29.5,-5,6,10,1),rgb(darkIron[i],.9),mat(240,165));ink(L,box(29.5,-5,6,10,1),1.2);
+    }]],
+    'In a 96-unit gap of timberWalls or a timber wallPath, at the same point as the leaf of swingDoor; 60 units clear between the posts.');
+  ASSET_OCCLUDERS.set('timberDoorway.frame',ASSET_OCCLUDERS.get('swingDoor.jamb'));
+
   define('doors','barredGate','Barred swing gate',
     'Rusticated sockets and an open iron grill with individually drawn collars.',
     ['black iron','oxidized iron','patinated fittings'],

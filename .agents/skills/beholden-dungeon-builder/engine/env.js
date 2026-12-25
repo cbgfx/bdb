@@ -622,7 +622,7 @@ const ENV=(()=>{
     const vert=Math.abs(Math.sin(ob.rot||0))>.7,hw=Math.max(vert?56:ob.len,56),hh=Math.max(vert?ob.len:56,56);
     return{id:ob.id,label:ob.name,x,y,w:hw,h:hh,cursor:'pointer',click(){apply({action:ob.state().o?'close':'open',ids:[ob.id],source:'Player'})}};
    }
-   return{id:ob.id,label:ob.name,x,y,w:64,h:64,click(){const o=ob.state();o.o=o.o?0:1;save()}};
+   return{id:ob.id,label:ob.name,x,y,w:64,h:64,door:true,click(){const o=ob.state();o.o=o.o?0:1;save()}};
   });
   S.enter=()=>{
    const a=A();for(const ob of objects){if(ob.kind==='door'||ob.kind==='secretDoor')a.door[ob.id]=ob.state().o}a.smoke={};a.shown={};

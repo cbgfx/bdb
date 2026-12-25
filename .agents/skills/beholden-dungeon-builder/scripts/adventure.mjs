@@ -127,36 +127,6 @@ function declared(r,known,rooms){
 }
 export const sharedDecals=()=>[0,1,2,3].map(v=>({id:`env:decal:scorch:${v}`,code:DECLARED_SPRITE,data:{decal:`env:decal:scorch:${v}`}}));
 
-/* A floor with "from":"<folder of another modular adventure>" is that adventure's own floor: its settings, artwork, rooms and the
-   connections between them are read from there on every build, so the place has one source and both adventures show the same map.
-   IDs stay as they are, because artwork is seeded by them. Connections that leave the floor are cut; borrowed rooms see no link for them. */
-const SHAPES_ART=['size','art','data','dataFile','reuse'];
-function borrow(cfg,dir){
- const homes=new Map(),folders=[],absent=new Map();
- for(const [i,f] of (Array.isArray(cfg.floors)?cfg.floors:[]).entries()){
-  if(f?.from===undefined)continue;
-  if(typeof f.from!=='string'||!f.from)fail('from of floor '+f.id+' must be the folder of another adventure');
-  const home=path.resolve(dir,f.from),file=path.join(home,'adventure.json');
-  if(home===path.resolve(dir))fail('floor '+f.id+' cannot be borrowed from its own adventure');
-  if(!fs.existsSync(file)||fs.existsSync(path.join(home,'dungeon.js')))fail('floor '+f.id+' can only be borrowed from a modular adventure, and '+f.from+' has no adventure.json in use');
-  const other=JSON.parse(read(file)),own=other.floors.find(x=>x.id===f.id);
-  if(!own)fail(f.from+' has no floor '+f.id+'. Its floors: '+other.floors.map(x=>x.id).join(', '));
-  if(own.from!==undefined)fail('floor '+f.id+' is itself borrowed there; borrow it from '+own.from+' of '+f.from);
-  const fixed=SHAPES_ART.filter(k=>f[k]!==undefined);
-  if(fixed.length)fail('borrowed floor '+f.id+' cannot change '+fixed.join(', ')+'; edit it in '+f.from);
-  const {from,...settings}=f,rooms=other.rooms.filter(r=>r.floor===f.id),here=new Set(rooms.map(r=>r.id));
-  for(const r of rooms)if(cfg.rooms.some(x=>x.id===r.id))fail('borrowed floor '+f.id+' brings a room '+r.id+', and this adventure already has one');
-  cfg.floors[i]={...own,...settings};homes.set('floors/'+f.id,home);
-  for(const r of rooms){cfg.rooms.push(r);homes.set('rooms/'+r.id,home);absent.set(r.id,{rooms:other.rooms.filter(x=>!here.has(x.id)).map(x=>x.id),links:(other.connections??[]).filter(c=>c.rooms.includes(r.id)&&!c.rooms.every(id=>here.has(id))).map(c=>c.id)})}
-  for(const c of other.connections??[]){
-   if(!c.rooms.every(id=>here.has(id)))continue;
-   if((cfg.connections??[]).some(x=>x.id===c.id))fail('borrowed floor '+f.id+' brings a connection '+c.id+', and this adventure already has one');
-   (cfg.connections??=[]).push(c);homes.set('connections/'+c.id,home);
-  }
-  if(!folders.includes(home))folders.push(home);
- }
- return {at:(kind,id)=>path.join(homes.get(kind+'/'+id)??dir,kind,id),folders,absent};
-}
 export function readAdventure(dir) {
  const file=path.join(dir,'adventure.json');
  // Earlier projects may already have an unrelated adventure.json alongside their entry point.
@@ -164,7 +134,7 @@ export function readAdventure(dir) {
  const cfg=JSON.parse(read(file));
  index([cfg],'adventure');
  if (typeof cfg.title !== 'string' || !cfg.title.trim()) fail('title is required');
- const borrowed=borrow(cfg,dir),at=borrowed.at;
+ const at=(kind,id)=>path.join(dir,kind,id);
  const floors=index(cfg.floors,'floor');
  const roomIndex=index(cfg.rooms,'room'),rooms=new Map();
  for(const {id,floor,...extra} of roomIndex.values()){
@@ -179,6 +149,11 @@ export function readAdventure(dir) {
   delete c.dataFile;
  }
  if (!floors.size || !rooms.size) fail('at least one floor and room are required');
+ for(const x of index(cfg.exits??[],'exit').values()){   // ways out, for a .bda to join to another map
+  const size=floors.get(x.floor)?.size;if(!size)fail('exit '+x.id+' names no floor of this map');
+  if(![x.x,x.y].every(Number.isFinite)||x.x<0||x.y<0||x.x>size[0]||x.y>size[1])fail('exit '+x.id+' needs x and y on floor '+x.floor);
+  if(typeof x.name!=='string'||!x.name.trim())fail('exit '+x.id+' needs a name');
+ }
  const work = new Map(), known = new Set(), assets = new Set(), allMechanisms = [], allOverlays = [];
  function artwork(item, folder, owner) {
   const shared=providedData(item,folder);
@@ -243,11 +218,6 @@ export function readAdventure(dir) {
  const logic=[];
  for (const r of rooms.values()) {
   const folder=at('rooms',r.id), file=path.join(folder,'logic.js'), notes=path.join(folder,'notes.html');
-  const gone=borrowed.absent.get(r.id),text=gone&&fs.existsSync(file)?read(file):'',left=(gone?.rooms??[]).filter(id=>!rooms.has(id)&&new RegExp('[\'"`]'+id+'[\'"`]').test(text));
-  // a room whose code never asks whether a cut link is there would stop the page
-  const assumed=(gone?.links??[]).filter(id=>text.includes('links.'+id)&&!new RegExp('!links\\.'+id+'\\b|links\\.'+id+'(\\?|\\s*&&)').test(text));
-  if(assumed.length)fail(`borrowed room ${r.id} relies on ${assumed.map(id=>'links.'+id).join(', ')}, a connection to a room that does not come along. Let its logic.js ask first: links.${assumed[0]}&&... or links.${assumed[0]}?.to`);
-  if(left.length)console.warn(`Note: borrowed room "${r.id}" names ${left.join(', ')}, which did not come along. In its logic.js use links.<connection>?.to, which is absent here.`);
   logic.push({
    room:without(r,['art','sprites','placements']),
    links:Object.fromEntries([...connections.values()].filter(c=>c.rooms.includes(r.id))
@@ -256,7 +226,7 @@ export function readAdventure(dir) {
    notes:fs.existsSync(notes)?read(notes):null
   });
  }
- return {cfg,floors:[...work.values()],logic,assets:[...assets],borrowed:borrowed.folders};
+ return {cfg,floors:[...work.values()],logic,assets:[...assets]};
 }
 
 /* what runtime/compose.mjs turns into a Dungeon() call */

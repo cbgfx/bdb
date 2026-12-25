@@ -32,6 +32,9 @@ try{
  assert.ok(await d.openDM());
  await click(450,717);
  await check('canonical entrance leaf opens',"ENV.object('entrance').state().o===1");
+ await d.ev("ENV.object('entrance').state().o=0;ALL.seen.guard=false;save();requestFrame();0");await d.sleep(900);
+ await click(459,745);
+ await check('a door listed in an unseen room opens from the side the players have seen',"ENV.object('entrance').state().o===1&&ALL.seen.guard");
  assert.ok(await d.ev("!ALL.seen.store&&!scene.rooms.find(r=>r.id==='gate').hits().some(h=>h.id==='store-panel')"),'concealed panel has no hit');
  await click(374,340);
  await check('click ignites canonical hearth',"ALL.rooms.guard.guardHearthOn");

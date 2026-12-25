@@ -15,9 +15,10 @@ export function packageEntryName(name){
  if(parts[0]==='assets'&&parts.length===2)return !/[\x00-\x1f\x7f\\:*?"<>|]/.test(parts[1]);
  return parts.every(part=>/^[\w.-]+$/.test(part));
 }
-/* files: [[name, Uint8Array], ...]. The same files always give the same bytes: no dates are written */
-export async function writeZip(files){
- const enc=new TextEncoder(),parts=[],dir=[];let at=0;
+/* files: [[name, Uint8Array], ...]. The same files always give the same bytes: no dates are written. front: a small picture before
+   the ZIP, so that a file manager can show it; every position in the ZIP counts from the start of the file, as if it were not there */
+export async function writeZip(files,front=new Uint8Array(0)){
+ const enc=new TextEncoder(),parts=[front],dir=[];let at=front.length;
  for(const[name,data]of files){
   const n=enc.encode(name),packed=/\.(webp|png|jpe?g)$/.test(name)?null:await pump(data,new CompressionStream('deflate-raw')),deflate=!!packed&&packed.length<data.length,body=deflate?packed:data;
   const head=(central)=>{const b=new DataView(new ArrayBuffer(central?46:30));let o=0;const u16=v=>{b.setUint16(o,v,true);o+=2},u32=v=>{b.setUint32(o,v,true);o+=4};

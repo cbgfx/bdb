@@ -86,7 +86,8 @@
     "finish-brushes": [],
     "washroom": [
       "scenic-brushes"
-    ]
+    ],
+    "shops": []
   },
   "assets": [
     {
@@ -1017,6 +1018,106 @@
       },
       "staticComponents": [
         "cottageWalls"
+      ],
+      "parameterReference": "../references/engine-api.md#library",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
+    },
+    {
+      "id": "timberWalls",
+      "name": "Timber house walls",
+      "category": "Architecture and construction",
+      "description": "All timber and daub walls of one floor in a single call, joined: one shadow, one plaster, posts where walls meet, stone footing only outside.",
+      "module": "countryside.js",
+      "type": "legacy-painter",
+      "generator": "timberWalls",
+      "parameters": {},
+      "dimensions": [
+        175,
+        126
+      ],
+      "variants": {
+        "count": 1,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 705600,
+      "placement": "Points run down the middle of the wall, on the grid; right angles only. Partitions first, the outside walls as outer. See the engine API.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "timberWalls"
+      ],
+      "parameterReference": "../references/engine-api.md#library",
+      "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
+    },
+    {
+      "id": "stairRun",
+      "name": "Straight stair between floors",
+      "category": "Architecture and construction",
+      "description": "Wooden or stone stair with cheeks, readable from below and from above.",
+      "module": "countryside.js",
+      "type": "legacy-painter",
+      "generator": "stairRun",
+      "parameters": {
+        "style": {
+          "default": "wood",
+          "values": [
+            "wood",
+            "stone"
+          ],
+          "kind": "enum"
+        },
+        "down": {
+          "default": false,
+          "values": [
+            false,
+            true
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        98,
+        132
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {
+            "style": "wood"
+          },
+          {
+            "style": "stone"
+          },
+          {
+            "style": "stone",
+            "down": true
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": null
+      },
+      "estimatedBytes": 413952,
+      "placement": "Same place on both floors, with a clear square at its foot below and at its top above; the high end against a wall. Turn it with at().",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "stairRun"
       ],
       "parameterReference": "../references/engine-api.md#library",
       "previewScale": "The gallery frames a representative sample; authoring geometry follows the documented painter signature."
@@ -4292,6 +4393,77 @@
       },
       "staticComponents": [
         "jamb"
+      ]
+    },
+    {
+      "id": "timberDoorway",
+      "name": "Timber door frame",
+      "category": "Doors and entrances",
+      "description": "A doorway for partitions of timber and daub: two broad posts, a board threshold and the plates for hinge and latch.",
+      "module": "entrances",
+      "generator": "timberDoorway",
+      "type": "assembly",
+      "parameters": {
+        "variant": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut"
+          ],
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        112,
+        60
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {
+            "variant": "oak"
+          },
+          {
+            "variant": "walnut"
+          }
+        ]
+      },
+      "components": [
+        {
+          "id": "frame",
+          "generator": "timberDoorway.frame",
+          "dimensions": [
+            112,
+            60
+          ],
+          "motion": "static",
+          "offset": [
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            0
+          ],
+          "estimatedBytes": 215040
+        }
+      ],
+      "placement": "In a 96-unit gap of timberWalls or a timber wallPath, at the same point as the leaf of swingDoor; 60 units clear between the posts.",
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": false
+      },
+      "estimatedBytes": 215040,
+      "dependencies": [
+        "construction-brushes"
+      ],
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "frame"
       ]
     },
     {
@@ -10018,6 +10190,16 @@
               118,
               44,
               54
+            ],
+            [
+              67,
+              105,
+              115
+            ],
+            [
+              92,
+              110,
+              66
             ]
           ],
           "kind": "enum"
@@ -18874,6 +19056,1415 @@
       },
       "staticComponents": [
         "bathStool"
+      ]
+    },
+    {
+      "id": "shopCounter",
+      "name": "Shop counter",
+      "category": "Shops and trade",
+      "description": "A serving counter with a money tray, ledger, scales and the goods of a trade, a panelled front and a back ledge of wrapped parcels.",
+      "module": "shops",
+      "generator": "PROPS.shopCounter",
+      "type": "prop",
+      "parameters": {
+        "goods": {
+          "default": "general",
+          "values": [
+            "general",
+            "bakery",
+            "butcher",
+            "fishmonger",
+            "greengrocer",
+            "tailor",
+            "cobbler",
+            "jeweller",
+            "potter",
+            "weapons",
+            "books",
+            "magic",
+            "instruments"
+          ],
+          "description": "trade whose goods are on it",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        },
+        "w": {
+          "default": 180,
+          "min": 110,
+          "max": 300,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            110,
+            300
+          ]
+        }
+      },
+      "dimensions": [
+        220,
+        96
+      ],
+      "footprint": [
+        180,
+        56
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "goods": "bakery"
+          },
+          {
+            "goods": "butcher",
+            "wood": "painted"
+          },
+          {
+            "goods": "jeweller",
+            "wood": "walnut",
+            "w": 140
+          },
+          {
+            "goods": "magic",
+            "wood": "walnut"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 760320,
+      "dependencies": [],
+      "placement": "Customers stand on the +y side, the shopkeeper behind it. Leave a full square behind for working. Half cover; one square deep.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "shopCounter"
+      ]
+    },
+    {
+      "id": "goodsShelf",
+      "name": "Shop shelves",
+      "category": "Shops and trade",
+      "description": "Wall shelves in two tiers, filled with the goods of a trade.",
+      "module": "shops",
+      "generator": "PROPS.goodsShelf",
+      "type": "prop",
+      "parameters": {
+        "goods": {
+          "default": "general",
+          "values": [
+            "general",
+            "bakery",
+            "butcher",
+            "fishmonger",
+            "greengrocer",
+            "tailor",
+            "cobbler",
+            "jeweller",
+            "potter",
+            "weapons",
+            "books",
+            "magic",
+            "instruments"
+          ],
+          "description": "trade whose goods are on it",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        },
+        "w": {
+          "default": 168,
+          "min": 80,
+          "max": 300,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            80,
+            300
+          ]
+        }
+      },
+      "dimensions": [
+        204,
+        86
+      ],
+      "footprint": [
+        168,
+        46
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "goods": "bakery"
+          },
+          {
+            "goods": "butcher"
+          },
+          {
+            "goods": "fishmonger"
+          },
+          {
+            "goods": "greengrocer"
+          },
+          {
+            "goods": "tailor"
+          },
+          {
+            "goods": "cobbler"
+          },
+          {
+            "goods": "jeweller"
+          },
+          {
+            "goods": "potter"
+          },
+          {
+            "goods": "weapons"
+          },
+          {
+            "goods": "books"
+          },
+          {
+            "goods": "magic"
+          },
+          {
+            "goods": "instruments"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 631584,
+      "dependencies": [],
+      "placement": "Back (top of the artwork) flat against a wall: rot Math.PI on a south wall. Keep a square free in front. Full cover from behind it.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "goodsShelf"
+      ]
+    },
+    {
+      "id": "displayTable",
+      "name": "Display table",
+      "category": "Shops and trade",
+      "description": "A table in the middle of the shop, with a cloth and rows of goods to pick up and look at.",
+      "module": "shops",
+      "generator": "PROPS.displayTable",
+      "type": "prop",
+      "parameters": {
+        "goods": {
+          "default": "general",
+          "values": [
+            "general",
+            "bakery",
+            "butcher",
+            "fishmonger",
+            "greengrocer",
+            "tailor",
+            "cobbler",
+            "jeweller",
+            "potter",
+            "weapons",
+            "books",
+            "magic",
+            "instruments"
+          ],
+          "description": "trade whose goods are on it",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        },
+        "w": {
+          "default": 132,
+          "min": 76,
+          "max": 220,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            76,
+            220
+          ]
+        },
+        "cloth": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "blue",
+            "green",
+            "cream",
+            "none"
+          ],
+          "description": "table cloth",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        176,
+        116
+      ],
+      "footprint": [
+        132,
+        76
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "goods": "weapons",
+            "cloth": "green"
+          },
+          {
+            "goods": "potter",
+            "cloth": "cream"
+          },
+          {
+            "goods": "books",
+            "cloth": "blue",
+            "wood": "walnut"
+          },
+          {
+            "goods": "greengrocer",
+            "cloth": "none"
+          },
+          {
+            "goods": "tailor",
+            "cloth": "cream"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 734976,
+      "dependencies": [],
+      "placement": "In the middle of the floor with a square to walk round it. Goods can be reached from all sides. Half cover.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "displayTable"
+      ]
+    },
+    {
+      "id": "displayCase",
+      "name": "Glass display case",
+      "category": "Shops and trade",
+      "description": "A locked, glass-topped case with velvet lining and brass corners.",
+      "module": "shops",
+      "generator": "PROPS.displayCase",
+      "type": "prop",
+      "parameters": {
+        "holds": {
+          "default": "jewels",
+          "values": [
+            "jewels",
+            "blades",
+            "relics",
+            "empty"
+          ],
+          "description": "what lies inside",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        },
+        "lining": {
+          "default": "blue",
+          "values": [
+            "blue",
+            "crimson",
+            "green"
+          ],
+          "description": "velvet",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        156,
+        92
+      ],
+      "footprint": [
+        114,
+        54
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "holds": "blades",
+            "lining": "crimson",
+            "wood": "walnut"
+          },
+          {
+            "holds": "relics",
+            "lining": "green"
+          },
+          {
+            "holds": "empty"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 516672,
+      "dependencies": [],
+      "placement": "Against a wall or in the middle of the floor. Two squares long. Glass AC 13, easily broken and heard everywhere; the lock is for the DM to set.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "displayCase"
+      ]
+    },
+    {
+      "id": "fabricRolls",
+      "name": "Rack of cloth",
+      "category": "Shops and trade",
+      "description": "Bolts of dyed cloth lying side by side in a wooden rack, one end hanging loose.",
+      "module": "shops",
+      "generator": "PROPS.fabricRolls",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 150,
+          "min": 90,
+          "max": 240,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            90,
+            240
+          ]
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        190,
+        108
+      ],
+      "footprint": [
+        150,
+        62
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "w": 100,
+            "wood": "walnut"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 738720,
+      "dependencies": [],
+      "placement": "Back to a wall in a tailor's or draper's shop, or on a market floor. Burns well.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "fabricRolls"
+      ]
+    },
+    {
+      "id": "clothesRack",
+      "name": "Clothes rail",
+      "category": "Shops and trade",
+      "description": "Gowns, cloaks and shirts hanging side by side on a rail between two stands.",
+      "module": "shops",
+      "generator": "PROPS.clothesRack",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 144,
+          "min": 90,
+          "max": 220,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            90,
+            220
+          ]
+        }
+      },
+      "dimensions": [
+        184,
+        86
+      ],
+      "footprint": [
+        144,
+        44
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "w": 96
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 569664,
+      "dependencies": [],
+      "placement": "Along a wall or as a screen across a tailor's shop. Hides a creature that keeps still; blocks sight, not movement.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "clothesRack"
+      ]
+    },
+    {
+      "id": "dressForm",
+      "name": "Dress form",
+      "category": "Shops and trade",
+      "description": "A dressmaker's dummy on a turned foot, wearing a gown, a coat or only pins.",
+      "module": "shops",
+      "generator": "PROPS.dressForm",
+      "type": "prop",
+      "parameters": {
+        "wears": {
+          "default": "gown",
+          "values": [
+            "gown",
+            "coat",
+            "bare"
+          ],
+          "description": "what is on it",
+          "kind": "enum"
+        },
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "blue",
+            "green",
+            "gold",
+            "violet"
+          ],
+          "description": "cloth",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        84,
+        84
+      ],
+      "footprint": [
+        42,
+        42
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "wears": "coat",
+            "color": "green"
+          },
+          {
+            "wears": "gown",
+            "color": "violet"
+          },
+          {
+            "wears": "bare"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 254016,
+      "dependencies": [],
+      "placement": "In a tailor's window or beside the tailorTable. In dim light it is easily taken for a person.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "dressForm"
+      ]
+    },
+    {
+      "id": "tailorTable",
+      "name": "Tailor's cutting table",
+      "category": "Shops and trade",
+      "description": "A broad table with cloth marked for cutting, big shears, a tape, chalk, pins and reels of thread.",
+      "module": "shops",
+      "generator": "PROPS.tailorTable",
+      "type": "prop",
+      "parameters": {
+        "color": {
+          "default": "blue",
+          "values": [
+            "blue",
+            "crimson",
+            "green",
+            "gold"
+          ],
+          "description": "cloth being cut",
+          "kind": "enum"
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        208,
+        122
+      ],
+      "footprint": [
+        162,
+        80
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "color": "crimson",
+            "wood": "walnut"
+          },
+          {
+            "color": "gold"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 913536,
+      "dependencies": [],
+      "placement": "In the middle of a tailor's workroom with a square on every side. Half cover.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "tailorTable"
+      ]
+    },
+    {
+      "id": "cobblerBench",
+      "name": "Cobbler's bench",
+      "category": "Shops and trade",
+      "description": "A low bench with a leather seat, an iron last with a boot on it, hammer, awl, nails and strips of leather.",
+      "module": "shops",
+      "generator": "PROPS.cobblerBench",
+      "type": "prop",
+      "parameters": {
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        166,
+        96
+      ],
+      "footprint": [
+        118,
+        52
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "wood": "walnut"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 573696,
+      "dependencies": [],
+      "placement": "By a window in a cobbler's or saddler's shop. The worker sits at the left end.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "cobblerBench"
+      ]
+    },
+    {
+      "id": "meatRail",
+      "name": "Butcher's rail",
+      "category": "Shops and trade",
+      "description": "Hams, sausages, fowl and sides of meat hanging from an iron rail over a stained board.",
+      "module": "shops",
+      "generator": "PROPS.meatRail",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 150,
+          "min": 90,
+          "max": 220,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            90,
+            220
+          ]
+        }
+      },
+      "dimensions": [
+        186,
+        84
+      ],
+      "footprint": [
+        150,
+        42
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "w": 100
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 562464,
+      "dependencies": [],
+      "placement": "Against the back wall of a butcher's shop, a kitchen or a smokehouse; the rail is at the top.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "meatRail"
+      ]
+    },
+    {
+      "id": "fishSlab",
+      "name": "Fishmonger's slab",
+      "category": "Shops and trade",
+      "description": "A marble slab heaped with crushed ice, whole fish, a crab, lemons and a filleting knife.",
+      "module": "shops",
+      "generator": "PROPS.fishSlab",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 150,
+          "min": 100,
+          "max": 220,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            100,
+            220
+          ]
+        }
+      },
+      "dimensions": [
+        190,
+        108
+      ],
+      "footprint": [
+        150,
+        66
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "w": 110
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 738720,
+      "dependencies": [],
+      "placement": "Shop front, market hall or quay, customers at the bottom. The floor round it is wet.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "fishSlab"
+      ]
+    },
+    {
+      "id": "grainBins",
+      "name": "Bins of dry goods",
+      "category": "Shops and trade",
+      "description": "A row of open bins with grain, beans, flour, coffee and spice, each with a scoop or a slate.",
+      "module": "shops",
+      "generator": "PROPS.grainBins",
+      "type": "prop",
+      "parameters": {
+        "bins": {
+          "default": 4,
+          "min": 2,
+          "max": 6,
+          "description": "number of bins",
+          "kind": "bounded",
+          "integer": true,
+          "samples": [
+            2,
+            6
+          ]
+        },
+        "wood": {
+          "default": "oak",
+          "values": [
+            "oak",
+            "walnut",
+            "painted"
+          ],
+          "description": "timber",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        192,
+        84
+      ],
+      "footprint": [
+        152,
+        44
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "bins": 3,
+            "wood": "painted"
+          },
+          {
+            "bins": 6
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 580608,
+      "dependencies": [],
+      "placement": "Along a wall or in front of the counter of a grocer or general store.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "grainBins"
+      ]
+    },
+    {
+      "id": "flowerStand",
+      "name": "Flower stand",
+      "category": "Shops and trade",
+      "description": "Zinc buckets of cut flowers on a stepped stand.",
+      "module": "shops",
+      "generator": "PROPS.flowerStand",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 132,
+          "min": 88,
+          "max": 220,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            88,
+            220
+          ]
+        }
+      },
+      "dimensions": [
+        180,
+        112
+      ],
+      "footprint": [
+        132,
+        64
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "w": 92
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 725760,
+      "dependencies": [],
+      "placement": "Outside a shop front, at a market, by a temple gate.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "flowerStand"
+      ]
+    },
+    {
+      "id": "strongbox",
+      "name": "Iron strongbox",
+      "category": "Shops and trade",
+      "description": "A squat iron safe with riveted bands, a dial and two keyholes; shut, or open with the takings inside.",
+      "module": "shops",
+      "generator": "PROPS.strongbox",
+      "type": "prop",
+      "parameters": {
+        "open": {
+          "default": false,
+          "values": [
+            false,
+            true
+          ],
+          "description": "door open",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        96,
+        88
+      ],
+      "footprint": [
+        50,
+        46
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "open": true
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 304128,
+      "dependencies": [],
+      "placement": "Behind a counter, in a back room or an office, back to the wall. The lock, its trap and the contents are for the DM to set.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "strongbox"
+      ]
+    },
+    {
+      "id": "wandStand",
+      "name": "Stand of wands and staves",
+      "category": "Shops and trade",
+      "description": "A dark, velvet-lined stand with wands in rows, two staves and a crystal orb.",
+      "module": "shops",
+      "generator": "PROPS.wandStand",
+      "type": "prop",
+      "parameters": {
+        "lining": {
+          "default": "violet",
+          "values": [
+            "violet",
+            "blue",
+            "crimson"
+          ],
+          "description": "velvet",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        156,
+        92
+      ],
+      "footprint": [
+        114,
+        50
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {},
+          {
+            "lining": "crimson"
+          },
+          {
+            "lining": "blue"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 516672,
+      "dependencies": [],
+      "placement": "In a magic shop, a wizard's study or behind a locked gate. Which wand is real is for the DM to decide.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "wandStand"
+      ]
+    },
+    {
+      "id": "rugRolls",
+      "name": "Rolled carpets",
+      "category": "Shops and trade",
+      "description": "A pile of rolled carpets with patterned backs and fringed ends, tied with cord.",
+      "module": "shops",
+      "generator": "PROPS.rugRolls",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        176,
+        112
+      ],
+      "footprint": [
+        128,
+        66
+      ],
+      "variants": {
+        "count": 4,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 709632,
+      "dependencies": [],
+      "placement": "Carpet seller, warehouse, caravan or treasury. Difficult terrain; a good place to hide something flat.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "rugRolls"
+      ]
+    },
+    {
+      "id": "instrumentRack",
+      "name": "Rack of instruments",
+      "category": "Shops and trade",
+      "description": "Lutes hanging in a row, a drum, pipes and a small harp.",
+      "module": "shops",
+      "generator": "PROPS.instrumentRack",
+      "type": "prop",
+      "parameters": {},
+      "dimensions": [
+        186,
+        92
+      ],
+      "footprint": [
+        142,
+        50
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {}
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 616032,
+      "dependencies": [],
+      "placement": "Music shop, bard's college, or the wall beside a tavern stage. Back to the wall.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "instrumentRack"
+      ]
+    },
+    {
+      "id": "shopSign",
+      "name": "Shop sign",
+      "category": "Shops and trade",
+      "description": "A painted board on a wrought iron arm, with the emblem of a trade.",
+      "module": "shops",
+      "generator": "PROPS.shopSign",
+      "type": "prop",
+      "parameters": {
+        "trade": {
+          "default": "general",
+          "values": [
+            "bakery",
+            "butcher",
+            "fishmonger",
+            "tailor",
+            "cobbler",
+            "jeweller",
+            "potions",
+            "books",
+            "smith",
+            "magic",
+            "general"
+          ],
+          "description": "emblem",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        100,
+        96
+      ],
+      "footprint": [
+        56,
+        58
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "trade": "butcher"
+          },
+          {
+            "trade": "fishmonger"
+          },
+          {
+            "trade": "tailor"
+          },
+          {
+            "trade": "cobbler"
+          },
+          {
+            "trade": "jeweller"
+          },
+          {
+            "trade": "potions"
+          },
+          {
+            "trade": "books"
+          },
+          {
+            "trade": "smith"
+          },
+          {
+            "trade": "magic"
+          },
+          {
+            "trade": "magic"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 345600,
+      "dependencies": [],
+      "placement": "On the outside wall beside a shop door: the plate at the top of the artwork is on the wall, the board hangs out over the street.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "shopSign"
+      ]
+    },
+    {
+      "id": "shopAwning",
+      "name": "Shop-front awning",
+      "category": "Shops and trade",
+      "description": "A striped canvas awning over a shop window, with a scalloped edge.",
+      "module": "shops",
+      "generator": "PROPS.shopAwning",
+      "type": "prop",
+      "parameters": {
+        "w": {
+          "default": 150,
+          "min": 80,
+          "max": 300,
+          "description": "length",
+          "kind": "bounded",
+          "integer": false,
+          "samples": [
+            80,
+            300
+          ]
+        },
+        "color": {
+          "default": "crimson",
+          "values": [
+            "crimson",
+            "cobalt",
+            "emerald",
+            "ochre"
+          ],
+          "description": "stripes",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        190,
+        84
+      ],
+      "footprint": [
+        150,
+        46
+      ],
+      "variants": {
+        "count": 2,
+        "options": [
+          {},
+          {
+            "color": "cobalt"
+          },
+          {
+            "color": "emerald",
+            "w": 100
+          },
+          {
+            "color": "ochre",
+            "w": 220
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 574560,
+      "dependencies": [],
+      "placement": "On the outside of a wall: the top edge of the artwork is on the wall, the scallops hang over the street. Put displayTable or flowerStand under or in front of it.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "shopAwning"
+      ]
+    },
+    {
+      "id": "pedlarCart",
+      "name": "Pedlar's cart",
+      "category": "Shops and trade",
+      "description": "A two-wheeled handcart with goods of a trade laid out and a half-drawn canvas.",
+      "module": "shops",
+      "generator": "PROPS.pedlarCart",
+      "type": "prop",
+      "parameters": {
+        "goods": {
+          "default": "general",
+          "values": [
+            "general",
+            "bakery",
+            "butcher",
+            "fishmonger",
+            "greengrocer",
+            "tailor",
+            "cobbler",
+            "jeweller",
+            "potter",
+            "weapons",
+            "books",
+            "magic",
+            "instruments"
+          ],
+          "description": "trade whose goods are on it",
+          "kind": "enum"
+        },
+        "color": {
+          "default": "ochre",
+          "values": [
+            "ochre",
+            "cobalt",
+            "emerald"
+          ],
+          "description": "canvas",
+          "kind": "enum"
+        }
+      },
+      "dimensions": [
+        208,
+        128
+      ],
+      "footprint": [
+        150,
+        82
+      ],
+      "variants": {
+        "count": 3,
+        "options": [
+          {},
+          {
+            "goods": "potter",
+            "color": "cobalt"
+          },
+          {
+            "goods": "magic",
+            "color": "emerald"
+          }
+        ]
+      },
+      "components": [],
+      "material": {
+        "colour": true,
+        "relief": true,
+        "separateShadow": true
+      },
+      "estimatedBytes": 958464,
+      "dependencies": [],
+      "placement": "Street, market, crossroads or camp. The handles point to the right. Can be pushed; half cover.",
+      "scale": {
+        "unitsPerSquare": 60,
+        "feetPerSquare": 5
+      },
+      "staticComponents": [
+        "pedlarCart"
       ]
     }
   ]

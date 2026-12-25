@@ -33,10 +33,11 @@ const approach=(v,goal,speed,dt)=>v+(goal-v)*(1-Math.exp(-dt*speed));
 /* ---- saved state --------------------------------------------------------- */
 /* Everything the table would expect back after closing the browser is in ALL, saved under this dungeon's own key
    on every change: rooms' state, current room and floor, fog, the log, day or night, light levels, grid, zoom and position. */
-const KEY=()=>`bdb:${CFG.id}:v${CFG.stateVersion||1}`;
+const KEY=()=>(TRIP?TRIP.prefix:HOST?.fresh?'bdb-fresh:':'bdb:')+`${CFG.id}:v${CFG.stateVersion||1}`;   // inside a .bda adventure every stop has progress of its own
 function store(){
  if(storeLocked||HOST?.staging)return;
  const warning=$('save-warning');
+ if(TRIP&&(TRIP.state.night!==ALL.night||TRIP.state.weather!==ALL.weather)){TRIP.state.night=ALL.night;TRIP.state.weather=ALL.weather;TRIP.store()}
  try{localStorage.setItem(KEY(),JSON.stringify(ALL));warning.textContent=damagedSave}
  catch{warning.textContent='Could not save progress.'}
 }
@@ -59,6 +60,7 @@ let storeT=0;const storeSoon=()=>{clearTimeout(storeT);storeT=setTimeout(store,2
 function load(){
  let saved=null,text=null;
  try{text=localStorage.getItem(KEY());saved=JSON.parse(text)}catch{}
+ if(saved?.imported)try{saved=cleanState(saved)}catch{saved=null}   // from a save file of the whole adventure, read map by map
  if(text!==null&&!plainObject(saved?.rooms)){saved=null;reportDamagedSave(text)}
 
  ALL={room:CFG.rooms[0].id,rooms:{},log:[],seen:{}};
@@ -69,6 +71,7 @@ function load(){
  }
  ALL.night=saved?.night??SCENES.some(s=>s.cfg.sky?.start==='night');
  ALL.weather=saved?.weather??startWeather();
+ if(TRIP){ALL.night=TRIP.state.night;ALL.weather=TRIP.state.weather}   // time and weather belong to the adventure
  ALL.view=validSavedView(saved?.view)?saved.view:null;
  // PERMANENT USER RULE: Direct DM map interaction (right-click context menus, spell targeting, marker placement)
  // is ALWAYS enabled on the main map. NEVER add a "Player-safe map" or "DM Map Mode" toggle.
@@ -195,7 +198,7 @@ function frameRoom(r){
 }
 function resetRoom(){quiet(room);ALL.rooms[room.id]=S=room.state();ALL.seen[room.id]=!!room.revealed;ALL.log=ALL.log.filter(l=>l.room!==room.id);BDB_UNDO.drop(e=>e.kind==='env'&&e.data.host===room.id||e.kind==='fog'&&e.data.room===room.id);room.reset?.();save()}
 const resetFloor=()=>{for(const r of scene.rooms)inRoom(r,resetRoom);spellReset(scene.id);save()};
-function resetAll(){if(!checkpoint()){drawDM();return}dmCloseContextMenu(document,false);quiet();spellReset();ALL.mapNotes=[];BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather();for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id);else goSeq++}
+function resetAll(){if(!checkpoint()){drawDM();return}dmCloseContextMenu(document,false);quiet();spellReset();ALL.mapNotes=[];BDB_UNDO.clear();for(const r of CFG.rooms){ALL.rooms[r.id]=r.state();ALL.seen[r.id]=!!r.revealed}ALL.log=[];if(!TRIP){ALL.night=SCENES.some(s=>s.cfg.sky?.start==='night');ALL.weather=startWeather()}for(const k in LIGHT)delete LIGHT[k];torch=SCENES[0].cfg.light??1;ALL.grid=gridOn=true;Object.assign(view,{z:1,cx:FW/2,cy:FH/2});viewChanged();resize(true);for(const r of scene.rooms)inRoom(r,()=>r.reset?.());const r0=scene===SCENES[0]?scene.rooms[0]:room;setRoom(r0);ALL.room=r0.id;save();queueMicrotask(()=>{if(scene.rooms.includes(r0))focusRoom(r0)});/* after a DM button, which runs as its own room */if(scene!==SCENES[0])goTo(SCENES[0].id);else goSeq++}
 
 /* ---- frame ----------------------------------------------------------------- */
 /* Canonical eight-layer logical scene architecture. Immutable static layers may be composited
@@ -369,7 +372,7 @@ function drawGrid(){const c=$('grid').getContext('2d'),[vx,vy,vx1,vy1]=closeUp()
  /* a floor's grid: the floor's own; else, once any room authors one, each room's grid (or its area); else the whole floor */
  const grids=scene.solo?[room.grid||{}]:scene.cfg.grid?[scene.cfg.grid]:scene.rooms.some(r=>r.grid)?scene.rooms.map(r=>r.grid||(r.area?{area:()=>box(...r.area)}:{})):[{size:60}];
  if(gridOn)for(const g of grids){const s=g.size||60,ox=(g.x||0)%s,oy=(g.y||0)%s;for(const path of[].concat(g.area?g.area():box(0,0,FW,FH))){c.save();c.clip(path);c.beginPath();const y0=Math.max(0,vy),y1=Math.min(FH,vy1),x0=Math.max(0,vx),x1=Math.min(FW,vx1);for(let x=ox+Math.max(0,Math.floor((vx-ox)/s))*s;x<=x1;x+=s){c.moveTo(x,y0);c.lineTo(x,y1)}for(let y=oy+Math.max(0,Math.floor((vy-oy)/s))*s;y<=y1;y+=s){c.moveTo(x0,y);c.lineTo(x1,y)}c.strokeStyle=g.color||'#0000007a';c.lineWidth=1.6;c.stroke();c.restore()}}
- if(!scene.solo){c.save();scene.cfg.labels?.(c);c.restore()}for(const r of scene.rooms)inRoom(r,()=>{c.save();r.labels?.(c);c.restore()});MAP_TOOLS.draw(c,false,scale)}
+ if(!scene.solo){c.save();scene.cfg.labels?.(c);c.restore()}for(const r of scene.rooms)inRoom(r,()=>{c.save();r.labels?.(c);c.restore()});MAP_TOOLS.draw(c,false,scale);TRIP_TOOLS.draw(c,false,scale)}
 /* engraved map lettering, for room.labels(c) */
 function mapLabel(c,s,x,y,o={}){c.font=`bold ${o.size||25}px "Palatino Linotype",Georgia,serif`;c.textAlign='center';c.lineWidth=7;c.lineJoin='miter';c.strokeStyle='#09060cd9';c.fillStyle=o.color||'#d9bd88';c.letterSpacing=(o.spacing??7)+'px';c.strokeText(s,x,y);c.fillText(s,x,y)}
 function setGrid(v){ALL.grid=gridOn=v;$('bGrid')?.classList.toggle('active',!!v);resize(true);save()}
@@ -383,14 +386,16 @@ function begin(){if(started||!ready)return;started=true;$('title').classList.add
    With both click and drag, a movement under 14 units counts as a click. */
 const pt=e=>{if(TILES.on)return[view.cx+(e.clientX-innerWidth/2)/scale,view.cy+(e.clientY-innerHeight/2)/scale];const b=$('hit').getBoundingClientRect();return[(e.clientX-b.left)/b.width*FW,(e.clientY-b.top)/b.height*FH]};
 /* every room of the floor, later rooms on top. Each object remembers its room, and its code runs as that room. */
-const hitVisible=o=>(!fogOn()||revealed(o.room))&&visibleAt(o.x,o.y,o.room)&&!spellObscuresPoint(o.x,o.y);
-const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(Boolean).map(o=>(o.room=r,o)).filter(hitVisible)));
+// a door works from whichever side the players have seen, whatever room it is listed in
+const hitSide=o=>!fogOn()||revealed(o.room)?o.room:o.door&&scene.rooms.find(r=>revealed(r)&&inRects(shapeOf(r),o.x,o.y,26));
+const hitVisible=o=>{const side=hitSide(o);return!!side&&visibleAt(o.x,o.y,side)&&!spellObscuresPoint(o.x,o.y)};
+const allHits=()=>scene.rooms.flatMap(r=>inRoom(r,()=>(r.hits?.()||[]).filter(Boolean).map(o=>(o.room=r,o)).filter(hitVisible))).concat(TRIP?TRIP_TOOLS.hits():[]);
 function find(x,y){
  const hits=allHits();
  for(let i=hits.length-1;i>=0;i--){
   const o=hits[i];
   const inside=o.r?Math.hypot(x-o.x,y-o.y)<=o.r:Math.abs(x-o.x)<=o.w/2&&Math.abs(y-o.y)<=o.h/2;
-  if(inside&&visibleAt(x,y,o.room)&&!spellObscuresPoint(x,y))return o;
+  if(inside&&visibleAt(x,y,hitSide(o))&&!spellObscuresPoint(x,y))return o;
  }
  return null;
 }
@@ -509,7 +514,7 @@ if(typeof registerSpellDmActions==='function')registerSpellDmActions();
 MAP_TOOLS.register();
 const btn=(c,t,on=false,k='')=>'<button type="button" data-c="'+(DMROOM?DMROOM+'>':'')+c+'" class="bdb-button bdb-ghost '+(on?'on ':'')+k+'">'+t+'</button>';
 const dmEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dmPrefsKey=()=>'bdb-dm:ui:'+CFG.id;
+const dmPrefsKey=()=>'bdb-dm:ui:'+(TRIP?'bda:'+TRIP.plan.id:CFG.id);
 const dmWhere=f=>(f.name||CFG.title)+(f.where===undefined?(f.level<0?' (underground)':''):(f.where?' ('+f.where+')':''));
 const dmIcon=(d,s=14)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const dmIcons={
@@ -751,6 +756,7 @@ function dmFindObjectAt(wx,wy){
  return best?.cand||null;
 }
 function dmOpenWorldContextMenu(d,wx,wy,cx,cy){
+ const trip=TRIP_TOOLS.at(d,wx,wy);if(trip)return TRIP_TOOLS.menu(d,trip,cx,cy);
  const point=[wx,wy],mark=MAP_TOOLS.at(d,wx,wy);
  if(mark){dmOpenContextMenu(d,mark.kind==='note'?'DM note':mark.text||'Marker','',{kind:'map-item'},[...MAP_TOOLS.itemActions(mark,d),...MAP_TOOLS.worldActions(d,wx,wy)],cx,cy);return true}
  const found=dmFindObjectAt(wx,wy);
@@ -953,18 +959,27 @@ function dmHitToObject(r,o){
  }
  return{name:rawLabel,hitId,status:o.state||'',tone:o.tone||'',actions:[{hit:hitId,label:verb}]};
 }
-function openDM(){
+/* The next map of an adventure takes this window over: it stays where it is, and nothing here listens to it any more */
+let dmListening=null;
+function releaseDM(){
+ if(!DM||DM.closed)return null;
+ const w=DM;dmCloseContextMenu(dmCtx?.doc,false);w.document.querySelector('dialog[open]')?.close();dmKeepBounds();dmListening?.abort();DM=null;return w;
+}
+function openDM(given=null){
  if(!ready)return;if(DM&&!DM.closed){DM.focus();return}
- const at=dmBounds();DM=window.open('','_blank','popup,left='+at.x+',top='+at.y+',width='+at.w+',height='+at.h);
+ const adopted=!!given?.document;
+ if(adopted)DM=given;
+ else{const at=dmBounds();DM=window.open('','_blank','popup,left='+at.x+',top='+at.y+',width='+at.w+',height='+at.h)}
  if(!DM){say('Pop-up blocked. Allow pop-ups for this page.');return}
+ dmListening=new AbortController();const signal=dmListening.signal;
  const mark=$('dmmark').textContent.trim();
- const d=DM.document;d.head.innerHTML='<meta charset="utf-8"><title></title><link rel="icon" type="image/png" href="'+mark+'"><style>'+$('dmcss').textContent+'</style>';d.title='DM Screen: '+CFG.title;   // after the head is written, or it wipes the title
+ const d=DM.document;d.head.innerHTML='<meta charset="utf-8"><title></title><link rel="icon" type="image/png" href="'+mark+'"><style>'+$('dmcss').textContent+'</style>';d.title='DM Screen: '+(TRIP?TRIP.plan.title:CFG.title);   // after the head is written, or it wipes the title
  d.body.className='bdb-dm';
  dmPrefs={};try{dmPrefs=JSON.parse(localStorage.getItem(dmPrefsKey()))||{}}catch{}
  const isOpen=(id,def)=>dmPrefs[id]??def;
  OVUser=false;dmWide=false;OV=ovOn();OVH=null;dmRowsKey='';dmFogQuery='';dmLocQuery='';dmLocOpen=false;dmLocRoom=null;dmTabScroll={};dmActiveTab=dmPrefs.tab||'map';
- HOST?.acceptDrops(DM);
- const multiLoc=CFG.rooms.length>1;
+ if(!adopted)HOST?.acceptDrops(DM);
+ const multiLoc=CFG.rooms.length>1||TRIP?.plan.places.length>1;
  const locHtml=multiLoc
   ?'<div class="bdb-loc-picker" id="dm-loc-picker">'+
     '<button type="button" class="bdb-loc-trigger" id="dm-loc-trigger" aria-haspopup="listbox" aria-expanded="false">'+dmIcons.loc+'<span class="bdb-loc-trigger-label" id="dm-loc-label"></span><span class="bdb-loc-chev" aria-hidden="true">\u25be</span></button>'+
@@ -1006,7 +1021,7 @@ function openDM(){
   (id==='map'?'':'<div class="bdb-panel-title"><button type="button" class="bdb-panel-toggle" data-fold="'+id+'" aria-expanded="'+!folded(id)+'">'+dmIcons[id]+'<span class="bdb-panel-label">'+dmTabs.find(t=>t[0]===id)[1]+'</span></button><span class="bdb-panel-rule" aria-hidden="true"></span>'+(panelActions(id)?'<span class="bdb-panel-actions">'+panelActions(id)+'</span>':'')+'<button type="button" class="bdb-panel-chev" data-fold="'+id+'" aria-expanded="'+!folded(id)+'" aria-label="Toggle '+dmTabs.find(t=>t[0]===id)[1]+'"><span class="bdb-caret" aria-hidden="true"></span></button></div>')+panels[id]+'</section>';
  d.body.innerHTML=
   '<header class="bdb-header">'+
-   '<div class="bdb-brand"><div class="bdb-brand-tile"><img src="'+mark+'" alt="" width="17" height="17"></div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><span class="bdb-badge">DM</span></div>'+
+   '<div class="bdb-brand"><div class="bdb-brand-tile"><img src="'+mark+'" alt="" width="17" height="17"></div><h1 class="bdb-title">'+dmEscape(TRIP?TRIP.plan.title:CFG.title)+'</h1><span class="bdb-badge">DM</span></div>'+
    '<div class="bdb-header-controls">'+
     '<label class="bdb-light-ctl" for="torch" title="Light level"><span class="bdb-ctl-icon">'+dmIcons.light+'</span><input id="torch" type="range" min="0" max="1.3" step=".05" aria-label="Light level"><span id="tl-val">100%</span></label>'+
     '<span id="time-ctl" title="Time of day, for the whole dungeon"></span>'+
@@ -1038,11 +1053,11 @@ function openDM(){
   const r=ovRoom(e,oc);hoverOverview(r?.id??null);oc.style.cursor=r&&fogOn()?'pointer':'default';
  };
  oc.onmouseleave=()=>hoverOverview(null);
- DM.addEventListener('resize',()=>{dmCloseContextMenu(d);dmLayout(d);dmKeepBounds();drawDM();requestFrame()});
- DM.addEventListener('pagehide',dmKeepBounds);
- DM.addEventListener('blur',()=>dmCloseContextMenu(d));
+ DM.addEventListener('resize',()=>{dmCloseContextMenu(d);dmLayout(d);dmKeepBounds();drawDM();requestFrame()},{signal});
+ DM.addEventListener('pagehide',dmKeepBounds,{signal});
+ DM.addEventListener('blur',()=>dmCloseContextMenu(d),{signal});
  for(const id of ['dm-main','panel-map'])d.getElementById(id).addEventListener('scroll',()=>dmCloseContextMenu(d),{passive:true});
- d.addEventListener('visibilitychange',()=>{dmCloseContextMenu(d);OVT=-1;renderingVisibilityChanged()});
+ d.addEventListener('visibilitychange',()=>{dmCloseContextMenu(d);OVT=-1;renderingVisibilityChanged()},{signal});
  oc.onclick=e=>{
   const at=overviewPoint(e,oc);
   if(MAP_TOOLS.commit(...at,d))return;
@@ -1051,6 +1066,7 @@ function openDM(){
    return;
   }
   if(MAP_TOOLS.openNote(d,...at))return;
+  const trip=TRIP_TOOLS.at(d,...at);if(trip){TRIP_TOOLS.menu(d,trip,e.clientX,e.clientY);e.stopPropagation();return}
   const r=ovRoom(e,oc);if(r&&fogOn()){command(r.id+'>fog')};
  };
  let ovRightDown=null;
@@ -1073,7 +1089,8 @@ function openDM(){
    const sid=spellEl.dataset.spellId,title=spellEl.dataset.spellName||sid,st=spellEl.dataset.spellStatus||'';
    dmOpenContextMenu(d,title,st,{kind:'spell',id:sid,room,scene,element:spellEl},[],e.clientX,e.clientY,spellEl.querySelector('.bdb-kebab'));
   }
- });
+ },{signal});
+
  d.addEventListener('keydown',e=>{
   if(e.target.closest?.('dialog[open]'))return;
   if(e.key==='Escape'&&MAP_TOOLS.cancel())return;
@@ -1099,7 +1116,8 @@ function openDM(){
    const first=d.querySelector('#dm-loc-list .bdb-loc-item:not([hidden])');
    if(first)first.click();
   }
- });
+ },{signal});
+
  d.body.onclick=e=>{
   const ctxBtn=e.target.closest('[data-ctx-idx]');
   if(ctxBtn&&dmCtx){
@@ -1139,6 +1157,7 @@ function openDM(){
   if(e.target.closest('#dm-spell-rot-r')){dmSpellStepAngle(45);return}
   if(dmCtx&&!e.target.closest('#dm-ctx-menu'))dmCloseContextMenu(d,false);
   if(e.target.closest('#dm-inspect-close')){dmCloseInspect(d);return}
+  if(TRIP&&TRIP_TOOLS.click(e)){if(dmLocOpen)dmSetLocOpen(d,false);return}
   if(e.target.closest('#int-mod-only')){dmIntModOnly=!dmIntModOnly;dmApplyIntFilter(d);return}
   if(e.target.closest('#dm-loc-trigger')){dmSetLocOpen(d,!dmLocOpen);return}
   const locItem=e.target.closest('[data-loc]');
@@ -1258,7 +1277,7 @@ const BDB_UNDO=window.BDB_UNDO=(()=>{
 BDB_UNDO.handle('fog',{live:d=>Object.hasOwn(ALL.seen,d.room)&&!!ALL.seen[d.room]!==d.was,undo(d){ALL.seen[d.room]=d.was;OVT=-1;save();return{room:d.room,revealed:d.was}}});
 BDB_UNDO.handle('spell',SPELL_UNDO);
 BDB_UNDO.handle('map-tools',MAP_TOOLS.undo);
-const CORE={...CORE_SKY,overview(){OV=!(OV&&ovOn());OVUser=OV&&scene.rooms.length===1;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,data:{room:rid,was}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},checkpoint(){chooseCheckpoint()},exportsave(){exportSave(DM&&!DM.closed?DM.document:document)},importsave(a){if(a===undefined)chooseSave(DM&&!DM.closed?DM.document:document);else{const save=importing?.save;importing=null;if(a==='yes'&&save)applySave(save)}},adventures(){HOST?.leave()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
+const CORE={...CORE_SKY,overview(){OV=!(OV&&ovOn());OVUser=OV&&scene.rooms.length===1;OVT=-1;if(OV&&DM&&!DM.closed)dmSelectTab(DM.document,'map');requestFrame()},fog(){const rid=room.id,was=!!ALL.seen[rid],name=room.name||rid;ALL.seen[rid]=!was;BDB_UNDO.push({kind:'fog',id:rid,label:(was?'Conceal ':'Reveal ')+name,data:{room:rid,was}});save()},undo(){BDB_UNDO.undo()},floor:i=>{dmLocRoom=null;goTo(SCENES[i].id)},resetfloor:resetFloor,fit:fitMap,grid:()=>setGrid(!gridOn),hideclue:hideClue,reset:resetRoom,resetall(a){CONFIRM=a===undefined;if(a==='yes')resetAll()},resettrip(a){CONFIRM=a===undefined&&'trip';if(a==='yes'&&TRIP){if(checkpoint())applyTripSave(TRIP.emptySave());else drawDM()}},checkpoint(){chooseCheckpoint()},exportsave(){exportSave(DM&&!DM.closed?DM.document:document)},importsave(a){if(a===undefined)chooseSave(DM&&!DM.closed?DM.document:document);else{const save=importing?.save;importing=null;if(a==='yes'&&save)applySave(save)}},adventures(){HOST?.leave()},room:i=>{const r=CFG.rooms[i];if(r){dmLocRoom=r.id;goTo(r.id,()=>frameRoom(r))}}};
 function command(s){const i=s.indexOf('>'),r=i<0?room:CFG.rooms.find(x=>x.id===s.slice(0,i)),[c,...a]=s.slice(i+1).split(':');inRoom(r,()=>{const f=Object.hasOwn(CORE_SKY,c)?CORE_SKY[c]:r.commands?.[c]||CORE[c];if(!f)throw Error('Unknown DM command: '+c);f(...a.map(v=>v!==''&&!isNaN(v)?+v:v))});drawDM()}
 const dmRendered=new WeakMap();
 function dmUpdate(node,html){
@@ -1488,11 +1507,11 @@ function drawDM(){
  const selectedRoom=dmLocRoom?scene.rooms.find(r=>r.id===dmLocRoom):null;
 
  // Unified Location selector (only when dungeon has >1 room)
- if(CFG.rooms.length>1&&g('dm-loc-label')){
+ if(g('dm-loc-label')){
   const floorTitle=scene.cfg.name||CFG.title;
-  const locText=selectedRoom?(SCENES.length>1?floorTitle+' \u00b7 '+(selectedRoom.name||selectedRoom.id):(selectedRoom.name||selectedRoom.id)):(SCENES.length>1?floorTitle+' \u00b7 Entire Floor':'Entire Floor');
+  const locText=(TRIP&&SCENES.length>1?TRIP.plan.places.find(p=>p.id===TRIP.place).title+' \u00b7 ':'')+(selectedRoom?(SCENES.length>1?floorTitle+' \u00b7 '+(selectedRoom.name||selectedRoom.id):(selectedRoom.name||selectedRoom.id)):(SCENES.length>1?floorTitle+' \u00b7 Entire Floor':TRIP?TRIP.plan.places.find(p=>p.id===TRIP.place).title:'Entire Floor'));
   if(g('dm-loc-label').textContent!==locText)g('dm-loc-label').textContent=locText;
-  const listHtml=SCENES.map((sc,si)=>{
+  const listHtml=TRIP_TOOLS.places()+SCENES.map((sc,si)=>{
    const fName=dmWhere(sc.cfg);
    const isFloorSel=sc===scene&&!selectedRoom;
    const head=SCENES.length>1?'<div class="bdb-loc-head">'+dmEscape(fName)+'</div>':'';
@@ -1546,7 +1565,7 @@ function drawDM(){
   for(const r of scene.rooms)inRoom(r,()=>{
    DMROOM=many?r.id:null;
    try{
-    const a=dmAuthored(d,r);
+    const a=dmAuthored(d,r);if(TRIP)a.notes='';   // the adventure's notes replace the map's own
     const authoredObjs=typeof r.dmObjects==='function'?r.dmObjects():(Array.isArray(r.dmObjects)?r.dmObjects:[]);
     const claimedHits=new Set();
     for(const item of authoredObjs){
@@ -1599,17 +1618,17 @@ function drawDM(){
 
  // Adventure Tab: shared room context (status, notes, handouts)
  const clueOn=$('clue').classList.contains('on');
- const hasAdv=advRooms.length>0||clueOn;
+ const hasAdv=!!TRIP||advRooms.length>0||clueOn;
  hide(g('tab-adventure'),!hasAdv);
  const advCur=dmRows.byRoom.get(advSel)||{r:room,status:'',notes:'',clues:''};
- hide(g('adv-ctx'),!many);
+ hide(g('adv-ctx'),TRIP?!selectedRoom:!many);
  if(many&&g('adv-ctx'))g('adv-ctx').textContent=advCur.r.name||advCur.r.id;
  const advStatusHtml=advRooms.filter(x=>x.status).map(x=>'<div class="bdb-status-bar" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.status+'</div>').join('');
  hide(g('section-status'),!advCur.status);
  dmUpdate(g('status'),advStatusHtml);
  const advNotesHtml=advRooms.filter(x=>x.notes).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.notes+'</div>').join('');
- hide(g('section-notes'),!advCur.notes);
- dmUpdate(g('notes'),advNotesHtml);
+ hide(g('section-notes'),!TRIP&&!advCur.notes);
+ dmUpdate(g('notes'),TRIP?TRIP_TOOLS.panel(selectedRoom):advNotesHtml);
  const advCluesHtml=advRooms.filter(x=>x.clues).map(x=>'<div class="bdb-room-pane" data-room-pane="'+dmEscape(x.r.id)+'"'+(x.r.id!==advSel?' hidden':'')+'>'+x.clues+'</div>').join('')+(clueOn?'<div>'+btn('hideclue','Hide displayed clue')+'</div>':'');
  hide(g('section-clues'),!(advCur.clues||clueOn));
  dmUpdate(g('clues'),advCluesHtml);
@@ -1663,9 +1682,9 @@ function drawDM(){
  const resetBar='<div class="bdb-btn-row">'+
   (many&&selectedRoom?btn(selectedRoom.id+'>reset','Reset '+dmEscape(selectedRoom.name||selectedRoom.id),false,'danger'):'')+
   (many?btn('resetfloor','Reset floor',false,'danger'):btn('reset','Reset room',false,'danger'))+
-  (CONFIRM?'':btn('resetall','Reset dungeon',false,'danger'))+
+  (CONFIRM?'':btn('resetall',TRIP?'Reset map':'Reset dungeon',false,'danger')+(TRIP?btn('resettrip','Reset adventure',false,'danger'):''))+
   '</div>';
- const confirmHtml=CONFIRM?'<div class="bdb-confirm-box"><p class="confirm">Reset the whole dungeon? This resets all rooms, visibility, environment and player display settings.</p><div class="bdb-btn-row">'+btn('resetall:yes','Yes, reset dungeon',false,'bdb-danger')+btn('resetall:no','Cancel')+'</div></div>':'';
+ const confirmHtml=CONFIRM==='trip'?'<div class="bdb-confirm-box"><p class="confirm">Start the whole adventure again? This resets every map in it, the time and weather, and the encounters.</p><div class="bdb-btn-row">'+btn('resettrip:yes','Yes, reset the adventure',false,'bdb-danger')+btn('resettrip:no','Cancel')+'</div></div>':CONFIRM?'<div class="bdb-confirm-box"><p class="confirm">Reset '+(TRIP?'this map? This resets all its rooms, visibility and player display settings. The other maps of the adventure stay as they are.':'the whole dungeon? This resets all rooms, visibility, environment and player display settings.')+'</p><div class="bdb-btn-row">'+btn('resetall:yes',TRIP?'Yes, reset map':'Yes, reset dungeon',false,'bdb-danger')+btn('resetall:no','Cancel')+'</div></div>':'';
  dmUpdate(g('session'),'<div class="bdb-group">'+saveRow+undoRow+resetBar+confirmHtml+'</div>');
  const failures=[...PREPARED_STATE.missing,...PREPARED_STATE.errors,...PREPARED_STATE.fallbacks];
  const artworkLog=failures.length?'<ul class="bdb-log bdb-scroll">'+failures.map(({kind,key,reason})=>'<li>'+dmEscape(kind+' | '+key+' | '+reason)+'</li>').join('')+'</ul>':'';
@@ -1769,7 +1788,7 @@ function paintOverview(){
  const write=({r,lines,cx,top})=>lines.forEach((s,i)=>{const py=top+fs*.95+i*step;x.fillStyle=lines.length>1&&i===lines.length-1&&/^(concealed|revealed)$/.test(s)?colour(r):'#f4e6c8';x.strokeText(s,cx,py);x.fillText(s,cx,py)});
  const over=OVH&&shown.find(r=>r.id===OVH);
  for(const l of labels)if(l.r!==over)write(l);
- world(x);MAP_TOOLS.draw(x,true,k/d);
+ world(x);MAP_TOOLS.draw(x,true,k/d);TRIP_TOOLS.draw(x,true,k/d);
  if(over){
   const[mx,my]=roomMiddle(over);x.setTransform(1,0,0,1,0,0);x.font=font;x.textAlign='center';x.lineWidth=4*strokeScale;x.strokeStyle='#0a0710';
   const lines=[...wrap(nameOf(over),Math.min(cw*.6,fs*16)),...(fog?[state(over)]:[])],l=place(over,lines,[(mx-vx)*k,(my-vy)*k-lines.length*step/2],cw);
@@ -1859,8 +1878,10 @@ function Dungeon(c){
   setTimeout(async()=>{try{
    await loadArt(ASSETS);load();setupGL();registerLayerSprites();
    if(typeof BDB_COMPILER!=='undefined'&&BDB_COMPILER){ready=true;return}
+   if(HOST?.pictures){ready=true;started=true;HOST.pictures(await floorPictures());return}
+   TRIP_TOOLS.arrive();
    const v=ALL.view,first=sceneOf(ALL.room)||SCENES[0],cached=await warmArtworkRead(first,{startup:true});
    loadRoom(ALL.room,cached);P1=prog(PRE.P1);
-   if(v){Object.assign(view,v);viewChanged()}ready=true;if(DIAG)DIAG.startupMs=Math.round((performance.now()-DIAG.bootAt)*10)/10;begin();requestFrame();wakeScenePreparation();HOST?.ready();warmEffects();
+   if(v){Object.assign(view,v);viewChanged()}ready=true;if(DIAG)DIAG.startupMs=Math.round((performance.now()-DIAG.bootAt)*10)/10;begin();requestFrame();wakeScenePreparation();HOST?.ready();if(TRIP?.adopt)openDM(TRIP.adopt);warmEffects();
   }catch(e){$('ts').textContent='This dungeon could not start: '+e.message;HOST?.failed(e.message);throw e}});
 }

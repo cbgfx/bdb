@@ -39,6 +39,8 @@ function legacyPaint(L,id,w,h,o){
  case 'gardenBed':gardenBed(L,-63,-38,126,76,{crop:o.crop??'cabbage'});break;
  case 'fence':fence(L,[[-70,-26],[-20,-5],[65,21]],o);break;
  case 'cottageWalls':cottageWalls(L,run,{closed:false});break;
+ case 'stairRun':stairRun(L,-40,60,80,5,{style:o.style,down:o.down});break;
+ case 'timberWalls':timberWalls(L,[[[0,-40],[0,45]],[[0,12],[34,12]]],{outer:[[[-66,45],[-66,-40],[66,-40],[66,45]]]});break;
  default:throw Error('Missing preview for '+id);
  }
 }

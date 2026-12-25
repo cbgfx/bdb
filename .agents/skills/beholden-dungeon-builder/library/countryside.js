@@ -242,6 +242,55 @@ function cottageWalls(L,pts,o={}){
  segs.forEach((s,i)=>{const p=segs[i-1]||(o.closed&&segs[segs.length-1]);if(!p)return;const m=p.d+turn(p,s)/2,k=T/2/Math.cos(turn(p,s)/2);post(s.a[0]+Math.sin(m)*k,s.a[1]-Math.cos(m)*k)});
  if(!o.closed)for(const[s,e]of[[segs[0],0],[segs[segs.length-1],1]]){const x=e?s.b[0]:s.a[0],y=e?s.b[1]:s.a[1],k=e?-11:11;post(x+Math.sin(s.d)*T/2+Math.cos(s.d)*k,y-Math.cos(s.d)*T/2+Math.sin(s.d)*k)}
 }
+/* a straight stair between two floors: call it on both at the same place, so that the two pictures line up.
+   x,y = left end of its lowest step, w wide, n steps, climbing north; turn it with at(). down:true = the same stair seen from the floor above, sinking into the dark.
+   style 'wood' or 'stone', tread = depth of a step. (stairs() is only a dark way out of the map.) */
+function stairRun(L,x,y,w=80,n=8,o={}){
+ const t=o.tread||24,H=n*t,rock=o.style==='stone',base=o.tone||(rock?[158,152,148]:[176,132,88]),run=box(x-9,y-H,w+18,H,2);
+ dropShadow(L,run,14);fill(L,run,rock?'#15121a':'#1a0f0c',mat(90));
+ for(let i=0;i<n;i++){const Y=y-(i+1)*t,far=n-1-i,k=o.down?1.12-far*(.98/Math.max(6,n)):.82+i*.05,q=[x,Y,w,t-3],top=o.down?190-far*18:120+i*14;if(k<.14)continue;
+  if(rock)stone(L,slab(...q,.6,3),...q,base.map(v=>v*k),{top,ink:2.2,hatch:2});else wood(L,box(...q,2),...q,base.map(v=>v*k),{top,ink:2.2,knots:0});
+  const g=L.a.createLinearGradient(0,Y,0,Y+t);g.addColorStop(0,'#0a050870');g.addColorStop(.45,'#0a050800');L.a.fillStyle=g;L.a.fillRect(x,Y,w,t-3);
+  ink(L,line([x+4,Y+t-6],[x+w-4,Y+t-6]),2,`rgba(255,232,196,${o.down?Math.max(0,.5-far*.08):.5})`)}
+ if(o.down){const g=L.a.createLinearGradient(0,y-H+30,0,y);g.addColorStop(0,'#05030800');g.addColorStop(1,'#050308c0');L.a.fillStyle=g;L.a.fillRect(x-9,y-H,w+18,H)}
+ for(const X of[x-9,x+w]){const q=[X,y-H,9,H];rock?stone(L,slab(...q,.5,2),...q,base.map(v=>v*.78),{top:214,ink:2,hatch:2}):wood(L,box(...q,2),...q,[104,70,44],{top:214,ink:2,knots:0})}
+}
+/* the outline of right-angled boxes [x,y,w,h] taken together: one path without the lines where they overlap */
+function boxesPath(rects){
+ const ax=k=>[...new Set(rects.flatMap(r=>[r[k],r[k]+r[k+2]]))].sort((a,b)=>a-b),X=ax(0),Y=ax(1),P=new Path2D(),next=new Map(),key=(i,j)=>i+','+j;
+ const has=(i,j)=>i>=0&&j>=0&&i<X.length-1&&j<Y.length-1&&rects.some(r=>r[0]<=X[i]&&r[1]<=Y[j]&&r[0]+r[2]>=X[i+1]&&r[1]+r[3]>=Y[j+1]);
+ const edge=(a,b,c,d)=>{const k=key(a,b);next.has(k)?next.get(k).push([c,d]):next.set(k,[[c,d]])};
+ for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++)if(has(i,j)){if(!has(i,j-1))edge(i,j,i+1,j);if(!has(i+1,j))edge(i+1,j,i+1,j+1);if(!has(i,j+1))edge(i+1,j+1,i,j+1);if(!has(i-1,j))edge(i,j+1,i,j)}
+ while(next.size){let k=next.keys().next().value,q=k.split(',').map(Number);P.moveTo(X[q[0]],Y[q[1]]);while(next.has(k)){const l=next.get(k);q=l.pop();if(!l.length)next.delete(k);P.lineTo(X[q[0]],Y[q[1]]);k=key(...q)}P.closePath()}
+ return P;
+}
+/* every timber and daub wall of one floor in a single call, so that they join: one shadow, one plaster, a post where walls meet.
+   Unlike walls() and cottageWalls() the points run down the MIDDLE of the wall, 21 units each side. Right angles only.
+   runs = partitions; end one on the middle line of the wall it meets, or free at a doorway.
+   outer = the outside walls, walked with the house on the right; only these get a stone footing, on the outside */
+function timberWalls(L,runs,o={}){
+ const T=42,H=T/2,B=7,daub=o.daub||TONE.daub[0],beam=o.beam||TONE.darkwood,foot=o.footing||[[132,126,120],[118,114,112],[144,136,126]],outer=o.outer||[],segs=[];
+ for(const r of[...runs,...outer]){if(o.occlude!==false)occludeRun(r,false);
+  for(let i=0;i<r.length-1;i++){const[a,b]=[r[i],r[i+1]];if(a[0]!==b[0]&&a[1]!==b[1])throw Error('timberWalls: right angles only, not '+a+' to '+b);
+   segs.push({a,b,out:outer.includes(r),l:Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]),dx:Math.sign(b[0]-a[0]),dy:Math.sign(b[1]-a[1])})}}
+ const u=(s,p)=>(p[0]-s.a[0])*s.dx+(p[1]-s.a[1])*s.dy,off=(s,p)=>Math.abs((p[0]-s.a[0])*s.dy-(p[1]-s.a[1])*s.dx);
+ /* 2 = meets another wall at its end, 1 = runs into the side of one, 0 = free */
+ const meet=(s,p)=>Math.max(0,...segs.map(q=>q===s||off(q,p)>.5||u(q,p)<-.5||u(q,p)>q.l+.5?0:u(q,p)<.5||u(q,p)>q.l-.5?2:1));
+ const strip=(s,u0,u1,v0,v1)=>{const X=[s.a[0]+s.dx*u0+s.dy*v0,s.a[0]+s.dx*u1+s.dy*v1],Y=[s.a[1]+s.dy*u0-s.dx*v0,s.a[1]+s.dy*u1-s.dx*v1];return[Math.min(...X),Math.min(...Y),Math.abs(X[1]-X[0]),Math.abs(Y[1]-Y[0])]};
+ const joints=[];for(const s of segs){s.e=[meet(s,s.a),meet(s,s.b)];[s.a,s.b].forEach((p,i)=>{if(s.e[i]&&!joints.some(j=>j[0]===p[0]&&j[1]===p[1]))joints.push(p)})}
+ for(const s of segs)for(const q of segs)if(s.dx&&q.dy){const p=[q.a[0],s.a[1]],c=u(s,p),e=u(q,p);if(c>.5&&c<s.l-.5&&e>.5&&e<q.l-.5&&!joints.some(j=>j[0]===p[0]&&j[1]===p[1]))joints.push(p)}   // two walls that run through each other
+ const reach=(s,on,free)=>strip(s,-(s.e[0]?on:free),s.l+(s.e[1]?on:free),-on,on),all=segs.map(s=>reach(s,H,0)),pale=boxesPath(segs.map(s=>reach(s,H-B,-B))),bb=ptsBox(segs.flatMap(s=>[s.a,s.b]),H);
+ wallShade(L,boxesPath(all),ptsBox(segs.flatMap(s=>[s.a,s.b]),T*3),all);
+ for(const s of segs)if(s.out){let v=-H-8;const e=s.l+H+8;while(v<e-2){const l=Math.min(rr(14,24),e-v),q=strip(s,v,v+l-1,H-3,H+9);stone(L,slab(...q,1.2,4),...q,pick(foot),{top:175,ink:1.6,hatch:1});v+=l}}
+ fill(L,boxesPath(all),INK,mat(150));
+ const end=e=>e===2?H:e===1?B-H:0;
+ for(const s of segs)for(const v of[-H,H-B]){const q=strip(s,-end(s.e[0]),s.l+end(s.e[1]),v,v+B);wood(L,box(...q),...q,pick(beam),{top:232,ink:1.6,knots:.5})}
+ const z=seed,k=rr(.8,1.16);seed=z;   // stone() varies its tone: take that out, or two floors of one house differ
+ stone(L,pale,...bb,daub.map(v=>v/k),{top:222,ink:3,hatch:segs.reduce((n,s)=>n+s.l,0)/9,shine:10});
+ for(const s of segs){const at=[0,s.l,...joints.filter(p=>off(s,p)<.5&&u(s,p)>.5&&u(s,p)<s.l-.5).map(p=>u(s,p))].sort((a,b)=>a-b);
+  for(let i=0;i<at.length-1;i++){const d=at[i+1]-at[i],k=Math.max(1,Math.round(d/(o.posts||120)));for(let j=1;j<k;j++){const m=at[i]+d*j/k,q=strip(s,m-7,m+7,-H-1,H+1);wood(L,slab(...q,.4,2),...q,pick(beam).map(v=>v*1.1),{top:240,ink:1.8,knots:0})}}}
+ for(const[x,y]of joints){const q=[x-14,y-14,28,28];wood(L,slab(...q,.5,3),...q,[100,68,46],{top:248,ink:2.2,knots:0});for(const r of[9,5])ink(L,circle(x+rr(-1,1),y+rr(-1,1),r),.9,'#2a180c88')}
+}
 /* casement window set into a 42-thick wall, seen from above: stone cheeks, a sill outside, a window board inside and the
    glass standing in its frame in the middle of the wall. The wall runs along x with its inner line at y 0 and the outside
    at the top (y -42), so x,y is a point on the line given to walls(), not the middle of the wall as for a door.

@@ -25,7 +25,7 @@ export async function launchFirefox(file,{show=false,width=1920,height=1080,read
  if(!outer){ch.kill();try{ws.close()}catch{}if(!retried){await sleep(1500);return launchFirefox(file,{show,width,height,ready,profile:null,pkg,retried:true})}throw Error('Firefox opened no tab')}
  let dmCtx=null,player=outer;
  const evIn=async(context,e)=>{const r=await send('script.evaluate',{expression:e,target:{context},awaitPromise:true,userActivation:true,resultOwnership:'none'});if(r.type==='exception')throw Error(e.slice(0,200)+' -> '+r.exceptionDetails.text);return unwrap(r.result)};
- const ev=e=>evIn(player,pkg&&player!==outer?`HOST.eval(${JSON.stringify(e)})`:e),top=e=>evIn(outer,e),ctxOf=w=>{if(w!=='dm')return player;if(!dmCtx)throw Error('Call openDM first');return dmCtx};
+ const ev=e=>evIn(player,pkg&&player!==outer?`HOST.eval(${JSON.stringify(e)})`:e),top=e=>evIn(outer,e),ctxOf=w=>{if(w==='top')return outer;if(w!=='dm')return player;if(!dmCtx)throw Error('Call openDM first');return dmCtx};
  await send('browsingContext.navigate',{context:player,url:pathToFileURL(path.resolve(file.split('?')[0])).href+(file.includes('?')?'?'+file.split('?')[1]:''),wait:'complete'});
  // with pkg: the runtime's start page, as a person uses it. choose: pick the file even if the adventure is in the list
  const inside=async()=>{const tree=(await send('browsingContext.getTree',{root:outer})).contexts[0];player=tree.children?.[0]?.context||outer;return player!==outer};
@@ -50,7 +50,9 @@ export async function launchFirefox(file,{show=false,width=1920,height=1080,read
   rightClick:(x,y,where)=>d.pointer([{move:[x,y]},{down:2},{pause:40},{up:2}],where),
   drag:(x0,y0,x1,y1,button=0,where)=>d.pointer([{move:[x0,y0]},{down:button},...Array.from({length:8},(_,i)=>({move:[x0+(x1-x0)*(i+1)/8,y0+(y1-y0)*(i+1)/8],ms:20})),{up:button}],where),
   downloads:()=>fs.existsSync(path.join(prof,'downloads'))?fs.readdirSync(path.join(prof,'downloads')).filter(f=>!f.endsWith('.part')).map(f=>path.join(prof,'downloads',f)):[],
-  async setFile(selector,file,where='player'){const context=ctxOf(where),{nodes}=await send('browsingContext.locateNodes',{context,locator:{type:'css',value:selector}});await send('input.setFiles',{context,element:{sharedId:nodes[0].sharedId},files:[path.resolve(file)]});await sleep(300)},
+  async setFile(selector,file,where='player'){const context=ctxOf(where),{nodes}=await send('browsingContext.locateNodes',{context,locator:{type:'css',value:selector}});await send('input.setFiles',{context,element:{sharedId:nodes[0].sharedId},files:[file].flat().map(f=>path.resolve(f))});await sleep(300)},
+  async type(text,where='player'){await send('input.performActions',{context:ctxOf(where),actions:[{type:'key',id:'k',actions:[...text].flatMap(value=>[{type:'keyDown',value},{type:'keyUp',value}])}]});await sleep(120)},
+  inside,windows:async()=>(await send('browsingContext.getTree')).contexts.length,   // inside(): follow the runtime to the map it shows now
   async wheel(x,y,deltaY,where='player'){await send('input.performActions',{context:ctxOf(where),actions:[{type:'wheel',id:'w',actions:[{type:'scroll',x:Math.round(x),y:Math.round(y),deltaX:0,deltaY}]}]});await sleep(150)},
   async key(value,where='player'){await send('input.performActions',{context:ctxOf(where),actions:[{type:'key',id:'k',actions:[{type:'keyDown',value},{type:'keyUp',value}]}]});await sleep(120)},
   // clicks the centre of an element with the pointer; fails when it is missing, hidden, or covered by something else

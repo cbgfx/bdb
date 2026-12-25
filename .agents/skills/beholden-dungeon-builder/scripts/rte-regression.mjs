@@ -1,7 +1,7 @@
 // The BDB Runtime Environment and its .bdb packages: format, checks, switching, saves, shared artwork and runtime updates.
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 import {bake} from './bake.mjs';import {launch} from './browser.mjs';import {buildRuntime} from './runtime.mjs';import {captureFramework} from './build.mjs';
-import {testArtifacts} from './test-artifacts.mjs';import {openPackage,readZip,writeZip} from '../runtime/package.mjs';import {readBank} from './bank.mjs';
+import {testArtifacts} from './test-artifacts.mjs';import {openPackage,readZip,writeZip} from '../runtime/package.mjs';import {readBank} from './bank.mjs';import {addPicture} from './picture.mjs';
 const shots=testArtifacts('rte'),at=n=>path.join(shots,n),fixture=n=>fileURLToPath(new URL('./fixtures/'+n,import.meta.url));
 const sources={};for(const n of ['declared-hall','modular-halls']){sources[n]=at('src-'+n);fs.cpSync(fixture(n),sources[n],{recursive:true})}
 /* a legacy dungeon.js whose own names will be taken by the next runtime */
@@ -47,6 +47,11 @@ await refused('shared artwork the runtime lacks',await changed('art.json',a=>{co
 await refused('a file name that climbs out',await writeZip([['../x',Buffer.from('x')]]),/unexpected name/);
 
 /* ---- in the browser ---- */
+/* the picture for file managers. From here on the hall is played with it */
+{const before=await files(),was=bytes('hall.bdb');await addPicture(at('hall.bdb'));const now=bytes('hall.bdb'),z=await readZip(new Blob([now])),at2=now.indexOf(Buffer.from('PK\x03\x04'));
+ ok('a map starts with a small JPEG',now[0]===255&&now[1]===216&&now[at2-2]===255&&now[at2-1]===217&&at2>2000&&at2<120000,String(at2));
+ ok('and holds the same files as without it',z.names.join()===names.join()&&(await Promise.all(before.map(async([f,b])=>Buffer.from(await z.bytes(f)).equals(Buffer.from(b))))).every(Boolean));
+ await addPicture(at('hall.bdb'));ok('adding it again changes nothing',bytes('hall.bdb').equals(now)&&now.length>was.length)}
 const d=await launch(runtime+'?test',{shots,width:1280,height:720,pkg:at('hall.bdb')}),until=async(e,top)=>{for(let i=0;i<120;i++){if(await (top?d.top:d.ev)(e).catch(()=>false))return true;await d.sleep(50)}return false};
 const leave=async()=>{await d.tapScreen(640,300);const b=await d.ev(`(()=>{const r=$('bAdventures').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]})()`);await d.tapScreen(...b);return until('!BDB_RTE.playing',true)};
 const open=async f=>{await d.enter(at(f),true);return until('ready')};

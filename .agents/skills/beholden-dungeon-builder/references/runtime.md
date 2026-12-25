@@ -1,10 +1,10 @@
 # The runtime and `.bdb` packages
 
-**BDB Runtime Environment (RTE):** one offline page, `dist/bdb-runtime.html`, with the engine, DM window, spell list, artwork modules and shared artwork. It opens adventures from `.bdb` files.
+**BDB Runtime Environment (RTE):** one offline page, `dist/bdb-runtime.html`, with the engine, DM window, spell list, artwork modules and shared artwork. It opens maps from `.bdb` files and adventures from `.bda` files.
 
 **This is the canonical BDB architecture.** There is one engine, one DM window, one asset library, one material registry and one spell catalogue, and they live here. An adventure never brings its own version of any of them. Standalone HTML pages are legacy releases: existing ones keep working and are never rebuilt without being asked.
 
-**Package:** one adventure: its floors, rooms, logic, notes and own artwork. It holds no engine, so every compatible package gains a runtime improvement without being compiled again.
+**Package (`.bdb`):** one map, a single place: its floors, rooms, logic, notes and own artwork. It holds no engine, so every compatible package gains a runtime improvement without being compiled again.
 
 ```
 node scripts/runtime.mjs                      dist/bdb-runtime.html      after a change to engine/, library/ or runtime/
@@ -17,14 +17,35 @@ node scripts/test.mjs <folder>                the dungeon's own tests, played in
 Both outputs come from one compilation, and `runtime/compose.mjs` puts the page together in both cases. Never add a second version of anything in one of them.
 
 ## How it runs
-- The start page opens a file by button or drop, lists up to 15 recent adventures from IndexedDB and resumes them. **How to use** opens an offline guide to opening an adventure, setting up the player and DM displays, and backing up progress. A refresh returns to the adventure that was open.
+- The start page opens files by button or drop, any number at once, keeps them in IndexedDB until they are removed, and resumes them. Adventures come first, in violet and named "Adventure: "; maps are blue. **How to use** opens an offline guide to opening an adventure, setting up the player and DM displays, and backing up progress. A refresh returns to the adventure that was open.
 - Each adventure gets a frame of its own. The current map stays visible while its replacement starts. Once the replacement is ready, the runtime saves the previous adventure, closes its DM window, releases its WebGL context and removes its frame. A startup failure leaves the previous adventure open.
 - Direct DM map interaction (right-click context menus, spell targeting, and marker placement) is always enabled on the main display — there is no Player-safe map or DM Map Mode toggle. Private markers and DM notes remain hidden from the player display via their own visibility flags.
 - `engine/session.js` holds the only link: `HOST` is the runtime, or null in a standalone page. Do not branch on it elsewhere without need.
 - `?diag=1` on the runtime's address turns diagnostics on. `?test` lets the test drivers read inside the frame.
 
+## Adventures: `.bda`
+A Beholden Dungeon Adventure is a small JSON file that names maps in order and never contains them. The user makes one with **Create Adventure** on the start page, without Claude: add maps, order them, click a spot on each of two maps to connect them, add notes and encounters. `runtime/plan.mjs` defines, checks and writes the format; `runtime/journey.js` plays it; `runtime/editor.js` is the page; `engine/trip.js` is the part inside a map.
+
+```json
+{"format":"bda","schema":1,"id":"dalamere","title":"Dalamere","start":{"night":false,"weather":"clear"},
+ "places":[{"id":"temple","map":"dalamere-temple","title":"Dalamere Temple"},{"id":"harbour","map":"zandria-harbour","title":"Zandria Harbour"}],
+ "links":[{"id":"arrival","a":{"place":"temple","exit":"arch"},"b":{"place":"harbour","exit":"tower"},"both":false,"label":""}],
+ "notes":[{"id":"n1","place":"harbour","room":"inn","title":"Rumours","text":"**Bold**, lists with - and blank lines"}],
+ "encounters":[{"id":"e1","place":"harbour","floor":"zandria","x":900,"y":600,"name":"Dock thieves","creatures":"- 4 bandits","text":""}]}
+```
+
+- `map` is the `id` of a `.bdb`. The same map may be used more than once, each with its own progress. A connection's end is an exit of the map or a spot (`floor`, `x`, `y`). Its pin shows wherever the map is revealed; a way the table must not know of yet gets no connection, the DM goes there from Location.
+- **Belongs to the adventure:** time of day, weather, story notes, encounters. **Belongs to the map:** everything that happens in it, traps and Interactions included. The map's own notes are not shown during an adventure.
+- The DM window stays open from map to map: the next map takes over the same window (`releaseDM`, `openDM(given)` in `engine/core.js`). Anything added to that window must hang its listeners on the signal it is given, or they pile up.
+- A map that is missing is named with its file; dropping it goes on. No map ever needs a rebuild to be joined.
+- Text in a `.bda` is always text, never markup.
+
 ## Package format 1
-An ordinary ZIP file. Images are stored and read when first needed; text is deflated. The same source gives the same bytes.
+A small JPEG of the map, then an ordinary ZIP file (its positions count from the start of the file). `build.mjs` adds the picture by itself (`scripts/picture.mjs`): the first floor, whole and by day, or the one named by `"preview":"<floor id>"` in `adventure.json`. It is not part of the build number, and `bake()` alone writes none.
+
+**Thumbnails:** Windows shows the picture once `windows-previews.reg` (repository root) has been opened on that computer; it points `.bdb` at Windows' own picture reader, for that user only. Linux file managers go by the content and take the file for a JPEG, so they should show it without any setup (not yet tried on a Linux desktop).
+
+Images are stored and read when first needed; text is deflated. The same source gives the same bytes.
 
 | File | Contents |
 |---|---|
@@ -60,9 +81,9 @@ What the runtime does enforce:
 **Prefer data.** Every room that needs no script is one nobody has to trust. When several adventures need the same script, propose a declarative form for `room.json` instead of copying it.
 
 ## Progress
-- Saved in the browser under `bdb:<id>:v<stateVersion>`, apart from the package. Fog, objects, damage, spells, weather, light, the open floor and the undo list are part of it.
+- Saved in the browser under `bdb:<id>:v<stateVersion>`, apart from the package. In an adventure each stop has its own: `bda:<adventure>:<place>:<map>:v<stateVersion>`, with the open map, time, weather and finished encounters under `bda:<adventure>`. A map played alone and the same map in an adventure never touch each other. Fog, objects, damage, spells, weather, light, the open floor and the undo list are part of it.
 - Rebuilding an adventure or updating the runtime keeps progress. Keep `id` and object ids. Raise `stateVersion` only when old progress cannot be used.
-- **DM window > Session > Export save / Import save** moves progress between computers as JSON: `{format:'bdb-save', schema:1, adventure:{id,title,stateVersion}, savedAt, state}`. Import refuses another adventure, another `stateVersion`, a newer schema or a damaged file, and changes nothing until the DM confirms. Log lines from a file keep only plain text markup.
+- **DM window > Session > Export save / Import save** moves progress between computers as JSON: `{format:'bdb-save', schema:1, adventure:{id,title,stateVersion}, savedAt, state}`. Import refuses another adventure, another `stateVersion`, a newer schema or a damaged file, and changes nothing until the DM confirms. During an adventure the file (`bda-save`) holds every map of it. Log lines from a file keep only plain text markup.
 - A full dungeon reset or confirmed import creates a recovery checkpoint first. **Session > Restore checkpoint** lets the DM restore it after confirmation. Restoring also checkpoints the session it replaces. The checkpoint lives in the same browser profile as progress.
 - **Undo** is one list, newest first, for spells, damage and room visibility: `BDB_UNDO` in `engine/core.js`. Entries are data, so they survive a restart and travel with a save. A new kind of change registers `BDB_UNDO.handle(kind,{live,undo})` and pushes `{kind,id,label,data}`.
 - Firefox keeps progress for each file address. Update the runtime by replacing the file in the same place; if it moves, export the saves first.
