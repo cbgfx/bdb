@@ -109,7 +109,7 @@ export function bakeOptions(args){
   quality:validateColourQuality(qualities.length?Number(qualities[0].slice(10)):DEFAULT_COLOUR_QUALITY),
   bakeTiles:!args.includes('--no-tiles')&&!args.includes('--overview-only'),
   allLevels:args.includes('--all-levels'),
-  ...(args.includes('--clean')?{clean:true}:{})
+  ...(args.includes('--clean')||process.env.BDB_FRESH?{clean:true}:{})
  };
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){

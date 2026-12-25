@@ -7,10 +7,10 @@ import {bake} from './bake.mjs';
 import {buildRuntime} from './runtime.mjs';
 import {testArtifacts} from './test-artifacts.mjs';
 // builds its own runtime and fixture package into the test artifacts; dist/ is only for what the user plays
-const root=fileURLToPath(new URL('../../../../',import.meta.url)),evidence=testArtifacts('gatehouse');
+const evidence=testArtifacts('gatehouse');
 console.log('Artifacts:',evidence);
 const pkg=path.join(evidence,'lantern-gatehouse.bdb');await bake(fileURLToPath(new URL('./fixtures/lantern-gatehouse',import.meta.url)),pkg,{quiet:true});
-const tavern=path.join(root,'dungeons/destructible-tavern/destructible-tavern.bdb');
+const tavern=path.join(evidence,'destructible-tavern.bdb');await bake(fileURLToPath(new URL('./fixtures/destructible-tavern',import.meta.url)),tavern,{quiet:true,cacheAs:'gatehouse-tavern'});
 const d=await launchFirefox(buildRuntime(path.join(evidence,'runtime.html')).out+'?test',{pkg,width:1450,height:950});
 const dm=s=>d.clickOn(s,'dm');
 const check=async(label,expr)=>{
@@ -77,8 +77,8 @@ try{
  for(let i=0;i<110&&await d.top('beforeImport.isConnected');i++)await d.sleep(80);
  await d.enter();await check('exported save imports through Firefox',"scene.id==='undercroft'&&ALL.seen.store&&ALL.mapNotes.length===1");
  assert.ok(await d.openDM());
- // the Destructible Tavern is a personal adventure (dungeons/ is not in the repository): played when present
- if(!fs.existsSync(tavern))console.log('SKIPPED existing-adventure checks: '+tavern+' is not built');else{
+ // a second adventure in the same runtime
+ {
  await d.top('window.oldFrame=BDB_RTE.playing.frame');
  await d.enter(tavern,true);
  for(let i=0;i<130&&await d.top('oldFrame.isConnected');i++)await d.sleep(80);

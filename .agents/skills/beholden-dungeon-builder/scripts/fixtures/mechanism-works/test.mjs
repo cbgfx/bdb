@@ -4,7 +4,7 @@ export default async d=>{
  const st=async id=>JSON.parse(await d.ev(`JSON.stringify(BDB_MECH.state(${JSON.stringify(id)}))`));
  const pose=async id=>JSON.parse(await d.ev(`JSON.stringify(BDB_MECH.pose(${JSON.stringify(id)}))`));
  const level=async id=>+(await d.ev(`BDB_MECH.level(${JSON.stringify(id)})`));
- const settle=()=>d.ev(`new Promise(r=>{const t0=performance.now();(function f(){room.animating()&&performance.now()-t0<20000?setTimeout(f,100):r(performance.now()-t0)})()})`);
+ const settle=()=>d.rest(20000);
  await d.ev(`window.__events=[];BDB_MECH.on('event:vault-open',e=>__events.push(e))`);
  const problems=JSON.parse(await d.ev('JSON.stringify(BDB_MECH.problems())'));
  d.check('every declared mechanism and scene validates in the page',!problems.errors.length&&!problems.runtime.length,JSON.stringify(problems));

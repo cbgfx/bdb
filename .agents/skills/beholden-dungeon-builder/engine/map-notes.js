@@ -216,23 +216,24 @@ const MAP_TOOLS=(()=>{
   const card=m=>'<article class="bdb-note'+(m.id===focused?' on':'')+'" data-note="'+dmEscape(m.id)+'"><div class="bdb-note-where">'+
    dmEscape([roomName(m.room),objectName(m)].filter(Boolean).join(' \u00b7 ')||'Whole floor')+'</div><p>'+dmEscape(m.text)+'</p>'+
    '<div class="bdb-btn-row"><button type="button" class="bdb-button bdb-ghost" data-note-do="edit">Edit</button><button type="button" class="bdb-button bdb-ghost danger" data-note-do="remove">Remove</button></div></article>';
-  dmUpdate(el,'<div class="bdb-toolbar"><button type="button" class="bdb-button" data-note-do="new">New note</button><small>'+
-   (notes.length?notes.length+(notes.length===1?' note':' notes')+'. Only you can see them.':'No notes yet. Right-click the map or an object to pin one there.')+'</small></div>'+
+  dmUpdate(el,(notes.length?'':'<p class="bdb-notes-empty">No notes yet. Click + or right-click the map to pin one.</p>')+
+   '<div class="bdb-toolbar bdb-narrow-only"><button type="button" class="bdb-button" data-note-do="new">+ New note</button></div>'+
    SCENES.map(s=>{const own=notes.filter(m=>m.floor===s.id);
     return own.length?(SCENES.length>1?'<h2 class="bdb-group-title">'+dmEscape(dmWhere(s.cfg))+'</h2>':'')+own.map(card).join(''):''}).join(''));
   el.onclick=e=>{
    const what=e.target.closest('[data-note-do]')?.dataset.noteDo;if(!what)return;
-   if(what==='new'){editor(d,make('note',null,null,dmLocRoom),'New note');return}
+   if(what==='new'){newNote(d);return}
    const m=records().find(m=>m.id===e.target.closest('[data-note]')?.dataset.note);if(!m)return;
    if(what==='edit')editor(d,m,'Edit note');else change('Remove DM note',[],[m.id]);
   };
  }
+ function newNote(d){editor(d,make('note',null,null,dmLocRoom),'New note')}
  /* a click on a note in the overview opens it in the Notes tab */
  function openNote(d,x,y){
   const m=at(d,x,y);if(m?.kind!=='note')return false;
   focused=m.id;dmSelectTab(d,'dmnotes');drawDM();
   d.querySelector('.bdb-note.on')?.scrollIntoView({block:'nearest'});return true;
  }
- return {get revision(){return revision},load,draw,register,undo,at,itemActions,worldActions,commit,cancel,panel,notesPanel,openNote};
+ return {get revision(){return revision},load,draw,register,undo,at,itemActions,worldActions,commit,cancel,panel,notesPanel,newNote,openNote};
 })();
 

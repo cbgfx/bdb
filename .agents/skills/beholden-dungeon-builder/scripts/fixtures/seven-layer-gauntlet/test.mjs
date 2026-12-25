@@ -7,7 +7,7 @@ export default async d => {
  const picture = (x, y, width = 10) => d.ev(`(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=()=>0;try{frame(5000)}finally{window.requestAnimationFrame=raf}const k=gl.canvas.width/W,n=Math.max(1,Math.round(${width}*k)),b=new Uint8Array(n*n*4),r=Math.floor(n/2);gl.readPixels(Math.round(${x}*k)-r,gl.canvas.height-Math.round(${y}*k)-r,n,n,gl.RGBA,gl.UNSIGNED_BYTE,b);return [...b]})()`);
  const apart = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
  const waitFloor = id => d.ev(`new Promise(r=>{(function f(){scene.id===${JSON.stringify(id)}?r():setTimeout(f,25)})()})`);
- const settle = () => d.sleep(1900);
+ const settle = () => d.rest(1900);
 
  // 0. Initial state & seven-layer model
  d.check('legacy authored layers load in the eight-layer scene', await d.ev(`SCENES.length===3&&SCENE_LAYERS.length===8&&SCENE_LAYERS[5]==="spells"&&fogOn()&&occOn()&&skyOn()`));
@@ -117,7 +117,7 @@ export default async d => {
  d.check('Maximum Stress activates simultaneous mechanisms, portal, orbiting lights, and storm', await d.ev(`roomState('courtyard').stress&&roomState('arcaneChamber').portalOn&&roomState('arcaneChamber').gearOn&&roomState('alchemyLab').orbitOn&&ALL.weather==='storm'`));
  await d.shot('03-ground-max-stress');
  const stressFps = await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>1200?r(Math.round(n/1.2)):requestAnimationFrame(f)})()})`);
- d.check('Maximum Stress maintains smooth frame rate (>=30 fps)', stressFps >= 30, stressFps + ' fps');
+ d.timed('Maximum Stress maintains smooth frame rate (>=30 fps)', stressFps >= 30, stressFps + ' fps');
  await d.dm('courtyard>restore'); await d.sleep(900);
  d.check('Restore Normal returns Ground Floor to calm baseline', await d.ev(`!roomState('courtyard').stress&&!roomState('arcaneChamber').gearOn&&!roomState('alchemyLab').orbitOn&&ALL.weather==='clear'`));
 

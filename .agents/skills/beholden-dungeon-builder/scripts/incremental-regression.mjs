@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bake} from './bake.mjs';
+import {captureBuild} from './build.mjs';
+import {compileAdventure} from './incremental.mjs';
+import {paintCode} from './paint-trace.mjs';
 import {launch} from './browser.mjs';
 import {testArtifacts} from './test-artifacts.mjs';
 
@@ -38,6 +41,32 @@ function unchanged(before,after,expected){
   if(!expected.includes(id))assert.deepEqual(record(after.prepared,id),record(before.prepared,id),id);
  }
 }
+// how a source is split, and what counts as a change to a picture (paint-trace.mjs)
+{
+ const source=(a='1',b='2',tone='3',extra='')=>`/* a note */
+const TONES={dark:${tone}},LOOK=/[{"'/]\\/\\(/g;
+function used(x){return helper(x)+TONES.dark} // }
+const helper=x=>x+${a};
+function idle(){return \`\${[1].map(v=>{return v})} }\`+${b}}
+const BOX=(()=>{const kept=1;
+ function open(){return used(kept)}
+ function shut(){return ${b}}
+ return {open,shut}})();
+${extra}`;
+ const code=paintCode([source()]),number=key=>code.pieces.find(p=>p.kind==='run'&&p.key===key).id;
+ assert.deepEqual(code.pieces.filter(p=>p.kind==='run').map(p=>p.key).sort(),['BOX/open','BOX/shut','helper','idle','used']);
+ const uses=code.uses(['used','helper','BOX/open'].map(number)),same=(...a)=>paintCode([source(...a)]).same(uses);
+ assert.ok(same(),'the same code');
+ assert.ok(same('1','9'),'functions that did not run');
+ assert.ok(same('1','2','3','function another(){return 5}'),'a new function nothing used names');
+ assert.ok(paintCode([source().replace('a note','another').replace('// }','')]).same(uses),'comments');
+ assert.ok(!same('8'),'a function that ran');
+ assert.ok(!same('1','2','7'),'a constant it names');
+ assert.ok(!same('1','2','3','TONES.dark=4;'),'a statement of its own');
+ assert.ok(!paintCode([source().replace('kept=1','kept=2')]).same(uses),'what lies between the functions of a module');
+ assert.ok(!paintCode([source().replace('return {open','function helper(){} return {open')]).same(uses),'a new function under a name it uses');
+ assert.equal(paintCode(['function broken( {']).sources[0],'function broken( {','a source that cannot be split is left as it is');
+}
 const cold=await measure('Cold build',{clean:true});
 assert.ok(cold.summary.tiles>0);
 assert.ok(cold.summary.deduped>0);
@@ -45,6 +74,22 @@ assert.deepEqual(cold.prepared.records['sprite/hall/west/plate'],cold.prepared.r
 const warm=await measure('Unchanged rebuild');
 unchanged(cold,warm,[]);
 assert.equal(warm.hash,cold.hash);
+
+// an edit to the engine or the library repaints what used it, and gives what a clean build gives
+{
+ const edited=(find,change)=>{const b=captureBuild(dir);let n=0;const swap=t=>t.includes(find)?(n++,t.replace(find,()=>change)):t;b.framework.engine=b.framework.engine.map(swap);b.framework.env=b.framework.env.map(swap);assert.equal(n,1,find);return b};
+ const compile=(b,clean)=>compileAdventure(b,{quality:.78,bakeTiles:true,allLevels:false,clean});
+ const screen=await compile(edited('function dmFold(d,id,fold){','function dmFold(d,id,fold){if(!d)return;'),false);
+ assert.deepEqual(screen.summary.built,[],'the DM window is in no picture');
+ const wall=edited('function wallBlock(L,q,tone,inner,hor){','function wallBlock(L,q,tone,inner,hor){tone=tone.map(c=>c.map?c.map(v=>v*.7):c*.7);');
+ const part=await compile(wall,false),built=part.summary.built.length;
+ assert.ok(built>0&&part.summary.reused.length>0,'only the pictures with walls: '+built+' of '+cold.summary.built.length);
+ assert.notDeepEqual(part.prepared,cold.prepared);
+ const whole=await compile(wall,true);
+ assert.deepEqual(part.prepared,whole.prepared,'a build that reuses pictures and a clean one are the same');
+ console.log('An edited wall painter painted '+built+' of '+whole.summary.built.length+' pictures again');
+ unchanged(cold,await bake(dir,html,{quiet:true,clean:true}),cold.summary.built);
+}
 
 const d=await launch(html,{shots,width:1280,height:720});
 const until=async expression=>{

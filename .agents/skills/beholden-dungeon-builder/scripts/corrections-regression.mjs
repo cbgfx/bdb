@@ -214,13 +214,13 @@ try{
  fs.writeFileSync(path.join(fake,'scripts','test-artifacts.mjs'),'export const testArtifacts=()=>process.cwd();');
  const source=fs.readFileSync(path.join(scripts,'all.mjs'),'utf8');
  fs.writeFileSync(path.join(fake,'scripts','all.mjs'),source.replace("from'node:child_process'","from'./spawn.mjs'"));
- fs.writeFileSync(path.join(fake,'scripts','spawn.mjs'),`export const spawn=(exe,args)=>({on(event,done){
+ fs.writeFileSync(path.join(fake,'scripts','spawn.mjs'),`export const spawnSync=()=>{};export const spawn=(exe,args)=>({on(event,done){
   const killed=args[0].endsWith('corrections-regression.mjs');
   if(event===(killed?'close':'error'))setTimeout(()=>killed?done(null,'SIGTERM'):done(Error('fixture spawn failure')));
  }});`);
  const failed=spawnSync(process.execPath,[path.join(fake,'scripts','all.mjs')],{encoding:'utf8',cwd:fake});
  check('runner returns failure for a spawn error and a signal',
-  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===22&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
+  failed.status===1&&(failed.stdout.match(/FAILED/g)||[]).length===(source.match(/^(?:suite|fixture)\(/gm)||[]).length&&failed.stdout.includes('fixture spawn failure')&&failed.stdout.includes('SIGTERM'),
   failed.stdout+failed.stderr);
  const evidence=path.join(temp,'evidence');fs.mkdirSync(evidence);
  const now=Date.now();

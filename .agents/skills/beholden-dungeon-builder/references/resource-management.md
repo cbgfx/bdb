@@ -66,7 +66,14 @@ The runtime (`putTogether()` in `engine/resources.js`) only pastes stored pictur
 
 The existing renderer still uses one prepared floor map or overview, fixed world-aligned detail tiles and independently addressable sprites. The compiler assembles the overview from cached lossless pixel pieces and encodes it once at the requested colour quality. After a local edit it repaints the affected overview pieces and encodes that floor's overview again. A dirty chunk composites the artwork that intersects its extent with the required bleed. Room boundaries never determine chunk boundaries.
 
-Cache dependencies include ordered bounded painter inputs, their declared data, floor dimensions, resolution, the shared painter library, imported image bytes, encoder and browser identity. A shared wall is one painter input in the connection. Editing it recompiles chunks that touch its bounds and bleed. Editing shared code, changing floor dimensions or changing the compilation environment can invalidate a larger area. A change in colour quality re-encodes affected colour records. Room logic and DM notes stay outside those artwork keys. Artwork scopes stay local through the declared data and bounds, with `library.js` reserved for shared art helpers.
+Cache dependencies include ordered bounded painter inputs, their declared data, floor dimensions, resolution, encoder and browser identity, and the code that painted the picture. A shared wall is one painter input in the connection. Editing it recompiles chunks that touch its bounds and bleed. Changing floor dimensions or the compilation environment can invalidate a larger area. A change in colour quality re-encodes affected colour records. Room logic and DM notes stay outside those artwork keys. Artwork scopes stay local through the declared data and bounds, with `library.js` reserved for shared art helpers.
+
+**Which code painted a picture** (`scripts/paint-trace.mjs`): the engine, the library and `library.js` are split into named functions and constants. The compiler page notes each function that runs, and every kept picture remembers them. Editing the DM window repaints nothing; editing one prop repaints the pictures that show it. To keep it that way:
+- Write a painter as a function of its own at the left margin (`function x(){}`, `const x=()=>`, `PROPS.x=(L,o)=>`). What stands loose in a file, such as a call to `registerScenicProp`, belongs to every picture, so editing it repaints everything.
+- If a painter keeps something for the next picture, let `variant()` or `groundTexture()` keep it. They pass on what made it; a cache of your own does not.
+- After changing how pictures are kept, build a map once normally and once with `--clean`: the two `.bdb` files must be identical.
+
+Up to six compiler pages paint at once (`BDB_PAGES`).
 
 Identical encoded colour and material blobs share references inside the final HTML. Removing rooms or art removes their output records during packing. A finished build removes obsolete records from its cache. Concurrent builds publish complete cache records and complete modular HTML files atomically.
 

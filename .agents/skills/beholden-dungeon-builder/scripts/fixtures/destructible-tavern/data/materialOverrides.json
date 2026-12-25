@@ -1,0 +1,15 @@
+{
+ "note": "Dungeon-specific physical overrides for the Destructible Tavern only. Canonical registry and defaults are unchanged.",
+ "materials": {
+  "aleSoakedWood": {
+   "family": "wood", "name": "Ale-soaked timber", "flammability": 1,
+   "conductivity": { "electric": 0, "heat": 1 }, "durability": 2, "breakability": "splinters", "referenceAC": 15,
+   "burnResidue": "charcoal", "debris": "splinters",
+   "damage": { "immune": ["poison", "psychic"], "suggestedVulnerable": [], "suggestedResistant": [] }
+  },
+  "wood": { "name": "Old seasoned oak" }
+ },
+ "assets": {
+  "tavernCounter": [["aleSoakedWood", 0.9, "counter"], ["brass", 0.1, "rail"]]
+ }
+}

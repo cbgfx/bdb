@@ -84,8 +84,11 @@ export async function launchFirefox(file,{show=false,width=1920,height=1080,read
   async dmMap(){if(!await evIn(dmCtx,`document.getElementById('tab-map').hidden`))await d.clickOn('#tab-map','dm')},   // a wide DM window always shows the map and has no Map tab
   async dm(cmd){if(!dmCtx)throw Error('Call openDM first');if(!await evIn(dmCtx,`(()=>{const b=document.querySelector('[data-c="${cmd}"]');b?.click();return!!b})()`))throw Error('No DM button '+cmd);await sleep(80)},
   async close({keepProfile=false}={}){nativePs?.kill();try{await Promise.race([send('browser.close'),sleep(3000)])}catch{}
-   // an orderly exit writes localStorage to disk; a kill loses the last seconds. Firefox holds its lock file until it is done
-   if(keepProfile){if(process.platform==='win32')for(let i=0;i<60;i++){try{fs.rmSync(path.join(prof,'parent.lock'),{force:true});break}catch{await sleep(250)}}else if(ch.exitCode===null)await Promise.race([new Promise(r=>ch.once('exit',r)),sleep(15000)])}
+   // an orderly exit writes localStorage to disk; a kill loses the last seconds. Firefox holds its lock file until it is almost done: wait for the process itself too
+   if(keepProfile){
+    const t=Date.now();if(process.platform==='win32')for(let i=0;i<240;i++){try{fs.rmSync(path.join(prof,'parent.lock'),{force:true});break}catch{await sleep(250)}}
+    if(ch.exitCode===null)await Promise.race([new Promise(r=>ch.once('exit',r)),sleep(60000)]);
+    if(Date.now()-t>10000)console.log('Firefox took '+Math.round((Date.now()-t)/1000)+' s to quit')}
    try{ch.kill()}catch{}await sleep(1000);if(!keepProfile)for(let i=0;i<5;i++){try{fs.rmSync(prof,{recursive:true,force:true});break}catch{await sleep(500)}}}
  };
  return d;

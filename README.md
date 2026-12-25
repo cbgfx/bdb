@@ -53,7 +53,7 @@ node .agents/skills/beholden-dungeon-builder/scripts/all.mjs
 
 ## Verification Suites
 
-`scripts/all.mjs` runs all of these except `firefox-check.mjs`, several at a time (`BDB_JOBS=1` runs them in turn). It needs Firefox as well as Chrome, because the interaction claims are checked there with real pointer input. [The testing reference](.agents/skills/beholden-dungeon-builder/references/testing.md) describes each one.
+`scripts/all.mjs` runs all of these except `firefox-check.mjs`, several at a time (`BDB_JOBS=1` runs them in turn); `--changed` runs only those that cover the files you changed, `--maps` adds your adventures. It needs Firefox as well as Chrome, because the interaction claims are checked there with real pointer input. [The testing reference](.agents/skills/beholden-dungeon-builder/references/testing.md) describes each one.
 
 - **Golden visual regression:** `scripts/regression.mjs`
 - **Canonical artwork catalog:** `scripts/asset-regression.mjs`, with `check-materials.mjs` for the physical materials

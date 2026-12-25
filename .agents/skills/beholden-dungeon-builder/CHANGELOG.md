@@ -2,6 +2,14 @@
 
 Version numbers were corrected on 2026-12-14: pages built earlier say 1.0.0 (meaning 0.1.0) or 1.1.0 (meaning 0.1.1). Frozen releases keep their original text.
 
+## Unreleased
+
+- **Fire spread goes by radius:** `Ignite within 5 / 10 / 15 / 20 ft`, and no longer through walls.
+- **Plain fire menu:** no part names such as "staves"; "Let it burn" is now "Char" and disappears once the object is charred.
+- **DM screen:** Interactions lists only what has something to do in play; plain doors and scenery keep their menus on the map. Clearer section headings, and + adds a note.
+- **Builds repaint only what an edit touches.** The compiler notes which functions painted each picture. Zandria: under 1 s after a DM screen edit instead of 2 min 20 s, 44 s from nothing. The result is the same, byte for byte.
+- **Tests take about half as long.** `all.mjs --changed` runs only what an edit concerns, `--maps` adds the adventures. The Destructible Tavern is now a fixture of the skill.
+
 ## 0.6.3 (2026-12-24) · smaller files
 
 - **Damaged objects are no longer stored.** Scorched, charred, wrecked and burnt pictures are made from the whole object's picture once, when first shown, by the same painter as before. Zandria is a third smaller and the runtime two thirds. Rebuild every map.

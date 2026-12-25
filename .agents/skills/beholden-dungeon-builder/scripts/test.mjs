@@ -17,10 +17,10 @@ console.log(`Built ${b.out} (${(b.bytes/1024).toFixed(0)} KB), screenshots in ${
 const d=rte?await launch(buildRuntime(path.join(shots,'runtime.html')).out+'?test',{shots,pkg:b.out}):await launch(b.out,{shots});let crash;
 const secrets=async()=>{const s=await d.ev('CFG.rooms.flatMap(r=>r.secrets||[])'),t=(await d.playerText()).toLowerCase();return s.filter(x=>t.includes(x.toLowerCase()))};
 try{
- await d.sleep(1200);d.check('opens straight onto the map, nothing to click',await d.ev('started'));await d.shot('01-start');
+ await d.rest(1200);d.check('opens straight onto the map, nothing to click',await d.ev('started'));await d.shot('01-start');
  const b=await d.ev(`(()=>{const r=$('bDM').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.left,innerHeight-r.bottom,$('bDM').textContent]})()`);
  d.check('DM button at the bottom left',b[4]==='DM'&&b[2]<40&&b[3]<40,b.join());
- await d.tapScreen(b[0],b[1]);await d.sleep(900);d.check('DM button opens the DM window',await d.ev('!!DM&&!DM.closed'));await d.ev('DM.close()');await d.sleep(300);
+ await d.tapScreen(b[0],b[1]);d.check('DM button opens the DM window',await d.until('!!DM&&!DM.closed',3000));await d.sleep(200);await d.ev('DM.close()');await d.sleep(300);
  d.check('nothing loaded from the internet',!d.requests.some(u=>/^(https?|wss?):/.test(u)),d.requests.join());
  const before=await d.ev('gridOn');await d.key('g');d.check('G toggles the grid',before!==await d.ev('gridOn'));await d.key('g');
  // view: wheel zoom at the pointer, left-drag pan, clicks still land on the right thing, 0 fits again
@@ -71,8 +71,8 @@ try{
   const{paints,shading,legacy,moving}=await d.idle();
   const at=floors.length>1?' ('+await d.ev('scene.id')+')':'';
   d.check('every room that moves declares animating()'+at,!legacy.length,'no animating(): '+legacy.join());
-  d.check('settled scene is not rendered continuously'+at,!moving.length&&paints<=36,paints+' paints in 1 s'+(moving.length?', still animating: '+moving.join():''));
-  d.check('settled scene does not shade its whole floor again'+at,shading===0,shading+' full-floor material passes in 1 s');
+  d.timed('settled scene is not rendered continuously'+at,!moving.length&&paints<=36,paints+' paints in 1 s'+(moving.length?', still animating: '+moving.join():''));
+  d.timed('settled scene does not shade its whole floor again'+at,shading===0,shading+' full-floor material passes in 1 s');
  }
  await d.ev(`goTo(${JSON.stringify(home)})`);
  if(baked){
@@ -80,7 +80,7 @@ try{
   d.check('baked runtime never invoked static procedural painters',ps.enabled&&ps.hits>0&&ps.paintCalls===0&&ps.spritePaintCalls===0&&ps.tilePaintCalls===0&&!ps.missing?.length&&!ps.errors?.length&&!ps.fallbacks.length&&!d.errors.some(e=>e.includes('BDB prepared artwork fallback for ')),JSON.stringify(ps));
  }
  const fps=await d.ev(`new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>2000?r(Math.round(n/2)):requestAnimationFrame(f)})()})`),gpu=await d.ev(`(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'})()`);
- console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.check('at least 40 fps',fps>=40,fps+' fps');
+ console.log(`INFO  ${fps} fps on ${gpu}`);if(!/swiftshader|llvmpipe|basic render/i.test(gpu))d.timed('at least 40 fps',fps>=40,fps+' fps');
 }catch(e){crash=e;console.log('CRASH '+(e.stack||e))}
 d.check('no console errors or warnings',!d.errors.length,d.errors.join('\n'));
 await d.close();

@@ -433,7 +433,7 @@ const ENV=(()=>{
   structure:['damage','collapse','restore']
  };
  const STATE_LABEL={intact:'Intact',scorched:'Scorched',charred:'Charred',wrecked:'Destroyed',damaged:'Damaged',cracked:'Cracked',broken:'Broken',breached:'Breached',collapsed:'Collapsed'};
- const ACTION_LABEL={discover:'Discover',conceal:'Mark undiscovered',open:'Open',close:'Close',ignite:'Ignite',burn:'Let it burn',extinguish:'Extinguish',scorch:'Scorch',crack:'Crack',damage:'Damage',break:'Break',breach:'Breach',destroy:'Destroy',collapse:'Collapse',restore:'Restore'};
+ const ACTION_LABEL={discover:'Discover',conceal:'Mark undiscovered',open:'Open',close:'Close',ignite:'Ignite',burn:'Char',extinguish:'Extinguish',scorch:'Scorch',crack:'Crack',damage:'Damage',break:'Break',breach:'Breach',destroy:'Destroy',collapse:'Collapse',restore:'Restore'};
  const PROTECTION={
   indestructible:{label:'Indestructible',reason:'indestructible'},
   warded:{label:'Warded',reason:'magically warded: needs your override'},
@@ -442,16 +442,6 @@ const ENV=(()=>{
  const HARMLESS=['extinguish','restore','discover','conceal','open','close'];
  const FIRE=[1,.56,.24];
  const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
- function actionLabel(ob,action){
-  if(ob?.physical?.isPartialBurn&&ob.physical.burnPart){
-   const bp=ob.physical.burnPart;
-   if(action==='ignite')return `Ignite ${bp}`;
-   if(action==='burn')return `Let ${bp} burn`;
-   if(action==='extinguish')return `Extinguish ${bp}`;
-   if(action==='scorch')return `Scorch ${bp}`;
-  }
-  return ACTION_LABEL[action];
- }
  function next(o,kind,action){
   const n={s:o.s,f:o.f,b:o.b,o:o.o||0,disc:o.disc||0},s=o.s,burnKind=BURN_KINDS.includes(kind);
   switch(action){
@@ -504,13 +494,7 @@ const ENV=(()=>{
    if(!o.disc)return 'Undiscovered';
    return o.o?'Open':'Discovered · closed';
   }
-  if(ob?.physical?.isPartialBurn&&(o.f||o.b||o.s==='scorched'||o.s==='charred')){
-   const bp=cap(ob.physical.burnPart||'wood'),rp=ob.physical.resistPart||'metal';
-   if(o.s==='scorched')return o.f?`${bp} scorched, burning`:`${bp} scorched`;
-   if(o.s==='charred')return o.f?`${bp} charred, burning`:`${bp} charred`;
-   if(o.s==='wrecked'&&o.b)return o.f?`${bp} burnt, embers (${rp} intact)`:`${bp} burnt (${rp} intact)`;
-   if(o.f)return `${bp} burning`;
-  }
+  if(ob?.physical?.isPartialBurn&&o.s==='wrecked'&&o.b)return `Burnt${o.f?', embers':''} (${ob.physical.resistPart||'metal'} intact)`;
   return STATE_LABEL[o.s]+(o.f?', burning':'');
  }
  const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
@@ -690,7 +674,7 @@ const ENV=(()=>{
     if(!o.disc)acts.push({cmd:`env:discover:${ob.id}`,label:'Discover',primary:true});
     else acts.push({cmd:`env:${o.o?'close':'open'}:${ob.id}`,label:o.o?'Close':'Open',active:!!o.o,primary:true});
    }
-   else if(o.f)acts.push({cmd:`env:extinguish:${ob.id}`,label:actionLabel(ob,'extinguish'),active:true,primary:true});
+   else if(o.f)acts.push({cmd:`env:extinguish:${ob.id}`,label:ACTION_LABEL.extinguish,active:true,primary:true});
    else if(o.s!=='intact')acts.push({cmd:`env:restore:${ob.id}`,label:'Restore',primary:true});
    const modified=o.s!=='intact'||!!o.f||!!o.b||!!o.o||(ob.kind==='secretDoor'&&!!o.disc);
    const tone=o.f?'danger':o.s!=='intact'?'warn':(ob.kind==='secretDoor'&&!o.disc)||ob.protection?'accent':'';
@@ -709,7 +693,7 @@ const ENV=(()=>{
      summary:ENV_MATERIALS.describe(ob.physical),
      physical:ob.physical
     },
-    effects:o.f?[ob.physical.isPartialBurn?cap(ob.physical.burnPart)+' burning':'Burning']:[],
+    effects:o.f?['Burning']:[],
     actions:acts
    };
   });
@@ -755,7 +739,7 @@ const ENV=(()=>{
   const out=[];
   for(const src of sources){
    const[x,y]=src.centre(),r=radius??src.spread??src.set.spreadRadius,floor=floorOf(src.host);
-   for(const ob of all())if(ob!==src&&!exclude.includes(ob.id)&&!ob.state().f&&onFloor(ob,floor)&&eligible(ob,'ignite').ok){
+   for(const ob of all())if(ob!==src&&!exclude.includes(ob.id)&&!ob.state().f&&onFloor(ob,floor)&&eligible(ob,'ignite').ok&&exposed(ob,[x,y])){   // never through a wall
     const[u,v]=ob.centre(),d=Math.max(0,Math.hypot(u-x,v-y)-ob.radius-src.radius);
     if(d<=r&&!out.some(p=>p.id===ob.id))out.push({id:ob.id,from:src.id,distance:d});
    }
@@ -943,21 +927,22 @@ const ENV=(()=>{
     const ob=OBJ.get(target.object?.envId||target.id);if(!ob)return[];
     const o=ob.state(),out=[];
     const can=ACTIONS[ob.kind].filter(a=>eligible(ob,a,o).ok),twin=(a,b)=>can.includes(a)&&can.includes(b)&&same(next(o,ob.kind,a),next(o,ob.kind,b));
-    const acts=can.filter(a=>!(a==='break'&&twin('break','destroy')||a==='destroy'&&twin('destroy','breach')));   // one entry for two words with the same result
+    const acts=can.filter(a=>!(a==='break'&&twin('break','destroy')||a==='destroy'&&twin('destroy','breach')||a==='burn'&&twin('burn','destroy')));   // one entry for two words with the same result
     const gated=ob.protection==='puzzle'||ob.protection==='warded'?ACTIONS[ob.kind].filter(a=>!acts.includes(a)&&eligible(ob,a,o,{force:true,authorize:true}).ok):[];
     for(const a of acts){
      const grp=['discover','conceal','open','close'].includes(a)?'Secret passage':'Environment';
-     out.push({label:actionLabel(ob,a),group:grp,danger:a==='destroy'||a==='break'||a==='breach',run:()=>apply({action:a,ids:[ob.id],source:'DM'})});
+     out.push({label:ACTION_LABEL[a],group:grp,danger:a==='destroy'||a==='break'||a==='breach',run:()=>apply({action:a,ids:[ob.id],source:'DM'})});
     }
     for(const a of gated){
-     out.push({label:actionLabel(ob,a)+(ob.protection==='puzzle'?' (authorize)':' (override)'),group:'Protected',danger:true,run:()=>apply({action:a,ids:[ob.id],source:'DM',force:true,authorize:[ob.id]})});
+     out.push({label:ACTION_LABEL[a]+(ob.protection==='puzzle'?' (authorize)':' (override)'),group:'Protected',danger:true,run:()=>apply({action:a,ids:[ob.id],source:'DM',force:true,authorize:[ob.id]})});
     }
     if(ob.protection==='indestructible')out.push({label:'Indestructible',group:'Protected',disabled:true});
     if(o.f){
-     const spread=proposalsFrom([ob]);
-     for(const p of spread){
-      const near=OBJ.get(p.id);
-      if(near)out.push({label:`Ignite ${near.name} (${Math.round(p.distance/12)} ft)`,group:'Fire spread',danger:true,run:()=>apply({action:'ignite',ids:[p.id],source:'Fire spread'})});
+     const near=proposalsFrom([ob],[],240);let was=0;
+     for(const ft of[5,10,15,20]){   // only a radius that reaches something more
+      const ids=near.filter(p=>p.distance<=ft*12).map(p=>p.id);
+      if(ids.length>was)out.push({label:`Ignite within ${ft} ft (${ids.length})`,group:'Fire spread',danger:true,run:()=>apply({action:'ignite',ids,source:'Fire spread'})});
+      was=ids.length;
      }
     }
     if(typeof dmShowInspect==='function'&&DM&&!DM.closed&&target.doc===DM.document){

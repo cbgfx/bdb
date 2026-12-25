@@ -4,11 +4,13 @@
 import fs from'node:fs';import os from'node:os';import path from'node:path';import{build}from'./build.mjs';import{launch,sleep}from'./browser.mjs';import{scaleFixture}from'./fixtures/scale.mjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-build-tiles-'));let bad=0;
 const check=(n,ok,i='')=>{if(!ok)bad++;console.log((ok?'PASS  ':'FAIL  ')+n+(ok?'':'   '+i))};
-const idleTiles=d=>d.ev(`new Promise((r,reject)=>{const t=performance.now();(function f(){
- if(!TILES.timer&&!TILES.loading&&!TILES.paint)return r();
+// a moved view counts from the next frame, which is late on a busy computer
+const idleTiles=d=>d.ev(`new Promise((r,reject)=>{const t=performance.now();requestFrame();requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(f,30)));function f(){
+ const q=tileLevel(),in_=!TILES.on||!q||tilesIn(q,VIEWR,0).every(([x,y])=>TILES.map.has(tileKey(TILES.sc.id,q,x,y)));   // a busy computer may not have begun yet
+ if(in_&&!TILES.timer&&!TILES.loading&&!TILES.paint)return r();
  if(performance.now()-t>30000)return reject(Error('Tile queue did not settle'));
  setTimeout(f,50)
-})()})`);
+}})`);
 try{
  // a standard-sized floor stays whole
  {const d=await launch(build(scaleFixture(4,root)).out);await d.ev('begin()');await sleep(800);
@@ -43,11 +45,11 @@ check('a tile matches the same ground painted as one larger piece (no seams)',sa
  await d.ev(`(()=>{for(const r of scene.rooms)ALL.seen[r.id]=true;save()})()`);
  let over=0,maxBytes=0;const B=await d.ev('TILES.budget');
  for(let k=0;k<2;k++)for(const[fx,fy]of[[.1,.15],[.5,.15],[.9,.15],[.9,.85],[.5,.85],[.1,.85],[.5,.5]]){
-  await d.ev(`(()=>{view.z=zoomMax()/2;view.cx=FW*${fx};view.cy=FH*${fy};viewChanged()})()`);await sleep(60);await idleTiles(d);
+  await d.ev(`(()=>{view.z=zoomMax();view.cx=FW*${fx};view.cy=FH*${fy};viewChanged()})()`);await sleep(60);await idleTiles(d);
   const b=await d.ev('TILES.bytes');maxBytes=Math.max(maxBytes,b);if(b>B)over++}
  const st=JSON.parse(await d.ev(`JSON.stringify({painted:TILES.painted,held:TILES.map.size,level:tileLevel()})`));
  check('tile memory never exceeds the budget while travelling the floor',!over&&maxBytes>0,`${maxBytes} > ${B}`);
- check('tiles out of sight are freed and painted again when needed',st.painted>st.held,JSON.stringify(st));
+ check('tiles out of sight are freed and painted again when needed',st.level===2&&st.painted>st.held*1.5,JSON.stringify(st));
  // a finished tile is kept losslessly: read back, it is exactly the pixels that were painted
  const kept=JSON.parse(await d.ev(`new Promise(async r=>{const t0=performance.now();while(!TILES.kept.size&&performance.now()-t0<10000)await new Promise(f=>setTimeout(f,100));
   const kept=TILES.kept.size;if(!kept)return r(JSON.stringify({codec:TILES.codec,kept:0}));const q=2,U=TILES.T/q,a=TILES.A/q,P=paintArea(3*U-a,2*U-a,U+2*a,U+2*a,q);   // keep a tile just painted, and read it back

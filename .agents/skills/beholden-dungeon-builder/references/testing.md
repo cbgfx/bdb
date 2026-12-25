@@ -8,11 +8,21 @@ A passing run records which bundled HTML and browser tests passed. The release s
 
 For a standalone page of an existing dungeon, add `--isolated`. Its output and screenshots go to a unique directory and no release proof is written. When a browser test needs a second dungeon, pass `d.artifactPath('other.html')` as its build output. The `--html` form is for producing a new standalone page and its release proof.
 
-Run `node scripts/all.mjs` for release verification. It runs every framework regression, the example browser tests and the seven-layer gauntlet fixture (baked). A suite that prints `NOT RUN` (the Firefox interaction suite without Firefox) fails the run, since it proved nothing. It prints each log's path under `<temp>/bdb-shots/managed/`. Supplement it with isolated tests of maintained project dungeons and check all frozen release hashes.
+While working, run `node scripts/all.mjs --changed`: only the suites that cover the files changed since the last commit. Before a release run `node scripts/all.mjs --maps`, which adds every adventure in `dungeons/` that has a `test.mjs` (`--maps=a,b` for some), and `--fresh` to paint every picture again.
+
+Run `node scripts/all.mjs` for release verification. It runs every framework regression, the example browser tests and the seven-layer gauntlet fixture (baked). A suite that prints `NOT RUN` (the Firefox interaction suite without Firefox) fails the run, since it proved nothing. It prints each log's path under `<temp>/bdb-shots/managed/`. Check all frozen release hashes as well.
 
 Run `node scripts/cleanup-test-artifacts.mjs` to preview cleanup, then add `--apply` to remove the listed runs. Cleanup covers only completed, marked runs in the managed root that are older than 14 days. It retains the newest run for each test label, and leaves unmarked or active evidence in place.
 
 Standard checks: the page opens straight onto the map; the DM button sits bottom left and opens the DM window; nothing is fetched from the internet; grid toggle; wheel zoom at the pointer, hover while zoomed, left-drag pan, `0` fits again; fullscreen button; DM fit and grid change the player screen at once; no zoom, pan or screen-size controls in the DM window; a single room shows no floor or room buttons; the DM window opens; secrets are all in the DM window and none on the player page; reset gives the starting state; state survives a refresh; 40+ fps on a real graphics card; no console errors or warnings. On every floor, once its mechanisms settle: every room that moves declares `animating()`, the page paints at most at the decorative rate, and the floor is not shaded again.
+
+## Waiting
+- `d.rest(max)` goes on as soon as the scene is at rest (mechanisms still, no timer pending, artwork loaded), after `max` ms at the latest. The game clock runs three times as fast meanwhile. Use it after anything that should finish.
+- `d.until('expression', max)` waits for one thing to become true.
+- `d.sleep(ms)` only to see something half way, something that passes (smoke), or to prove that nothing happens.
+- A view or floor change counts from the next frame, which comes late on a busy computer. Never take "nothing is loading" for "it has loaded" before a frame was drawn.
+- A check of speed is `d.timed(name, ok)`. If only such checks fail beside other suites, `all.mjs` runs that suite again by itself and that result counts.
+- A test that writes its own large fixture passes `cacheAs:'name'` to `bake()`, so that unchanged artwork is not painted on every run.
 
 ## Your test.mjs
 ```js
@@ -20,7 +30,7 @@ export default async d=>{
  await d.tap('valve0');                                 // real mouse click on the hits() object with that id
  await d.drag('pillar2',-180,0);                        // press, move, release
  d.check('valve turned',(await d.state()).turns[0]===1);
- await d.sleep(1500); await d.shot('02-after-turn');    // saved in the printed test run directory
+ await d.rest(1500); await d.shot('02-after-turn');     // saved in the printed test run directory
 };
 ```
 | Call | Does |
@@ -83,7 +93,7 @@ Browsers differ in ways one mode cannot show, so run two of them:
 - `node scripts/environment-regression.mjs` plays a house in a yard, a roofed attic, an enclosed vault and a cellar: the controls present on every floor and tab, rain and snow out of doors only (roof lifted, front door open), light through openings only, objects readable under snow, time and weather kept through floors, resets, refresh and a browser restart, and no drawing at all where no sky is in view. Run it after any change to the sky, the DM window or the frame loop.
 - `node scripts/spell-regression.mjs` bakes a synthetic two-floor fixture and checks overlapping spell geometry across room and tile boundaries, geometric shadows, fog order, DM-only preview, movement and sight queries, undo, expiration, restart, and budgets.
 - `node scripts/interaction-regression.mjs` plays the interaction fixture in Firefox (see above). `all.mjs` includes it and says so when Firefox is missing.
-- `node scripts/all.mjs` runs those plus every example. The suite requires only the canonical skill. Suites run up to six at a time (one for every four processor threads), each with its own browser profile; `BDB_JOBS=1` runs them in turn, for a slow machine or to rule out interference. Add a suite that compiles a source folder another suite also compiles to that suite's `lane`.
+- `node scripts/all.mjs` runs those plus every example. The suite requires only the canonical skill. Suites run up to ten at a time (fewer on a smaller processor), longest first, each with its own browser profile; `BDB_JOBS=1` runs them in turn, for a slow machine or to rule out interference. Give a new suite its usual seconds and the files it covers in `all.mjs`. Add a suite that compiles a source folder another suite also compiles to that suite's `lane`.
 - Run `node scripts/test.mjs scripts/fixtures/seven-layer-gauntlet --baked` from the skill directory after changes to scene layers, fog, dynamic occlusion or baked runtime behavior. The synthetic three-floor fixture checks weather, removable objects and roofs, hidden passages and memory residency.
 - `node scripts/scale-benchmark.mjs [chambers] [--wild | --dungeon <folder>] [--painted] [--firefox [--show]] [--out file.json]` is a short, targeted check of one large floor (64 chambers by default, `--wild` a 7680 x 4320 woodland, or `--dungeon` a real dungeon's first floor; `--painted` turns reusable artwork off for comparison), each test stopped after 120 seconds with a note of what it was waiting for: cold start (with the reusable artwork it made), the time to generate and upload one whole tile, a six-place trip at full detail (time to fill each view, tiles freed and their textures deleted), and the browser's own memory at start, at peak and settled. `--firefox` runs it in Firefox (`scripts/firefox.mjs`); `--show` gives it a real window, which is how to measure a table machine's own GPU. Long endurance runs belong on the table machine with the final build. Results so far are in `references/large-floors.md`.
 

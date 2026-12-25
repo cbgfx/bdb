@@ -523,7 +523,8 @@ const dmIcons={
  session:dmIcon('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>'),
  loc:dmIcon('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',13),
  night:dmIcon('<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',13),
- light:dmIcon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4"/>',13)
+ light:dmIcon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4l1.4-1.4m10-10 1.4-1.4"/>',13),
+ plus:dmIcon('<path d="M12 5v14M5 12h14"/>',13)
 };
 const dmTabs=[
  ['map','Map'],
@@ -543,8 +544,10 @@ const DM_WIDE=960;let dmWide=false;
 const dmScroller=(d,id)=>d.getElementById(id==='map'?'panel-map':'dm-main');
 /* fold a section of the wide window to its heading, or open it; kept with the DM's other preferences */
 function dmFold(d,id,fold){
- const p=d.getElementById('panel-'+id),b=p?.querySelector('[data-fold]');if(!b)return;
- p.classList.toggle('bdb-folded',fold);b.setAttribute('aria-expanded',String(!fold));dmPrefs['fold:'+id]=fold;dmSavePrefs();
+ const p=d.getElementById('panel-'+id);if(!p)return;
+ p.classList.toggle('bdb-folded',fold);
+ for(const b of p.querySelectorAll('[data-fold]'))b.setAttribute('aria-expanded',String(!fold));
+ dmPrefs['fold:'+id]=fold;dmSavePrefs();
 }
 function dmSelectTab(d,id){
  const from=dmScroller(d,dmActiveTab),usable=t=>{const b=d.getElementById('tab-'+t);return b&&!b.hidden};
@@ -563,6 +566,7 @@ function dmShowPanels(d){
   if(p&&p.hidden!==off)p.hidden=off;
  }
  for(const col of d.querySelectorAll('.bdb-col'))col.hidden=[...col.children].every(p=>p.hidden);
+ for(const pair of d.querySelectorAll('.bdb-col-pair'))pair.hidden=[...pair.children].every(c=>c.hidden);
  d.getElementById('dm-main').hidden=dmActiveTab==='map'&&!dmWide;
 }
 function dmLayout(d){
@@ -863,6 +867,17 @@ function dmOpenRoomMenu(d,r,x,y,opener=null,point=null){
  const target={kind:'room',id:r.id,room:r,scene,point,revealed:seen,state:ALL.rooms[r.id]};
  dmOpenContextMenu(d,r.name||r.id,fogOn()?(seen?'Revealed':'Concealed'):'',target,items,x,y,opener);
 }
+const DM_PLAIN_DOOR_RE=/^(?:open|close|open\s*\/\s*close)$/i;
+function dmShowInInteractions(item){
+ const acts=Array.isArray(item?.actions)?item.actions.filter(a=>a&&!a.disabled):[];
+ if(!acts.length)return false;
+ return acts.some(a=>{
+  const cmd=String(a.cmd||'');
+  if(/^env:(?:extinguish|restore):/.test(cmd))return false;
+  if(DM_PLAIN_DOOR_RE.test(String(a.label||'').trim()))return false;
+  return true;
+ });
+}
 function dmRenderObjectRow(r,item,idx,showRoom=false){
  const objId=String(item.id||item.hitId||('row'+idx));
  dmObjIndex.set(r.id+':'+objId,{r,item,row:true});
@@ -986,8 +1001,9 @@ function openDM(){
    dmSubHtml('diag','Diagnostics','',isOpen('diag',true))
  };
  const folded=id=>dmPrefs['fold:'+id]===true;
+ const panelActions=id=>id==='dmnotes'?'<button type="button" class="bdb-hdr-btn" data-note-do="new" title="New note" aria-label="New note">'+dmIcons.plus+'</button>':'';
  const panel=id=>'<section class="bdb-tabpanel'+(id==='map'?' bdb-scroll':folded(id)?' bdb-folded':'')+'" role="tabpanel" id="panel-'+id+'" aria-labelledby="tab-'+id+'" hidden>'+
-  (id==='map'?'':'<h2 class="bdb-panel-title"><button type="button" data-fold="'+id+'" aria-expanded="'+!folded(id)+'">'+dmIcons[id]+'<span>'+dmTabs.find(t=>t[0]===id)[1]+'</span><span class="bdb-caret" aria-hidden="true"></span></button></h2>')+panels[id]+'</section>';
+  (id==='map'?'':'<div class="bdb-panel-title"><button type="button" class="bdb-panel-toggle" data-fold="'+id+'" aria-expanded="'+!folded(id)+'">'+dmIcons[id]+'<span class="bdb-panel-label">'+dmTabs.find(t=>t[0]===id)[1]+'</span></button><span class="bdb-panel-rule" aria-hidden="true"></span>'+(panelActions(id)?'<span class="bdb-panel-actions">'+panelActions(id)+'</span>':'')+'<button type="button" class="bdb-panel-chev" data-fold="'+id+'" aria-expanded="'+!folded(id)+'" aria-label="Toggle '+dmTabs.find(t=>t[0]===id)[1]+'"><span class="bdb-caret" aria-hidden="true"></span></button></div>')+panels[id]+'</section>';
  d.body.innerHTML=
   '<header class="bdb-header">'+
    '<div class="bdb-brand"><div class="bdb-brand-tile"><img src="'+mark+'" alt="" width="17" height="17"></div><h1 class="bdb-title">'+dmEscape(CFG.title)+'</h1><span class="bdb-badge">DM</span></div>'+
@@ -1001,7 +1017,7 @@ function openDM(){
   '<div class="bdb-work"><nav class="bdb-tabs" role="tablist" aria-label="DM sections">'+
    dmTabs.map(([id,title])=>'<button type="button" class="bdb-tab" role="tab" id="tab-'+id+'" data-tab="'+id+'" aria-controls="panel-'+id+'" aria-selected="'+(id===dmActiveTab?'true':'false')+'">'+dmIcons[id]+'<span>'+title+'</span></button>').join('')+
   '</nav>'+
-  panel('map')+'<main class="bdb-scroll" id="dm-main">'+dmColumns.map(ids=>'<div class="bdb-col bdb-scroll">'+ids.map(panel).join('')+'</div>').join('')+'</main></div>'+
+  panel('map')+'<main class="bdb-scroll" id="dm-main"><div class="bdb-col-pair bdb-scroll">'+dmColumns.slice(0,2).map(ids=>'<div class="bdb-col bdb-scroll">'+ids.map(panel).join('')+'</div>').join('')+'</div><div class="bdb-col bdb-scroll">'+dmColumns[2].map(panel).join('')+'</div></main></div>'+
   '<div id="dm-inspect-card" class="bdb-inspect-card" hidden></div>'+
   '<div id="dm-ctx-menu" class="bdb-ctx-menu" role="menu" hidden></div>'+
   '<img class="bdb-watermark" src="'+mark+'" alt="" width="44" height="44">';
@@ -1148,6 +1164,7 @@ function openDM(){
   if(dmLocOpen&&!e.target.closest('#dm-loc-picker'))dmSetLocOpen(d,false);
   const tab=e.target.closest('[data-tab]');
   if(tab){dmSelectTab(d,tab.dataset.tab);return}
+  if(e.target.closest('.bdb-panel-actions [data-note-do="new"]')){if(dmWide)dmFold(d,'dmnotes',false);MAP_TOOLS.newNote(d);return}
   const fold=e.target.closest('[data-fold]');
   if(fold){dmFold(d,fold.dataset.fold,fold.getAttribute('aria-expanded')==='true');return}
   const b=e.target.closest('[data-c]');if(!b)return;
@@ -1597,13 +1614,13 @@ function drawDM(){
  hide(g('section-clues'),!(advCur.clues||clueOn));
  dmUpdate(g('clues'),advCluesHtml);
 
- // Interactions Tab: eight-layer collapsible categories, room-scoped or whole-floor, with search & modified filter
- const hasInt=intRooms.length>0;
+ // Interactions Tab: meaningful out-of-the-box interactions only (plain doors & burning/generic props stay in map right-click menus)
+ const scopedEntries=(selectedRoom?(dmRows.byRoom.get(selectedRoom.id)?.objItems||[]):intRooms.flatMap(x=>x.objItems)).filter(e=>dmShowInInteractions(e.item));
+ const hasInt=intRooms.some(x=>x.puzzles||x.objItems.some(e=>dmShowInInteractions(e.item)));
  hide(g('tab-interactions'),!hasInt);
  const scopeLabel=selectedRoom?(selectedRoom.name||selectedRoom.id):(scene.cfg.name||'Entire Floor')+' \u00b7 All Rooms';
  hide(g('int-ctx'),!many);
  if(many&&g('int-ctx'))g('int-ctx').textContent=scopeLabel;
- const scopedEntries=selectedRoom?(dmRows.byRoom.get(selectedRoom.id)?.objItems||[]):intRooms.flatMap(x=>x.objItems);
  const showRoomTag=many&&!selectedRoom;
  const byLayer=new Map(DM_LAYER_CATS.map(c=>[c.id,[]]));
  scopedEntries.forEach((entry,idx)=>{

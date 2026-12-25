@@ -25,7 +25,7 @@ Dungeon({id:'bdb-${name}',title:'Halls',floors:[{id:'w',name:'Halls',level:-1,si
  meadow(L,box(2600,1530,1180,1440),area(2600,1530,1180,1440))}}],
  rooms:[{id:'hall',name:'Hall',floor:'w',area:[60,60,600,600],revealed:true,state:()=>({}),paint(){}}]});`);return dir});
 async function floor(name,dir,least){
- const out=path.join(shots,name+'.html'),{prepared}=await bake(dir,out,{quiet:true});
+ const out=path.join(shots,name+'.html'),{prepared}=await bake(dir,out,{quiet:true,cacheAs:'ground-'+name});
  const tiles=Object.entries(prepared.records).filter(([id])=>id.startsWith('tile/')),ground=new Set(Object.entries(prepared.records).filter(([id])=>id.startsWith('ground/')).map(([,r])=>r.a)),over=tiles.filter(([,r])=>r.u||ground.has(r.a));
  const size=i=>prepared.blobs[i].length,stored=new Set(Object.values(prepared.records).filter(r=>r!==prepared.records['map/w']).flatMap(r=>[r.a,r.m]));
  const d=await launch(out,{shots});

@@ -7,6 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {build} from './build.mjs';
 import {digest} from './adventure.mjs';
+import {paintCode,usedStart,USED_HELPER} from './paint-trace.mjs';
 import {launch,findBrowser} from './browser.mjs';
 import {ENCODE_HELPER,readLargeString,finalizeLossless,roundWalls,chooseBackdrops,sharedStamps,stampsNear,artRecord} from './artwork-codec.mjs';
 
@@ -39,9 +40,12 @@ export function cacheFolder(dir){
  if(!process.env.BDB_CACHE&&within(real(os.tmpdir()),real(dir)))return path.join(dir,'.bdb-cache');
  return path.join(cacheHome(),path.basename(dir).replace(/[^\w-]+/g,'_')+'-'+digest(process.platform==='win32'?dir.toLowerCase():dir).slice(0,12));
 }
+/* where a build keeps its artwork. A test that writes its fixture anew each time names it with cacheAs, so that the same paint is
+   not compiled on every run. The pictures still depend on everything they show and on the code that paints them */
+const folderOf=bundle=>bundle.cacheAs?path.join(cacheHome(),'test-'+bundle.cacheAs+'-'+digest(bundle.cacheAs).slice(0,12)):cacheFolder(bundle.dir);
 /* after a build: marks this adventure as just used, removes the cache older versions left in its folder, and keeps to the limit */
-function settleCache(dir){
- const mine=cacheFolder(dir),old=path.join(path.resolve(dir),'.bdb-cache');
+function settleCache(bundle){
+ const mine=folderOf(bundle),old=path.join(path.resolve(bundle.dir),'.bdb-cache');
  if(mine===old)return;
  fs.rmSync(old,{recursive:true,force:true});
  try{fs.utimesSync(mine,new Date(),new Date())}catch{}
@@ -60,24 +64,30 @@ function settleCache(dir){
   try{fs.rmSync(k.at,{recursive:true,force:true});total-=k.size}catch{}
  }
 }
-function cache(dir,clean,summary){
- const root=path.join(cacheFolder(dir),'artwork'),written=new Set(),used=new Set();
+function cache(bundle,clean,summary,code){
+ const root=path.join(folderOf(bundle),'artwork'),written=new Set(),used=new Set(),running=new Map();
  if(clean)fs.rmSync(root,{recursive:true,force:true});
+ // render() gives {result, uses}. The same picture asked for twice at once is painted once
  const fn=async (id,key,render)=>{
   used.add(key);
+  while(running.has(key))await running.get(key);
+  let done;running.set(key,new Promise(r=>done=r));
+  try{return await one(id,key,render)}finally{running.delete(key);done()}
+ };
+ const one=async (id,key,render)=>{
   const file=path.join(root,key+'.json');
   if(!clean||written.has(key)){
    try{
-    const {hash,result}=readCacheFile(file);
-    if(digest(result)===hash){
+    const {hash,uses,result}=readCacheFile(file);
+    if(digest(result)===hash&&code.same(uses)){
      summary.reused.push(id);
      return result;
     }
    }catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError)&&!(error instanceof TypeError))throw error}
   }
-  const result=await render();
+  const {result,uses}=await render();
   fs.mkdirSync(root,{recursive:true});
-  writeCacheFile(file,{hash:digest(result),result});
+  writeCacheFile(file,{hash:digest(result),uses,result});
   written.add(key);
   summary.built.push(id);
   return result;
@@ -117,11 +127,40 @@ function levels(f,all){
  for(let level=q*2;level<=MAX_DETAIL;level*=2)result.push(level);
  return result;
 }
-function fingerprint(bundle){
+/* what every picture depends on, whoever painted it: the browser, and the build's own steps from paint to stored picture */
+function fingerprint(){
  const browser=findBrowser(),st=fs.statSync(browser);
  const source=name=>fs.readFileSync(fileURLToPath(new URL(name,import.meta.url)),'utf8');
- return digest([bundle.framework.engine,bundle.framework.modularArt,bundle.framework.env,bundle.artworkLib,source('./incremental.mjs'),source('./adventure.mjs'),
-  ...['./artwork-codec.mjs','./bake.mjs','./build.mjs','../runtime/compose.mjs'].map(source),browser,st.size,st.mtimeMs,process.platform,process.arch,process.versions.zlib]);
+ return digest([...['./incremental.mjs','./paint-trace.mjs','./artwork-codec.mjs','./bake.mjs','../runtime/compose.mjs'].map(source),browser,st.size,st.mtimeMs,process.platform,process.arch,process.versions.zlib]);
+}
+/* the engine, the library and the adventure's own library, split so that a picture can name what it used (paint-trace.mjs), and the
+   bundle for a page that takes note of it */
+function traced(bundle){
+ const {framework,artworkLib}=bundle,{engine,modularArt,env}=framework,code=paintCode([...engine,modularArt,...env,...artworkLib]),list=[...code.sources];
+ const take=n=>list.splice(0,n),noted={engine:take(engine.length),modularArt:take(1)[0],env:take(env.length)};
+ noted.engine[0]=usedStart(code.size)+noted.engine[0];
+ return {code,bundle:{...bundle,framework:{...framework,...noted},artworkLib:list}};
+}
+/* Compiler pages, up to PAGES at once: another starts only when enough pictures wait to repay it. BDB_PAGES sets the number */
+const PAGES=Math.max(1,+process.env.BDB_PAGES||Math.min(6,Math.floor(os.availableParallelism()/4))),WORTH=6;
+function compilerPages(bundle){
+ const idle=[],waiting=[],pages=[],starting=new Set();let tmp,file,closed=false;
+ const open=()=>{
+  if(!file){tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-incremental-'));file=build(bundle.dir,path.join(tmp,'compiler.html'),{bundle,compiler:true}).out}
+  const start=launch(file,{shots:tmp}).then(async d=>{pages.push(d);await d.ev(ENCODE_HELPER+BROWSER_HELPER+USED_HELPER);d.floors=new Set();d.stamps=new Set();return d});
+  starting.add(start);start.then(d=>{starting.delete(start);give(d)},error=>{starting.delete(start);closed=true;for(const w of waiting.splice(0))w.reject(error)});
+ };
+ const give=d=>{const next=waiting.shift();if(next)next.resolve(d);else idle.push(d)};
+ const page=()=>{
+  if(closed)return Promise.reject(Error('The build was stopped'));
+  if(idle.length)return Promise.resolve(idle.pop());
+  return new Promise((resolve,reject)=>{waiting.push({resolve,reject});const n=pages.length+starting.size;if(!n||n<PAGES&&waiting.length>=WORTH*n)open()});
+ };
+ return {
+  async use(work){const d=await page();try{return await work(d)}finally{give(d)}},
+  errors:()=>pages.flatMap(d=>d.errors),
+  async close(){closed=true;for(const w of waiting.splice(0))w.reject(Error('The build was stopped'));await Promise.allSettled([...starting]);await Promise.all(pages.map(d=>d.close()));if(tmp)fs.rmSync(tmp,{recursive:true,force:true})}
+ };
 }
 const BROWSER_HELPER=`
 window.__bdbFloor=id=>{
@@ -153,19 +192,11 @@ window.__bdbAddMap=async(x,y,{w,h,a,m})=>{
 export async function compileAdventure(bundle,{quality,bakeTiles,allLevels,clean}){
  const summary={built:[],reused:[],floors:0,sprites:0,tiles:0,deduped:0};
  const records={},blobs=[],seen=new Map(),tileLevels={},prepared={version:2,quality,tilesBaked:bakeTiles,tileLevels,blobs,records};
- const cached=cache(bundle.dir,clean,summary);
- const base=fingerprint(bundle),colour=digest([base,quality]);
- let browser,tmp;
- const getBrowser=async()=>{
-  if(browser)return browser;
-  tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bdb-incremental-'));
-  const file=build(bundle.dir,path.join(tmp,'compiler.html'),{bundle,compiler:true}).out;
-  browser=await launch(file,{shots:tmp});
-  await browser.ev(ENCODE_HELPER+BROWSER_HELPER);
-  return browser;
- };
- const evaluate=async expression=>{
-  const d=await getBrowser();
+ const {code,bundle:noted}=traced(bundle),pages=compilerPages(noted),cached=cache(bundle,clean,summary,code);
+ const base=fingerprint(),colour=digest([base,quality]);
+ // runs work on a compiler page and notes which code it used
+ const painted=work=>pages.use(async d=>{await d.ev('window.__bdbUses()');const result=await work(d);return {result,uses:code.uses(await d.ev('window.__bdbUsed()'))}});
+ const evaluate=async (d,expression)=>{
   await d.ev(expression);
   const value=JSON.parse(await readLargeString(d,'window.__bdbOutput'));
   await d.ev('window.__bdbOutput=""');
@@ -179,61 +210,66 @@ export async function compileAdventure(bundle,{quality,bakeTiles,allLevels,clean
   seen.set(url,index);blobs.push(url);
   return index;
  }
- const areas=[],lists={},book={floors:{},art:{}},listed=new Set(),ready=new Set();
+ const areas=[],lists={},book={floors:{},art:{}},artIds={},all=list=>Promise.all(list);
  const register=(id,record)=>{records[id]=artRecord(intern,record)};
- const list=f=>{listed.add(f.id);return evaluate(`window.__bdbOutput=JSON.stringify(window.__bdbStampList(${JSON.stringify(f.id)}))`)};
- // the compiler page holds a floor's stamps once something on that floor has to be encoded
- const holdStamps=async id=>{
-  if(ready.has(id)||!book.floors[id])return;
-  ready.add(id);const ops=book.floors[id],pics=Object.fromEntries(ops.filter(op=>op.id).map(op=>[op.id,book.art[op.id]]));
-  await (await getBrowser()).ev(`window.__bdbLoadStamps(${JSON.stringify(id)},${JSON.stringify(ops)},${JSON.stringify(pics)})`);
+ const floors=bundle.adventure.floors,list=(d,f)=>{d.floors.add(f.id);return evaluate(d,`window.__bdbOutput=JSON.stringify(window.__bdbStampList(${JSON.stringify(f.id)}))`)};
+ // a compiler page holds a floor's stamps once something on that floor has to be encoded there
+ const holdStamps=async (d,id)=>{
+  if(d.stamps.has(id)||!book.floors[id])return;
+  d.stamps.add(id);const ops=book.floors[id],pics=Object.fromEntries(ops.filter(op=>op.id).map(op=>[op.id,book.art[op.id]]));
+  await d.ev(`window.__bdbLoadStamps(${JSON.stringify(id)},${JSON.stringify(ops)},${JSON.stringify(pics)})`);
+  await d.ev('window.__bdbKeep()');
  };
- const near=(id,[x,y,w,h])=>book.floors[id]?stampsNear(book.floors[id],[x,y,w,h]).map(({near,...op})=>op):[];
+ const near=(id,[x,y,w,h])=>book.floors[id]?stampsNear(book.floors[id],[x,y,w,h]).map(({near,...op})=>op.id?[op,artIds[op.id]]:op):[];
  try{
-  for(const f of bundle.adventure.floors)if(f.parts.length)lists[f.id]=await cached('stamps/'+f.id,digest([base,'stamps',f.layout,f.reuse,f.parts]),()=>list(f));
-  book.floors=sharedStamps(lists);
+  await all(floors.filter(f=>f.parts.length).map(async f=>{lists[f.id]=await cached('stamps/'+f.id,digest([base,'stamps',f.layout,f.reuse,f.parts]),()=>painted(d=>list(d,f)))}));
+  book.floors=sharedStamps(Object.fromEntries(floors.filter(f=>lists[f.id]).map(f=>[f.id,lists[f.id]])));
   // as detailed as the most detailed picture of any floor
-  const res=Math.max(1,...bundle.adventure.floors.map(f=>f.layout.tiled&&bakeTiles?Math.max(...levels(f,allLevels)):f.layout.q));
-  for(const f of bundle.adventure.floors)for(const {id} of book.floors[f.id]||[])if(id&&!book.art[id])book.art[id]=await cached('stamp/'+id,digest([base,'stamp',id,res]),async()=>{
-   if(!listed.has(f.id))await list(f);
-   return evaluate(`(async()=>{window.__bdbOutput=JSON.stringify(await window.__bdbEncodeStamp(${JSON.stringify(id)},${res}))})()`);
-  });
-  for(const f of bundle.adventure.floors){
+  const res=Math.max(1,...floors.map(f=>f.layout.tiled&&bakeTiles?Math.max(...levels(f,allLevels)):f.layout.q)),from=new Map();
+  for(const f of floors)for(const {id} of book.floors[f.id]||[])if(id&&!from.has(id))from.set(id,f);
+  await all([...from].map(async ([id,f])=>{
+   // stampArt() pictures are painted by the adventure's own parts, which no trace covers
+   const art=await cached('stamp/'+id,digest([base,'stamp',id,res,...(id.startsWith('own:')?[f.parts]:[])]),()=>painted(async d=>{
+    if(!d.floors.has(f.id))await list(d,f);
+    await d.ev(`window.__bdbUses(),window.__bdbTake(window.__bdbPics.get(${JSON.stringify(id)}))`);
+    return evaluate(d,`(async()=>{window.__bdbOutput=JSON.stringify(await window.__bdbEncodeStamp(${JSON.stringify(id)},${res}))})()`);
+   }));
+   book.art[id]=art;artIds[id]=digest(art);
+  }));
+  const finished=await all(floors.map(async f=>{
    const {q,w,h,tiled}=f.layout;
    const overview=chunks(f,q,false,base),mapId='map/'+f.id;
-   for(const piece of overview)cached.keep(piece.key);
    const stamped=!tiled&&book.floors[f.id];   // the small map of a tiled floor is one picture, so that it is there at once
-   const map=await cached(mapId,digest([colour,mapId,overview.map(c=>c.key),stamped?near(f.id,[0,0,w,h]):[]]),async()=>{
-    if(stamped)await holdStamps(f.id);
-    const d=await getBrowser(),pw=Math.floor(w*q),ph=Math.floor(h*q),walls=new Map();const grounds=new Map();
-    await d.ev(`window.__bdbStartMap(${pw},${ph})`);
-    for(const piece of overview){
-     const raw=await cached(piece.id,piece.key,()=>evaluate(`(async()=>{
-      const p=window.__bdbPixels(${JSON.stringify(f.id)},${JSON.stringify(piece.area)},${q},true);
+   const piece=c=>cached(c.id,c.key,()=>painted(d=>evaluate(d,`(async()=>{
+      const p=window.__bdbPixels(${JSON.stringify(f.id)},${JSON.stringify(c.area)},${q},true);
       window.__bdbOutput=JSON.stringify({w:p.w,h:p.h,walls:p.walls,grounds:p.grounds,
        a:await window.__bdbRaw(p.a.data),m:await window.__bdbRaw(p.m.data)});
-     })()`));
+     })()`)));
+   const drawMap=async()=>{
+    const raws=await all(overview.map(piece)),pw=Math.floor(w*q),ph=Math.floor(h*q),walls=new Map(),grounds=new Map();
+    for(const raw of raws){
      for(const wall of roundWalls(raw.walls))walls.set(JSON.stringify(wall),wall);
      for(const g of raw.grounds)grounds.set(JSON.stringify(g),g);
-     const {w,h,a,m}=raw;
-     await d.ev(`window.__bdbAddMap(${piece.x},${piece.y},${JSON.stringify({w,h,a,m})})`);
     }
-    const encoded=await evaluate(`(async()=>{
-     const [a,m]=window.__bdbMap;
-     REUSE.grounds=${JSON.stringify([...grounds.values()])};
-     const px=c=>c.getImageData(0,0,${pw},${ph});
-     window.__bdbOutput=JSON.stringify(await window.__bdbEncodeArea({a:px(a),m:px(m)},0,0,${q},${quality},true,${JSON.stringify(stamped?f.id:null)}));
-     a.canvas.width=m.canvas.width=0;
-    })()`);
-    return {...encoded,
-     meta:{q,walls:[...walls.values()],plan:tiled?{i:0,seeds:[],next:[],record:false}:null}};
-   });
-   areas.push({...map,id:mapId});summary.floors++;
-   for(const sp of f.sprites){
-    if(sp.made)continue;   // the runtime makes it from the whole object
+    // the map is made of its pieces, so it is out of date whenever one of them is
+    return cached(mapId,digest([colour,mapId,raws.map(digest),stamped?near(f.id,[0,0,w,h]):[]]),()=>painted(async d=>{
+     if(stamped)await holdStamps(d,f.id);
+     await d.ev(`window.__bdbStartMap(${pw},${ph})`);
+     for(const [i,{w,h,a,m}] of raws.entries())await d.ev(`window.__bdbAddMap(${overview[i].x},${overview[i].y},${JSON.stringify({w,h,a,m})})`);
+     const encoded=await evaluate(d,`(async()=>{
+      const [a,m]=window.__bdbMap;
+      REUSE.grounds=${JSON.stringify([...grounds.values()])};
+      const px=c=>c.getImageData(0,0,${pw},${ph});
+      window.__bdbOutput=JSON.stringify(await window.__bdbEncodeArea({a:px(a),m:px(m)},0,0,${q},${quality},true,${JSON.stringify(stamped?f.id:null)}));
+      a.canvas.width=m.canvas.width=0;
+     })()`);
+     return {...encoded,meta:{q,walls:[...walls.values()],plan:tiled?{i:0,seeds:[],next:[],record:false}:null}};
+    }));
+   };
+   const sprites=f.sprites.filter(sp=>!sp.made).map(async sp=>{   // the runtime makes the others from the whole object
     const id=`sprite/${f.id}/${sp.room}/${sp.id}`;
-    const sprite=await cached(id,digest([base,'sprite',f.layout.w,f.layout.h,sp.code,sp.data]),async()=>{
-     const encoded=await evaluate(`(async()=>{
+    return [id,await cached(id,digest([base,'sprite',f.layout.w,f.layout.h,sp.code,sp.data]),()=>painted(async d=>{
+     const encoded=await evaluate(d,`(async()=>{
       const {sc,entry}=window.__bdbFloor(${JSON.stringify(f.id)}),r=sc.rooms.find(r=>r.id===${JSON.stringify(sp.room)});
       const L=withSceneArt(sc,entry,false,()=>{setRoom(r);reseed(40);return (r.sprites?.[${JSON.stringify(sp.id)}]||r.lazySprites[${JSON.stringify(sp.id)}])()});
       const a=L.m?await window.__bdbEncodeColour(L.a.canvas,0.85):await window.__bdbEncodeLossless(L.a.canvas),m=L.m?await window.__bdbEncodeMaterial(L.m.canvas):null;
@@ -241,32 +277,34 @@ export async function compileAdventure(bundle,{quality,bakeTiles,allLevels,clean
       L.a.canvas.width=0;if(L.m)L.m.canvas.width=0;
      })()`);
      return {a:encoded.a.url||pngOrWebp(encoded.a),m:encoded.m?(encoded.m.url||pngOrWebp(encoded.m)):null,w:encoded.w,h:encoded.h};
-    });
-    register(id,sprite);summary.sprites++;
-   }
-   if(!tiled||!bakeTiles)continue;
-   const detail=tileLevels[f.id]=levels(f,allLevels);
-   for(const level of detail)for(const piece of chunks(f,level,true,colour)){
-    const around=near(f.id,piece.area.map(v=>v/level));
-    const tile=await cached(piece.id,around.length?digest([piece.key,around]):piece.key,async()=>{
-     await holdStamps(f.id);
-     const encoded=await evaluate(`(async()=>{
-      const p=window.__bdbPixels(${JSON.stringify(f.id)},${JSON.stringify(piece.area)},${level},false);
-      window.__bdbOutput=JSON.stringify(await window.__bdbEncodeArea(p,${piece.area[0]/level},${piece.area[1]/level},${level},${quality},false,${JSON.stringify(f.id)}));
+    }))];
+   });
+   const detail=tiled&&bakeTiles?tileLevels[f.id]=levels(f,allLevels):[];
+   const tiles=detail.flatMap(level=>chunks(f,level,true,colour).map(async c=>{
+    const around=near(f.id,c.area.map(v=>v/level));
+    return {...await cached(c.id,around.length?digest([c.key,around]):c.key,()=>painted(async d=>{
+     await holdStamps(d,f.id);
+     return evaluate(d,`(async()=>{
+      const p=window.__bdbPixels(${JSON.stringify(f.id)},${JSON.stringify(c.area)},${level},false);
+      window.__bdbOutput=JSON.stringify(await window.__bdbEncodeArea(p,${c.area[0]/level},${c.area[1]/level},${level},${quality},false,${JSON.stringify(f.id)}));
      })()`);
-     return encoded;
-    });
-    areas.push({...tile,id:piece.id});summary.tiles++;
-   }
+    })),id:c.id};
+   }));
+   const [map,done,drawn]=await all([drawMap(),all(sprites),all(tiles)]);
+   return {map:{...map,id:mapId},sprites:done,tiles:drawn};
+  }));
+  // in the order of the adventure, whatever finished first
+  for(const {map,sprites,tiles} of finished){
+   areas.push(map,...tiles);summary.floors++;summary.tiles+=tiles.length;summary.sprites+=sprites.length;
+   for(const [id,sprite] of sprites)register(id,sprite);
   }
   const stamps=await chooseBackdrops(areas,plate=>cached('ground/'+JSON.stringify(plate),digest([colour,'ground',plate]),
-   ()=>evaluate(`(async()=>{window.__bdbOutput=JSON.stringify(await window.__bdbEncodePlate(${JSON.stringify(plate)},${quality}))})()`)),register,book);
+   ()=>painted(d=>evaluate(d,`(async()=>{window.__bdbOutput=JSON.stringify(await window.__bdbEncodePlate(${JSON.stringify(plate)},${quality}))})()`))),register,book);
   if(Object.keys(stamps).length)prepared.stamps=stamps;
-  if(browser?.errors.length)throw Error(browser.errors.join('\n'));
-  cached.prune();settleCache(bundle.dir);
+  if(pages.errors().length)throw Error(pages.errors().join('\n'));
+  cached.prune();settleCache(bundle);
  }finally{
-  if(browser)await browser.close();
-  if(tmp)fs.rmSync(tmp,{recursive:true,force:true});
+  await pages.close();
  }
  const count=prefix=>summary.built.filter(key=>key.startsWith(prefix+'/')).length;
  return {prepared,summary,
@@ -276,13 +314,13 @@ export async function compileAdventure(bundle,{quality,bakeTiles,allLevels,clean
 /* A dungeon.js adventure has no parts to compile apart, so its finished artwork is kept whole until anything in it changes.
    Only the newest is kept. */
 export async function wholeArtwork(bundle,settings,clean,render){
- const root=cacheFolder(bundle.dir),file=path.join(root,'whole.json'),key=digest([fingerprint(bundle),bundle.code,bundle.data,Object.entries(bundle.assets),settings]);
+ const root=folderOf(bundle),file=path.join(root,'whole.json'),{code,bundle:noted}=traced(bundle),key=digest([fingerprint(),bundle.code,bundle.data,Object.entries(bundle.assets),settings]);
  if(clean)fs.rmSync(root,{recursive:true,force:true});
- if(!clean)try{const {key:was,hash,result}=readCacheFile(file);if(was===key&&digest(result)===hash){settleCache(bundle.dir);return {...result,reused:true}}}
+ if(!clean)try{const {key:was,hash,uses,result}=readCacheFile(file);if(was===key&&digest(result)===hash&&code.same(uses)){settleCache(bundle);return {...result,reused:true}}}
  catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError)&&!(error instanceof TypeError))throw error}
- const result=await render();
+ const {ran,...result}=await render(noted);
  fs.mkdirSync(root,{recursive:true});
- writeCacheFile(file,{key,hash:digest(result),result});
- settleCache(bundle.dir);
+ writeCacheFile(file,{key,hash:digest(result),uses:code.uses(ran),result});
+ settleCache(bundle);
  return result;
 }

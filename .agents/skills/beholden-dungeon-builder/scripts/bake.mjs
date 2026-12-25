@@ -13,14 +13,14 @@ import { build, captureBuild, DEFAULT_COLOUR_QUALITY, validateColourQuality } fr
 import { launch } from './browser.mjs';
 
 /* Compiles an adventure's artwork once, then writes a .bdb package for the runtime, a standalone HTML page, or both. */
-export async function bake(dir, out, { quality = DEFAULT_COLOUR_QUALITY, bakeTiles = true, allLevels = false, quiet = false, clean = false, format = out?.endsWith('.bdb') ? 'bdb' : 'html', sharedArt = true } = {}) {
+export async function bake(dir, out, { quality = DEFAULT_COLOUR_QUALITY, bakeTiles = true, allLevels = false, quiet = false, clean = !!process.env.BDB_FRESH, cacheAs = null, format = out?.endsWith('.bdb') ? 'bdb' : 'html', sharedArt = true } = {}) {
  validateColourQuality(quality);
  dir = path.resolve(dir);
  const tStart = Date.now();
- const bundle = captureBuild(dir), options = { quality, bakeTiles, allLevels, quiet, clean };
+ const bundle = { ...captureBuild(dir), cacheAs }, options = { quality, bakeTiles, allLevels, quiet, clean };
  const { compileAdventure, wholeArtwork } = await import('./incremental.mjs');
  const { prepared, summary, identity, report, reused } = bundle.adventure ? await compileAdventure(bundle, options)
-  : await wholeArtwork(bundle, { quality, bakeTiles, allLevels }, clean, () => compileLegacy(bundle, options));
+  : await wholeArtwork(bundle, { quality, bakeTiles, allLevels }, clean, noted => compileLegacy(noted, options));
  const results = [];
  if (format !== 'bdb') results.push(build(dir, out, { write: true, prepared, bundle }));
  if (format !== 'html') {
@@ -44,7 +44,7 @@ async function compileLegacy(bundle, { quality, bakeTiles, allLevels, quiet }) {
  const blobs = [];
  const blobIndex = new Map();
  const tileLevels = {}, areas = [];
- let identity, stamps = {};
+ let identity, ran, stamps = {};
  const summary = { floors: 0, sprites: 0, tiles: 0, deduped: 0, totalImageBytes: 0, formats: {} };
 
  const count = ({ bytes, format }) => {
@@ -191,6 +191,7 @@ async function compileLegacy(bundle, { quality, bakeTiles, allLevels, quiet }) {
    images.forEach(count);
    records[id] = artRecord(intern, record);
   }, book);
+  ran = await d.ev('Array.from(__used).flatMap((v, i) => v ? [i] : [])');   // the code this page used (paint-trace.mjs)
  } finally {
   await d.close();
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -206,5 +207,5 @@ async function compileLegacy(bundle, { quality, bakeTiles, allLevels, quiet }) {
   ...(Object.keys(stamps).length ? { stamps } : {})
  };
  const report = `Floors: ${summary.floors} | Sprites: ${summary.sprites} | Tiles: ${summary.tiles} | Deduped: ${summary.deduped} | Formats: ${JSON.stringify(summary.formats)}.`;
- return { prepared, summary, identity, report };
+ return { prepared, summary, identity, report, ran };
 }

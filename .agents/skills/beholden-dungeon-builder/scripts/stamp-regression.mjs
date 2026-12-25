@@ -13,7 +13,7 @@ Dungeon({id:'bdb-${name}',title:'Hall',floors:[{id:'w',name:'Hall',level:0,size:
  rooms:[{id:'hall',name:'Hall',floor:'w',area:[60,60,600,600],revealed:true,state:()=>({}),paint(){}}]});`);return dir};
 const bytes=p=>p.blobs.reduce((n,u)=>n+(u.length-u.indexOf(',')-1)*.75,0);
 async function floor(name,w,h){
- const out=path.join(shots,name+'.html'),{prepared}=await bake(hall(name,w,h,true),out,{quiet:true}),{prepared:plain}=await bake(hall(name+'-plain',w,h,false),path.join(shots,name+'-plain.html'),{quiet:true});
+ const out=path.join(shots,name+'.html'),{prepared}=await bake(hall(name,w,h,true),out,{quiet:true,cacheAs:'stamp-'+name}),{prepared:plain}=await bake(hall(name+'-plain',w,h,false),path.join(shots,name+'-plain.html'),{quiet:true,cacheAs:'stamp-'+name+'-plain'});
  const S=prepared.stamps?.w,own=Object.entries(prepared.records).filter(([,r])=>r.b).map(([id])=>id);
  check(name+': repeated artwork is stored once and placed',S?.pics.length>4&&S.ops.length>S.pics.length*3&&own.length>0,S&&S.pics.length+' pictures, '+S.ops.length+' placements, '+own.length+' floor pictures');
  check(name+': smaller than painting each one',bytes(prepared)<bytes(plain)*.75,Math.round(bytes(prepared)/1024)+' KB instead of '+Math.round(bytes(plain)/1024)+' KB');
