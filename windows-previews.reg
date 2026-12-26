@@ -1,8 +1,8 @@
 Windows Registry Editor Version 5.00
 
-; Shows the picture inside every BDB map (.bdb) in Explorer and in file dialogs. Double-click this file once per computer.
-; It only tells Windows to use its own picture reader for .bdb files, for your account. Nothing is installed.
-; To undo it, delete the key HKEY_CURRENT_USER\Software\Classes\.bdb
+; Shows the picture inside every BWB map (.bwb) in Explorer and in file dialogs. Double-click this file once per computer.
+; It only tells Windows to use its own picture reader for .bwb files, for your account. Nothing is installed.
+; To undo it, delete the key HKEY_CURRENT_USER\Software\Classes\.bwb
 
-[HKEY_CURRENT_USER\Software\Classes\.bdb\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}]
+[HKEY_CURRENT_USER\Software\Classes\.bwb\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}]
 @="{C7657C4A-9F68-40fa-A4DF-96BC08EB3551}"

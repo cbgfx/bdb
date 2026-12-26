@@ -1,0 +1,1074 @@
+{
+ "synonyms": {
+  "counter": [
+   "shopCounter",
+   "tavernCounter"
+  ],
+  "merchant": [
+   "shopCounter",
+   "pedlarCart",
+   "marketStall"
+  ],
+  "bakery": [
+   "shopCounter",
+   "goodsShelf",
+   "stoneOven",
+   "breadLoaves"
+  ],
+  "fishmonger": [
+   "fishSlab"
+  ],
+  "tailor": [
+   "tailorTable",
+   "dressForm",
+   "fabricRolls",
+   "clothesRack"
+  ],
+  "clothes": [
+   "clothesRack",
+   "dressForm",
+   "wardrobe"
+  ],
+  "mannequin": [
+   "dressForm"
+  ],
+  "fabric": [
+   "fabricRolls"
+  ],
+  "cloth": [
+   "fabricRolls"
+  ],
+  "jeweller": [
+   "displayCase",
+   "goodsShelf"
+  ],
+  "jewelry": [
+   "displayCase"
+  ],
+  "showcase": [
+   "displayCase"
+  ],
+  "cobbler": [
+   "cobblerBench"
+  ],
+  "boots": [
+   "cobblerBench"
+  ],
+  "safe": [
+   "strongbox"
+  ],
+  "vault": [
+   "strongbox"
+  ],
+  "wand": [
+   "wandStand"
+  ],
+  "instrument": [
+   "instrumentRack"
+  ],
+  "lute": [
+   "instrumentRack"
+  ],
+  "florist": [
+   "flowerStand"
+  ],
+  "grain": [
+   "grainBins"
+  ],
+  "awning": [
+   "shopAwning",
+   "marketStall"
+  ],
+  "cart": [
+   "pedlarCart"
+  ],
+  "wagon": [
+   "pedlarCart"
+  ],
+  "toilet": [
+   "privySeat",
+   "garderobe",
+   "chamberPot"
+  ],
+  "latrine": [
+   "privySeat",
+   "garderobe"
+  ],
+  "outhouse": [
+   "privySeat"
+  ],
+  "loo": [
+   "privySeat",
+   "garderobe"
+  ],
+  "bath": [
+   "woodenTub",
+   "copperTub",
+   "bathPool",
+   "bathStool",
+   "bathBoiler"
+  ],
+  "bathtub": [
+   "woodenTub",
+   "copperTub"
+  ],
+  "tub": [
+   "woodenTub",
+   "copperTub"
+  ],
+  "sink": [
+   "washstand"
+  ],
+  "basin": [
+   "washstand",
+   "scryingBasin"
+  ],
+  "towel": [
+   "towelRack"
+  ],
+  "bucket": [
+   "bathStool"
+  ],
+  "carpet": [
+   "ornateRug",
+   "rug",
+   "carpetRunner",
+   "furPelt",
+   "rugRolls"
+  ],
+  "pelt": [
+   "furPelt"
+  ],
+  "hide": [
+   "furPelt"
+  ],
+  "cog": [
+   "gear"
+  ],
+  "cogwheel": [
+   "gear"
+  ],
+  "winch": [
+   "windlass"
+  ],
+  "pulley": [
+   "snatchBlock"
+  ],
+  "lift": [
+   "elevatorPlatform"
+  ],
+  "elevator": [
+   "elevatorPlatform"
+  ],
+  "boat": [
+   "brokenRowboat",
+   "raft",
+   "astralVessel"
+  ],
+  "ship": [
+   "astralVessel",
+   "shipHelm",
+   "stockAnchor"
+  ],
+  "wheel": [
+   "shipHelm"
+  ],
+  "helm": [
+   "shipHelm",
+   "spelljammingHelm"
+  ],
+  "rope": [
+   "hempCoil"
+  ],
+  "jetty": [
+   "pierDeck",
+   "pierEnd"
+  ],
+  "dock": [
+   "pierDeck",
+   "pierEnd",
+   "mooringBitts"
+  ],
+  "wharf": [
+   "pierDeck",
+   "pierEnd",
+   "mooringBitts"
+  ],
+  "net": [
+   "fishingNet"
+  ],
+  "bar": [
+   "tavernCounter",
+   "barStool",
+   "liquorStand"
+  ],
+  "keg": [
+   "smallAleKeg",
+   "cradledKeg",
+   "tappedTavernKeg"
+  ],
+  "barrel": [
+   "uprightBarrel",
+   "weatheredBarrel",
+   "largeBeerCask"
+  ],
+  "cask": [
+   "largeBeerCask"
+  ],
+  "mug": [
+   "tankardCluster"
+  ],
+  "beer": [
+   "largeBeerCask",
+   "tankardCluster"
+  ],
+  "ale": [
+   "smallAleKeg",
+   "tankardCluster"
+  ],
+  "wine": [
+   "wineBottles"
+  ],
+  "gambling": [
+   "diceCards"
+  ],
+  "sign": [
+   "tavernSign",
+   "noticeBoard",
+   "shopSign"
+  ],
+  "quest": [
+   "noticeBoard"
+  ],
+  "shop": [
+   "marketStall",
+   "shopCounter",
+   "goodsShelf",
+   "displayTable"
+  ],
+  "stall": [
+   "marketStall",
+   "displayTable",
+   "pedlarCart"
+  ],
+  "tent": [
+   "militaryTent"
+  ],
+  "well": [
+   "drawWell"
+  ],
+  "fireplace": [
+   "hearth",
+   "cookingHearth"
+  ],
+  "chimney": [
+   "chimneyTop"
+  ],
+  "oven": [
+   "stoneOven"
+  ],
+  "ladder": [
+   "rungLadder"
+  ],
+  "bridge": [
+   "ropeBridge",
+   "bridgeSpan",
+   "drawbridge",
+   "collapsibleBridge"
+  ],
+  "arch": [
+   "elvenArch",
+   "masonryArch"
+  ],
+  "column": [
+   "pillar"
+  ],
+  "door": [
+   "stormDoor",
+   "doorLeaf",
+   "swingDoor",
+   "stoneDoor",
+   "timberDoorway",
+   "grandFrame"
+  ],
+  "gate": [
+   "barredGate",
+   "portcullis",
+   "cityGateDoor"
+  ],
+  "trapdoor": [
+   "floorHatch"
+  ],
+  "hatch": [
+   "floorHatch"
+  ],
+  "roof": [
+   "thatchRoof",
+   "hippedRoof",
+   "conicalRoof"
+  ],
+  "stair": [
+   "stairs",
+   "spiralStair"
+  ],
+  "jail": [
+   "ironCage",
+   "floorManacles",
+   "barredGate"
+  ],
+  "cell": [
+   "ironCage",
+   "floorManacles",
+   "barredGate"
+  ],
+  "cage": [
+   "ironCage"
+  ],
+  "shackle": [
+   "floorManacles"
+  ],
+  "chain": [
+   "linkedChain",
+   "floorManacles"
+  ],
+  "pillory": [
+   "woodenStocks"
+  ],
+  "torture": [
+   "woodenStocks",
+   "floorManacles"
+  ],
+  "table": [
+   "roundTable",
+   "longTable",
+   "sideTable",
+   "banquetTable"
+  ],
+  "seat": [
+   "fancyChair",
+   "armchair",
+   "couch",
+   "chair",
+   "bench",
+   "stool"
+  ],
+  "screen": [
+   "roomDivider"
+  ],
+  "closet": [
+   "wardrobe"
+  ],
+  "bookshelf": [
+   "bookcase"
+  ],
+  "shelf": [
+   "bookcase",
+   "apothecaryShelf",
+   "goodsShelf"
+  ],
+  "desk": [
+   "writingDesk"
+  ],
+  "map": [
+   "mapTable"
+  ],
+  "banner": [
+   "royalBanner",
+   "templeBanner",
+   "bannerPole"
+  ],
+  "gold": [
+   "coinScatter",
+   "treasurePile"
+  ],
+  "hoard": [
+   "treasurePile"
+  ],
+  "loot": [
+   "treasurePile",
+   "chest",
+   "coinScatter"
+  ],
+  "blood": [
+   "bloodstain"
+  ],
+  "box": [
+   "crate"
+  ],
+  "basket": [
+   "wovenBasket",
+   "produceBasket"
+  ],
+  "jar": [
+   "ceramicJars",
+   "reagentJar"
+  ],
+  "potion": [
+   "potionCluster"
+  ],
+  "cauldron": [
+   "cauldronBase"
+  ],
+  "web": [
+   "orbWeb",
+   "cobweb"
+  ],
+  "spider": [
+   "orbWeb",
+   "cobweb"
+  ],
+  "coffin": [
+   "sarcophagus"
+  ],
+  "tomb": [
+   "sarcophagus",
+   "brokenTomb"
+  ],
+  "grave": [
+   "gravestone"
+  ],
+  "corpse": [
+   "skeleton",
+   "carcass"
+  ],
+  "fire": [
+   "campfirePit",
+   "hearth",
+   "brazier"
+  ],
+  "campfire": [
+   "campfirePit"
+  ],
+  "lamp": [
+   "oilLamp",
+   "magicLamp"
+  ],
+  "candle": [
+   "candles",
+   "candelabra"
+  ],
+  "portal": [
+   "portalRing",
+   "portalDoorway",
+   "colorPool"
+  ],
+  "telescope": [
+   "orrery"
+  ],
+  "astrolabe": [
+   "orrery"
+  ],
+  "ice": [
+   "iceSheet",
+   "iceBlock",
+   "icePillar",
+   "icicles",
+   "liquidGround"
+  ],
+  "snow": [
+   "snowPath",
+   "snowdrift",
+   "sled",
+   "snowshoes",
+   "skis",
+   "wayCairn"
+  ],
+  "frozen": [
+   "iceSheet",
+   "icePillar",
+   "icicles"
+  ],
+  "pond": [
+   "iceSheet"
+  ],
+  "sledge": [
+   "sled"
+  ],
+  "porch": [
+   "stormPorch"
+  ],
+  "landmark": [
+   "wayCairn"
+  ],
+  "lava": [
+   "liquidGround"
+  ],
+  "water": [
+   "liquidGround"
+  ],
+  "tile": [
+   "ringTiles",
+   "cosmatiPanel"
+  ],
+  "marble": [
+   "veinedMarble"
+  ],
+  "wood": [
+   "planks",
+   "woodpile",
+   "log"
+  ],
+  "floor": [
+   "flagstones",
+   "planks",
+   "cobbles",
+   "veinedMarble"
+  ],
+  "mushroom": [
+   "giantMushroom"
+  ],
+  "grass": [
+   "tallGrass",
+   "meadow"
+  ],
+  "boulder": [
+   "boulders",
+   "rock"
+  ],
+  "rubble": [
+   "brokenMasonry",
+   "collapsedStonework"
+  ],
+  "cannon": [
+   "deckBallista"
+  ],
+  "siege": [
+   "deckBallista"
+  ],
+  "weapon": [
+   "weaponRack",
+   "deckBallista"
+  ],
+  "crown": [
+   "crownDisplay"
+  ],
+  "runner": [
+   "carpetRunner"
+  ],
+  "platform": [
+   "dais",
+   "movingPlatform"
+  ],
+  "feast": [
+   "banquetTable"
+  ],
+  "asteroid": [
+   "astralRock"
+  ],
+  "island": [
+   "astralRock"
+  ],
+  "sofa": [
+   "couch"
+  ],
+  "settee": [
+   "couch"
+  ],
+  "lounger": [
+   "chaiseLongue"
+  ],
+  "chaise": [
+   "chaiseLongue"
+  ],
+  "recliner": [
+   "armchair",
+   "chaiseLongue"
+  ],
+  "footstool": [
+   "ottoman"
+  ],
+  "pouf": [
+   "ottoman",
+   "cushion"
+  ],
+  "furniture": [
+   "couch",
+   "armchair",
+   "chaiseLongue",
+   "fancyChair"
+  ],
+  "rug": [
+   "ornateRug",
+   "rug",
+   "carpetRunner",
+   "furPelt"
+  ],
+  "food": [
+   "foodPlatter",
+   "breadLoaves",
+   "cheeseWheel",
+   "produceBasket",
+   "meatFishPlatter",
+   "servingTray",
+   "banquetTable",
+   "cuttingBoard",
+   "marketStall"
+  ],
+  "meal": [
+   "foodPlatter",
+   "servingTray",
+   "meatFishPlatter",
+   "longTable",
+   "roundTable"
+  ],
+  "bread": [
+   "breadLoaves",
+   "marketStall"
+  ],
+  "fruit": [
+   "produceBasket",
+   "marketStall"
+  ],
+  "vegetable": [
+   "produceBasket",
+   "cuttingBoard"
+  ],
+  "fish": [
+   "meatFishPlatter",
+   "foodPlatter",
+   "marketStall",
+   "fishSlab"
+  ],
+  "meat": [
+   "meatFishPlatter",
+   "foodPlatter",
+   "marketStall",
+   "meatRail"
+  ],
+  "chicken": [
+   "foodPlatter",
+   "meatFishPlatter"
+  ],
+  "sausage": [
+   "meatFishPlatter"
+  ],
+  "butcher": [
+   "marketStall",
+   "meatFishPlatter",
+   "meatRail",
+   "shopCounter"
+  ],
+  "baker": [
+   "marketStall",
+   "stoneOven",
+   "breadLoaves",
+   "shopCounter",
+   "goodsShelf"
+  ],
+  "sword": [
+   "weaponRack",
+   "campRack"
+  ],
+  "backpack": [
+   "abandonedGear"
+  ],
+  "inn": [
+   "tavernSign"
+  ],
+  "toll": [
+   "tollTable",
+   "guardBooth",
+   "brassScale"
+  ],
+  "beacon": [
+   "signalBeacon"
+  ],
+  "bell": [
+   "alarmBell"
+  ],
+  "hoarding": [
+   "timberHoarding"
+  ],
+  "loophole": [
+   "arrowSlit"
+  ],
+  "spear": [
+   "spearRack",
+   "weaponRack"
+  ]
+ },
+ "settings": {
+  "store": {
+   "also": [
+    "merchant",
+    "boutique",
+    "bazaar",
+    "market"
+   ],
+   "assets": "shopCounter goodsShelf displayTable displayCase fabricRolls clothesRack dressForm tailorTable cobblerBench meatRail fishSlab grainBins flowerStand strongbox wandStand rugRolls instrumentRack shopSign shopAwning pedlarCart marketStall apothecaryShelf bookcase scrollRack brassScale weaponRack armourStand toolRack crate sack uprightBarrel wovenBasket produceBasket chest wallMirror stool planks window"
+  },
+  "tavern": {
+   "also": [
+    "pub",
+    "alehouse"
+   ],
+   "assets": "tavernCounter barStool liquorStand cradledKeg tappedTavernKeg smallAleKeg largeBeerCask uprightBarrel weatheredBarrel tankardCluster wineBottles servingTray foodPlatter diceCards noticeBoard tavernSign roundTable longTable chair bench stool hearth candles oilLamp planks rug crate brokenFurniture bottleCluster banquetTable armchair ornateRug",
+   "needs": [
+    "tavernCounter|shopCounter",
+    "liquorStand|cradledKeg|tappedTavernKeg|largeBeerCask",
+    "roundTable|longTable|banquetTable",
+    "chair|bench|stool|barStool",
+    "hearth|cookingHearth|campfirePit|brazier|fireBowl"
+   ]
+  },
+  "inn": {
+   "also": [
+    "guesthouse",
+    "hostel"
+   ],
+   "assets": "washstand chamberPot woodenTub copperTub towelRack privySeat armchair ornateRug bed doubleBed bunkBed fourPosterBed wardrobe dresser cabinet sideTable wallMirror roomDivider rug furPelt cushion chair stool chest hearth oilLamp candles window doorLeaf stairs planks tavernCounter barStool roundTable tavernSign noticeBoard uprightBarrel",
+   "needs": [
+    "bed|doubleBed|fourPosterBed|bunkBed|bedroll",
+    "washstand|waterButt|chamberPot"
+   ]
+  },
+  "kitchen": {
+   "also": [
+    "pantry",
+    "cellar"
+   ],
+   "assets": "cookingHearth stoneOven cuttingBoard potsPans breadLoaves cheeseWheel meatFishPlatter produceBasket spiceJars longTable sack crate uprightBarrel wovenBasket ceramicJars driedHerbs waterButt woodpile",
+   "needs": [
+    "cookingHearth|hearth|stoneOven|campfirePit",
+    "cuttingBoard|longTable"
+   ]
+  },
+  "prison": {
+   "also": [
+    "jail",
+    "dungeon",
+    "gaol"
+   ],
+   "assets": "barRow barGate gateRail ironCage floorManacles woodenStocks barredGate portcullis linkedChain bench bunkBed bedroll bones skeleton bloodstain cobweb rubble floorHatch wallTorch floorCrack flagstones concealedPit weaponRack",
+   "needs": [
+    "barredGate|ironCage|portcullis|barRow|containmentCage"
+   ]
+  },
+  "winter": {
+   "also": [
+    "arctic",
+    "snow",
+    "tundra",
+    "frost",
+    "polar"
+   ],
+   "assets": "snowPath iceSheet snowdrift icicles iceBlock icePillar stormPorch stormDoor sled skis snowshoes wayCairn woodpile furPelt hearth tree deadTree rockOutcrop"
+  },
+  "elven hall": {
+   "also": [
+    "elven",
+    "elvish",
+    "rivendell",
+    "lothlorien"
+   ],
+   "assets": "elvenWalls elvenWindow elvenArch hangingVines treePlatform ropeBridge livingRoots scrollGrille scrollRail leafRunner leafDais rootThrone elvenStatue edgePlanter elvenColumn stemLamp elvenBench elvenTable elvenChair elvenBed elvenHarp moonPool elvenDoor veinedMarble flowers fern vines willow"
+  },
+  "throne room": {
+   "also": [
+    "palace",
+    "castle",
+    "court",
+    "royal",
+    "noble"
+   ],
+   "assets": "grandFrame castleWall castleTower castlePier throne dais carpetRunner royalBanner crownDisplay ropeBarrier banquetTable veinedMarble cosmatiPanel ringTiles rug tapestry statue pillar masonryArch standingTorch candelabra fireBowl gargoyle armourStand longTable chair stairs templeBanner treasurePile windowGlass fancyChair ornateRug couch ottoman rootThrone leafDais leafRunner elvenStatue",
+   "needs": [
+    "throne|rootThrone"
+   ]
+  },
+  "bedroom": {
+   "also": [
+    "manor",
+    "house"
+   ],
+   "assets": "washstand chamberPot woodenTub copperTub towelRack privySeat chaiseLongue armchair ornateRug ottoman bed doubleBed fourPosterBed wardrobe dresser cabinet sideTable wallMirror roomDivider rug furPelt cushion tapestry chair writingDesk bookcase chest candles oilLamp hearth window planks elvenBed",
+   "needs": [
+    "bed|doubleBed|fourPosterBed|bunkBed|bedroll|elvenBed"
+   ]
+  },
+  "library": {
+   "also": [
+    "study",
+    "archive"
+   ],
+   "assets": "armchair ornateRug bookcase bookStack globe inkQuill lectern mapTable openBook orrery scrollRack writingDesk papers chair rug candelabra oilLamp floatingTome",
+   "needs": [
+    "bookcase|scrollRack|bookStack"
+   ]
+  },
+  "observatory": {
+   "also": [],
+   "assets": "orrery globe mapTable openBook scrollRack writingDesk crystal arcaneMirror scryingBasin orbPedestal magicLamp cosmatiPanel stairs papers brassScale"
+  },
+  "astral": {
+   "also": [
+    "space",
+    "spelljammer",
+    "void"
+   ],
+   "assets": "colorPool astralRock spelljammingHelm starLantern deckBallista astralVessel shipHelm stockAnchor mooringBitts pierDeck pierEnd hempCoil orrery crystal arcaneConduit energyReceptacle portalRing portalDoorway arcaneFracture obelisk magicLamp rockOutcrop"
+  },
+  "harbour": {
+   "also": [
+    "harbor",
+    "port",
+    "docks",
+    "ship"
+   ],
+   "assets": "pierDeck pierEnd mooringBitts hempCoil stockAnchor fishingNet brokenRowboat raft shipHelm astralVessel crate uprightBarrel weatheredBarrel sack windlass snatchBlock planks lantern deckBallista starLantern"
+  },
+  "town": {
+   "also": [
+    "village",
+    "market",
+    "street",
+    "city"
+   ],
+   "assets": "marketStall drawWell cobbles street streetHouses dirtPath fence cottageWalls timberWalls timberDoorway thatchRoof hippedRoof conicalRoof chimneyTop noticeBoard tavernSign lantern waterButt woodpile gardenBed produceBasket crate sack flowers tree bush"
+  },
+  "home": {
+   "also": [
+    "residence",
+    "cottage",
+    "dwelling",
+    "farmhouse"
+   ],
+   "assets": "bed doubleBed bedroll hearth cookingHearth roundTable longTable chair stool bench cabinet dresser wardrobe chest washstand chamberPot potsPans woodpile waterButt rug window candles oilLamp gardenBed",
+   "needs": [
+    "bed|doubleBed|fourPosterBed|bunkBed|bedroll|elvenBed",
+    "hearth|cookingHearth|campfirePit|brazier",
+    "roundTable|longTable|sideTable|bench|elvenTable",
+    "chair|stool|bench|cushion|elvenChair|elvenBench",
+    "chest|wardrobe|cabinet|dresser"
+   ]
+  },
+  "bakery": {
+   "also": [
+    "baker"
+   ],
+   "assets": "stoneOven breadLoaves grainBins sack longTable shopCounter goodsShelf displayTable cuttingBoard woodpile waterButt shopSign shopAwning uprightBarrel wovenBasket",
+   "needs": [
+    "stoneOven",
+    "sack|grainBins",
+    "longTable|displayTable|cuttingBoard",
+    "shopCounter|marketStall"
+   ]
+  },
+  "butcher shop": {
+   "also": [
+    "butcher"
+   ],
+   "assets": "meatRail cuttingBoard shopCounter meatFishPlatter longTable shopSign uprightBarrel waterButt bloodstain",
+   "needs": [
+    "meatRail",
+    "cuttingBoard|longTable",
+    "shopCounter|marketStall"
+   ]
+  },
+  "fish shop": {
+   "also": [
+    "fishmonger"
+   ],
+   "assets": "fishSlab shopCounter fishingNet uprightBarrel wovenBasket shopSign waterButt",
+   "needs": [
+    "fishSlab",
+    "shopCounter|marketStall"
+   ]
+  },
+  "tailor shop": {
+   "also": [
+    "tailor",
+    "dressmaker"
+   ],
+   "assets": "tailorTable fabricRolls dressForm clothesRack shopCounter wallMirror roomDivider shopSign stool window",
+   "needs": [
+    "tailorTable",
+    "fabricRolls",
+    "dressForm|clothesRack",
+    "shopCounter"
+   ]
+  },
+  "cobbler shop": {
+   "also": [
+    "cobbler",
+    "shoemaker"
+   ],
+   "assets": "cobblerBench shopCounter goodsShelf stool shopSign",
+   "needs": [
+    "cobblerBench",
+    "shopCounter|goodsShelf"
+   ]
+  },
+  "jeweller shop": {
+   "also": [
+    "jeweller",
+    "goldsmith"
+   ],
+   "assets": "displayCase strongbox shopCounter brassScale writingDesk stool shopSign ingotStack",
+   "needs": [
+    "displayCase",
+    "strongbox",
+    "shopCounter"
+   ]
+  },
+  "bookshop": {
+   "also": [
+    "bookseller"
+   ],
+   "assets": "bookcase goodsShelf displayTable shopCounter bookStack scrollRack lectern shopSign",
+   "needs": [
+    "bookcase|goodsShelf",
+    "shopCounter"
+   ]
+  },
+  "magic shop": {
+   "also": [
+    "enchanter"
+   ],
+   "assets": "wandStand displayCase goodsShelf shopCounter scrollRack potionCluster magicLamp crystal shopSign",
+   "needs": [
+    "wandStand|displayCase",
+    "goodsShelf|scrollRack",
+    "shopCounter"
+   ]
+  },
+  "apothecary": {
+   "also": [
+    "herbalist"
+   ],
+   "assets": "apothecaryShelf alchemistBench mortarPestle driedHerbs potionCluster shopCounter brassScale reagentJar shopSign",
+   "needs": [
+    "apothecaryShelf",
+    "alchemistBench|mortarPestle",
+    "shopCounter"
+   ]
+  },
+  "gatehouse": {
+   "also": [
+    "gate"
+   ],
+   "assets": "portcullis castleWall castleTower castlePier windlass drawbridge weaponRack wallTorch standingTorch bench noticeBoard guideRail linkedChain royalBanner sandbagWall uprightBarrel cityGateDoor guardBooth tollTable arrowSlit timberHoarding signalBeacon alarmBell spearRack arrowBarrel bannerPole murderHole",
+   "needs": [
+    "portcullis|barredGate|drawbridge",
+    "windlass|leverArm"
+   ]
+  },
+  "smithy": {
+   "also": [
+    "forge",
+    "blacksmith",
+    "workshop"
+   ],
+   "assets": "anvil forge bellows quenchTrough grindingWheel ingotStack scrapMetal smithTools smithWorkbench toolRack weaponRack armourStand coals",
+   "needs": [
+    "forge",
+    "anvil",
+    "quenchTrough|waterButt|woodenTub",
+    "bellows",
+    "smithWorkbench",
+    "toolRack|smithTools",
+    "ingotStack|scrapMetal"
+   ]
+  },
+  "laboratory": {
+   "also": [
+    "alchemist",
+    "lab"
+   ],
+   "assets": "alchemistBench alembicStill apothecaryShelf arcaneApparatus brassScale brokenApparatus cauldronBase driedHerbs examTable mortarPestle potionCluster reagentJar reagentSpill bookcase",
+   "needs": [
+    "alchemistBench"
+   ]
+  },
+  "wizard tower": {
+   "also": [
+    "mage",
+    "sanctum"
+   ],
+   "assets": "arcanePillar arcaneConduit arcaneMirror containmentCage crystal energyReceptacle floatingTome glyphInlay obelisk orbPedestal portalDoorway portalRing ritualCircle ritualComponents runeStone scryingBasin spiralStair magicLamp bookcase orrery"
+  },
+  "temple": {
+   "also": [
+    "church",
+    "shrine",
+    "chapel"
+   ],
+   "assets": "altar incenseBurner offeringBowl pew prayerBench relicDisplay ritualCircle ritualVessels statue templeBanner wayShrine lectern pricketStand candelabra candles pillar masonryArch veinedMarble moonPool",
+   "needs": [
+    "altar|statue|offeringBowl|wayShrine"
+   ]
+  },
+  "crypt": {
+   "also": [
+    "tomb",
+    "graveyard",
+    "catacomb",
+    "necropolis"
+   ],
+   "assets": "bonePile bones brokenTomb canopicJars coffin funeraryWreath gravestone ledgerStone ossuaryNiche plaque sarcophagus skeleton skull cobweb urn sealPillar flagstones candles wallTorch"
+  },
+  "cave": {
+   "also": [
+    "cavern",
+    "underdark",
+    "mine"
+   ],
+   "assets": "caveGround caveIn cavePillar crystalCluster flowstone geode rimstonePool stalactites stalagmite boulders rock giantMushroom glowcaps puffballs shelfFungus mushrooms hempCoil rungLadder"
+  },
+  "forest": {
+   "also": [
+    "woods",
+    "wilderness",
+    "wood"
+   ],
+   "assets": "tree birch willow deadTree stump log fallenBranch roots leafLitter fern bush brambles tallGrass flowers mushrooms rock rockOutcrop dirtPath meadow animalNest carcass orbWeb livingRoots"
+  },
+  "swamp": {
+   "also": [
+    "marsh",
+    "bog"
+   ],
+   "assets": "reeds lilyPads willow deadTree mossCarpet mossPatch vines roots log raft liquidGround puffballs brokenRowboat"
+  },
+  "sewer": {
+   "also": [
+    "drain",
+    "undercity"
+   ],
+   "assets": "pipe valve sluiceGate liquidGround barredGate rungLadder floorHatch mossPatch bones cobweb brokenMasonry cobbles"
+  },
+  "camp": {
+   "also": [
+    "barracks",
+    "military",
+    "siege"
+   ],
+   "assets": "bedroll campfirePit campRack militaryTent sandbagWall spikedBarricade supplyCrate trainingDummy weaponRack armourStand bunkBed mapTable crate sack deckBallista spearRack arrowBarrel bannerPole signalBeacon"
+  },
+  "ruins": {
+   "also": [
+    "ruined",
+    "destroyed"
+   ],
+   "assets": "brokenMasonry collapsedStonework damagedFloor exposedFoundation splinteredBridge repairedWall brokenFurniture rubble floorCrack cobweb vines mossPatch brokenTomb"
+  },
+  "bathroom": {
+   "also": [
+    "bathhouse",
+    "washroom",
+    "privy",
+    "spa"
+   ],
+   "assets": "bathPool woodenTub copperTub bathBoiler bathStool washstand towelRack privySeat garderobe chamberPot roomDivider bench wallMirror"
+  },
+  "lounge": {
+   "also": [
+    "parlour",
+    "parlor",
+    "salon",
+    "boudoir"
+   ],
+   "assets": "couch armchair chaiseLongue ottoman fancyChair ornateRug hearth sideTable roundTable bookcase liquorStand wallMirror tapestry candelabra cushion orrery elvenBench elvenHarp"
+  }
+ }
+}

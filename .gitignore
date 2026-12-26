@@ -1,12 +1,12 @@
 # Local prototypes, scratch builds, and temporary outputs
 /prototypes
-.bdb-tested
+.bwb-tested
 *.tmp
 *.log
 
 # Browser profiles, test artifacts, and OS/editor caches
-bdb-shots/
-bdb-profile*/
+bwb-shots/
+bwb-profile*/
 .DS_Store
 Thumbs.db
 __pycache__/
@@ -22,8 +22,8 @@ __pycache__/
 /compendium/
 
 # Local modular artwork cache
-.bdb-cache/
+.bwb-cache/
 
 # Built runtime page (scripts/runtime.mjs) and packages
 /dist/
-*.bdb
+*.bwb

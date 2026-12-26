@@ -1,0 +1,2628 @@
+{
+ "schemaVersion": 1,
+ "note": "Why a place looks the way it does. Read by the author and the authoring scripts only (scripts/identity.mjs, find-asset.mjs, the map test); never packed into a map and never read by the runtime. Rules and method: references/identity.md. 'assets' names only what is NOT universal: no entry, or no key in it, means it suits everyone, everywhere.",
+ "defaults": {
+  "culture": [
+   "human"
+  ],
+  "geography": "temperate",
+  "context": []
+ },
+ "cultures": {
+  "universal": {
+   "summary": "No people in particular: only what anyone would own.",
+   "structure": "Whatever the ground and the purpose ask for.",
+   "craft": "Plain and sound.",
+   "ornament": "None that names a people.",
+   "layout": "By function alone.",
+   "palette": {},
+   "options": {},
+   "prefer": []
+  },
+  "human": {
+   "summary": "Practical and mixed: local material, many hands, rooms added as they were needed.",
+   "structure": "Timber and daub or coursed field stone, pitched roofs, casement windows.",
+   "craft": "Joined oak, plain iron straps. Good pieces stand beside mended ones.",
+   "ornament": "Painted signs, a rug, a banner on feast days. Trades show their goods rather than carve their walls.",
+   "layout": "Work along the walls, middle left free, tools within reach of whoever uses them. Nothing is quite symmetrical.",
+   "avoid": "A perfect grid of identical furniture.",
+   "palette": {
+    "wall": [
+     [
+      178,
+      158,
+      130
+     ],
+     [
+      164,
+      146,
+      124
+     ],
+     [
+      188,
+      166,
+      134
+     ],
+     [
+      154,
+      140,
+      124
+     ]
+    ],
+    "floor": [
+     [
+      126,
+      113,
+      108
+     ],
+     [
+      116,
+      106,
+      108
+     ],
+     [
+      134,
+      119,
+      108
+     ],
+     [
+      108,
+      99,
+      106
+     ]
+    ],
+    "wood": [
+     [
+      134,
+      88,
+      50
+     ],
+     [
+      122,
+      78,
+      44
+     ],
+     [
+      146,
+      98,
+      58
+     ]
+    ],
+    "cloth": [
+     "crimson",
+     "blue",
+     "green"
+    ]
+   },
+   "options": {
+    "swingDoor": {
+     "variant": "braced oak"
+    },
+    "timberDoorway": {
+     "variant": "oak"
+    },
+    "shopCounter": {
+     "wood": "oak"
+    },
+    "goodsShelf": {
+     "wood": "oak"
+    },
+    "wallTorch": {
+     "metal": "iron"
+    },
+    "statue": {
+     "figure": "warrior",
+     "stone": "grey"
+    }
+   },
+   "prefer": [
+    "timberWalls",
+    "thatchRoof",
+    "window",
+    "hearth",
+    "tavernSign"
+   ]
+  },
+  "elf": {
+   "summary": "Built with the place and meant to outlast it: slender, open, grown rather than stacked.",
+   "structure": "Living wood led into shape: walls of carved honey timber with rounded corners (elvenWalls), braided roots and trunks that carry the roof (livingRoots), tall windows (elvenWindow) and arches without doors (elvenArch), floors that open over the trees through gilded tracery (scrollGrille). In a valley or a city the same lines in pale stone (tone pale).",
+   "craft": "Long unbroken curves, joints hidden. Gilded scrollwork as railing, inlay and grille; green tiles laid like leaves.",
+   "ornament": "The structure is the ornament: a scroll that holds a railing, a root that becomes a seat. Living plants line the edges, indoors too.",
+   "layout": "One long clear approach to a round place at the end. Open sides towards trees or water, planting along the edge, figures widely and evenly set. Rooms flow into each other. High in the trees: round decks about the trunks (treePlatform) joined by rope bridges.",
+   "avoid": "Leaves stuck on ordinary furniture; clutter; heavy iron; square corners.",
+   "palette": {
+    "wall": [
+     [
+      188,
+      134,
+      82
+     ],
+     [
+      176,
+      122,
+      74
+     ],
+     [
+      200,
+      148,
+      94
+     ]
+    ],
+    "floor": [
+     [
+      204,
+      160,
+      110
+     ],
+     [
+      194,
+      150,
+      102
+     ],
+     [
+      214,
+      170,
+      118
+     ]
+    ],
+    "wood": [
+     [
+      186,
+      150,
+      104
+     ],
+     [
+      174,
+      138,
+      94
+     ],
+     [
+      198,
+      164,
+      118
+     ]
+    ],
+    "cloth": [
+     "green",
+     "blue",
+     "white"
+    ]
+   },
+   "options": {
+    "candelabra": {
+     "metal": "silver"
+    },
+    "statue": {
+     "figure": "robed",
+     "stone": "marble"
+    },
+    "throne": {
+     "color": "green",
+     "metal": "silver",
+     "frame": "wood"
+    },
+    "carpetRunner": {
+     "color": "green"
+    },
+    "washstand": {
+     "wood": "pale",
+     "china": "white"
+    },
+    "ornateRug": {
+     "tone": "forest",
+     "pattern": "blossom"
+    }
+   },
+   "prefer": [
+    "elvenWalls",
+    "elvenDoor",
+    "livingRoots",
+    "scrollGrille",
+    "leafRunner",
+    "edgePlanter",
+    "elvenColumn",
+    "stemLamp",
+    "elvenBench",
+    "elvenTable",
+    "elvenChair",
+    "elvenWindow",
+    "elvenArch",
+    "hangingVines"
+   ]
+  },
+  "dwarf": {
+   "home": "mountain",
+   "summary": "Built once, for good: mass, exact joints, and the work itself at the centre.",
+   "structure": "Great dressed blocks clamped with iron (greatWalls), low broad stone doors, square piers. Little or no window: light comes from fire.",
+   "craft": "Stone where others use wood, iron and bronze where others use nails. Edges chamfered, every joint tight.",
+   "ornament": "Pattern cut into the structure: a border, a step, an inlaid band. Trophies of craft, not of war.",
+   "layout": "Symmetrical about the hearth or forge, which stands free so that several can work round it. Stores in ordered rows. Room to pass two abreast.",
+   "avoid": "Beards, beer and runes as decoration; an axe on every wall; gloom for its own sake.",
+   "palette": {
+    "wall": [
+     [
+      118,
+      120,
+      130
+     ],
+     [
+      106,
+      108,
+      120
+     ],
+     [
+      130,
+      130,
+      138
+     ],
+     [
+      98,
+      102,
+      114
+     ]
+    ],
+    "floor": [
+     [
+      104,
+      104,
+      112
+     ],
+     [
+      94,
+      96,
+      106
+     ],
+     [
+      114,
+      112,
+      118
+     ],
+     [
+      88,
+      90,
+      100
+     ]
+    ],
+    "wood": [
+     [
+      92,
+      62,
+      42
+     ],
+     [
+      82,
+      54,
+      38
+     ],
+     [
+      102,
+      70,
+      48
+     ]
+    ],
+    "cloth": [
+     "crimson",
+     "blue"
+    ]
+   },
+   "options": {
+    "stoneDoor": {
+     "variant": "granite and iron"
+    },
+    "forge": {
+     "make": "monolith"
+    },
+    "anvil": {
+     "make": "block"
+    },
+    "smithWorkbench": {
+     "make": "stone"
+    },
+    "swingDoor": {
+     "variant": "riveted iron"
+    },
+    "wallTorch": {
+     "metal": "bronze"
+    },
+    "fireBowl": {
+     "stone": "dark"
+    },
+    "statue": {
+     "figure": "warrior",
+     "stone": "dark"
+    },
+    "throne": {
+     "metal": "gold",
+     "frame": "dark"
+    },
+    "pillar": {
+     "variant": "dressed"
+    },
+    "chair": {
+     "color": [
+      92,
+      62,
+      42
+     ]
+    },
+    "stool": {
+     "color": [
+      92,
+      62,
+      42
+     ]
+    },
+    "goodsShelf": {
+     "wood": "walnut"
+    },
+    "shopCounter": {
+     "wood": "walnut"
+    }
+   },
+   "prefer": [
+    "greatWalls",
+    "stoneDoor",
+    "fireBowl",
+    "pillar",
+    "strongbox",
+    "ingotStack"
+   ]
+  },
+  "orc": {
+   "summary": "Settled and strong: big shared rooms, raised by many hands to stand rough weather and hard use.",
+   "structure": "Whole trunks and heavy iron, thick walls, one great room with a fire in the middle.",
+   "craft": "Thick, plain, bolted; repaired openly and never hidden.",
+   "ornament": "Iron worked into beams and doors; hangings of heavy cloth with one bold device.",
+   "layout": "Everyone eats, works and argues in the same room; benches round the fire, sleeping places along the walls. Private rooms are few.",
+   "avoid": "Skulls, spikes and filth as shorthand; a camp where a town is meant.",
+   "palette": {
+    "wall": [
+     [
+      96,
+      72,
+      52
+     ],
+     [
+      86,
+      64,
+      46
+     ],
+     [
+      108,
+      82,
+      58
+     ]
+    ],
+    "floor": [
+     [
+      112,
+      98,
+      82
+     ],
+     [
+      102,
+      90,
+      76
+     ],
+     [
+      122,
+      106,
+      88
+     ]
+    ],
+    "wood": [
+     [
+      88,
+      58,
+      38
+     ],
+     [
+      78,
+      50,
+      34
+     ],
+     [
+      98,
+      66,
+      44
+     ]
+    ],
+    "cloth": [
+     "crimson",
+     "black"
+    ]
+   },
+   "options": {
+    "swingDoor": {
+     "variant": "riveted iron"
+    },
+    "furPelt": {
+     "color": [
+      72,
+      56,
+      48
+     ]
+    },
+    "bench": {},
+    "longTable": {}
+   },
+   "prefer": [
+    "campfirePit",
+    "longTable",
+    "bench",
+    "standingTorch",
+    "furPelt",
+    "brazier"
+   ]
+  },
+  "barbarian": {
+   "summary": "Clans who move, or could: what matters is carried, and what is carried is beautiful.",
+   "structure": "Hide over bent poles, turf and driftwood; a hall only where the clan gathers in winter.",
+   "craft": "Bone, horn, hide and deep-carved wood; lashings instead of nails.",
+   "ornament": "Carving on posts, prows and handles; woven belts and pelts. Each piece has an owner and a story.",
+   "layout": "A ring about the fire, places by standing, packs and gear by the door ready to go.",
+   "avoid": "Trophies in every corner; reading \"portable\" as \"poor\".",
+   "palette": {
+    "wall": [
+     [
+      150,
+      122,
+      88
+     ],
+     [
+      138,
+      110,
+      80
+     ],
+     [
+      162,
+      134,
+      98
+     ]
+    ],
+    "floor": [
+     [
+      118,
+      100,
+      76
+     ],
+     [
+      108,
+      92,
+      70
+     ],
+     [
+      128,
+      110,
+      84
+     ]
+    ],
+    "wood": [
+     [
+      134,
+      100,
+      66
+     ],
+     [
+      122,
+      90,
+      60
+     ],
+     [
+      146,
+      112,
+      76
+     ]
+    ],
+    "cloth": [
+     "crimson",
+     "cream"
+    ]
+   },
+   "options": {
+    "militaryTent": {
+     "style": "patched"
+    },
+    "furPelt": {
+     "color": [
+      164,
+      132,
+      98
+     ]
+    },
+    "bedroll": {}
+   },
+   "prefer": [
+    "militaryTent",
+    "furPelt",
+    "campfirePit",
+    "bedroll",
+    "campRack",
+    "log"
+   ]
+  },
+  "gnome": {
+   "summary": "Everything does two things, and one of them is new: a house is a workshop with beds.",
+   "structure": "Small rooms on many levels, brick and copper pipe, round windows wherever light is wanted.",
+   "craft": "Fine metalwork, screws and hinges in plain sight, everything adjustable.",
+   "ornament": "The mechanism is the ornament. Colour marks what a thing does.",
+   "layout": "Benches under light, parts sorted in reach, a clear path to the machine in the middle; half-finished work set aside on purpose.",
+   "avoid": "Cogs glued to furniture that does not move; chaos with no order beneath it.",
+   "palette": {
+    "wall": [
+     [
+      168,
+      112,
+      84
+     ],
+     [
+      156,
+      102,
+      78
+     ],
+     [
+      180,
+      122,
+      92
+     ]
+    ],
+    "floor": [
+     [
+      142,
+      120,
+      98
+     ],
+     [
+      132,
+      112,
+      92
+     ],
+     [
+      152,
+      130,
+      106
+     ]
+    ],
+    "wood": [
+     [
+      158,
+      108,
+      64
+     ],
+     [
+      146,
+      98,
+      58
+     ],
+     [
+      170,
+      120,
+      74
+     ]
+    ],
+    "cloth": [
+     "ochre",
+     "emerald",
+     "cobalt"
+    ]
+   },
+   "options": {
+    "magicLamp": {
+     "color": "azure"
+    },
+    "snatchBlock": {
+     "variant": "bronze fittings"
+    },
+    "elevatorPlatform": {
+     "variant": "bronze fittings"
+    },
+    "copperTub": {
+     "metal": "copper"
+    },
+    "ingotStack": {
+     "tone": [
+      166,
+      116,
+      58
+     ]
+    }
+   },
+   "prefer": [
+    "pipe",
+    "valve",
+    "gear",
+    "orrery",
+    "magicLamp",
+    "toolRack",
+    "writingDesk"
+   ]
+  },
+  "halfling": {
+   "summary": "Comfort first: low, warm, well stocked, and always a seat for one more.",
+   "structure": "Low houses dug into a bank or under deep thatch, rounded doors, small deep windows.",
+   "craft": "Turned wood, good crockery, patched and polished for generations.",
+   "ornament": "Flowers, quilts, a full shelf. Nothing kept only to impress.",
+   "layout": "Kitchen at the heart, chairs close together, pantry bigger than the parlour. Shelves low enough to reach.",
+   "avoid": "Doll houses; making everything food.",
+   "palette": {
+    "wall": [
+     [
+      204,
+      190,
+      160
+     ],
+     [
+      196,
+      182,
+      152
+     ],
+     [
+      212,
+      198,
+      168
+     ]
+    ],
+    "floor": [
+     [
+      150,
+      120,
+      88
+     ],
+     [
+      140,
+      110,
+      80
+     ],
+     [
+      160,
+      130,
+      96
+     ]
+    ],
+    "wood": [
+     [
+      168,
+      118,
+      70
+     ],
+     [
+      156,
+      108,
+      64
+     ],
+     [
+      180,
+      130,
+      80
+     ]
+    ],
+    "cloth": [
+     "green",
+     "gold",
+     "cream"
+    ]
+   },
+   "options": {
+    "timberDoorway": {
+     "variant": "oak"
+    },
+    "doubleBed": {
+     "color": [
+      92,
+      110,
+      66
+     ]
+    },
+    "armchair": {
+     "color": "green"
+    },
+    "washstand": {
+     "wood": "pale",
+     "china": "blue"
+    }
+   },
+   "prefer": [
+    "thatchRoof",
+    "gardenBed",
+    "hearth",
+    "stoneOven",
+    "flowers",
+    "fence"
+   ]
+  },
+  "drow": {
+   "home": "underdark",
+   "summary": "Elegance under pressure: refined, watched, and lit no more than it must be.",
+   "structure": "Carved out of dark stone, tall narrow openings, galleries that overlook every approach.",
+   "craft": "Polished black stone, silver thread, blades and glass of the finest make.",
+   "ornament": "Sharp repeating lines, violet light in small points, silk.",
+   "layout": "Ranks made visible: who sits higher, who is seen entering. More than one way out.",
+   "avoid": "Spiders on everything; making every room a torture chamber.",
+   "palette": {
+    "wall": [
+     [
+      66,
+      60,
+      80
+     ],
+     [
+      58,
+      54,
+      72
+     ],
+     [
+      74,
+      68,
+      88
+     ]
+    ],
+    "floor": [
+     [
+      58,
+      54,
+      70
+     ],
+     [
+      52,
+      48,
+      64
+     ],
+     [
+      66,
+      60,
+      78
+     ]
+    ],
+    "wood": [
+     [
+      70,
+      48,
+      56
+     ],
+     [
+      62,
+      42,
+      50
+     ],
+     [
+      78,
+      54,
+      62
+     ]
+    ],
+    "cloth": [
+     "violet",
+     "black"
+    ]
+   },
+   "options": {
+    "candelabra": {
+     "metal": "silver"
+    },
+    "statue": {
+     "figure": "robed",
+     "stone": "dark"
+    },
+    "throne": {
+     "color": "violet",
+     "metal": "silver",
+     "frame": "dark"
+    },
+    "carpetRunner": {
+     "color": "violet"
+    },
+    "couch": {
+     "color": "violet",
+     "wood": "ebony"
+    },
+    "armchair": {
+     "color": "violet",
+     "wood": "ebony"
+    },
+    "magicLamp": {
+     "color": "violet"
+    },
+    "veinedMarble": {
+     "variant": "black nero"
+    },
+    "ornateRug": {
+     "tone": "plum"
+    }
+   },
+   "prefer": [
+    "veinedMarble",
+    "magicLamp",
+    "glowcaps",
+    "obelisk",
+    "candelabra"
+   ]
+  },
+  "dragonborn": {
+   "summary": "Clan and honour given lasting form: monumental, ordered, warm.",
+   "structure": "Broad steps, heavy columns, tall doors, courts open to the sun.",
+   "craft": "Bronze and warm stone, wide simple shapes, polished by use.",
+   "ornament": "Clan colours in one long band; names of ancestors where all can read them.",
+   "layout": "An axis from door to place of honour, with a clear space before it for the clan to stand. Places in order of duty.",
+   "avoid": "Dragon heads on every surface; hoards.",
+   "palette": {
+    "wall": [
+     [
+      186,
+      146,
+      108
+     ],
+     [
+      174,
+      134,
+      98
+     ],
+     [
+      198,
+      158,
+      118
+     ]
+    ],
+    "floor": [
+     [
+      170,
+      138,
+      106
+     ],
+     [
+      158,
+      128,
+      98
+     ],
+     [
+      182,
+      148,
+      114
+     ]
+    ],
+    "wood": [
+     [
+      128,
+      76,
+      46
+     ],
+     [
+      116,
+      68,
+      42
+     ],
+     [
+      140,
+      86,
+      52
+     ]
+    ],
+    "cloth": [
+     "gold",
+     "crimson"
+    ]
+   },
+   "options": {
+    "fireBowl": {
+     "stone": "marble"
+    },
+    "wallTorch": {
+     "metal": "bronze"
+    },
+    "throne": {
+     "color": "crimson",
+     "metal": "gold",
+     "frame": "marble"
+    },
+    "pillar": {
+     "variant": "dressed"
+    },
+    "statue": {
+     "figure": "warrior",
+     "stone": "marble"
+    },
+    "royalBanner": {
+     "color": "crimson",
+     "charge": "chevron"
+    }
+   },
+   "prefer": [
+    "pillar",
+    "fireBowl",
+    "dais",
+    "royalBanner",
+    "weaponRack"
+   ]
+  }
+ },
+ "geographies": {
+  "temperate": {
+   "summary": "Mild and wet: grass, broad trees, earth lanes.",
+   "building": "Whatever the culture likes best; timber and stone are both at hand.",
+   "exterior": "Meadow, hedges, puddled earth roads.",
+   "plants": [
+    "tree",
+    "bush",
+    "flowers",
+    "meadow",
+    "fern",
+    "tallGrass"
+   ],
+   "ground": "meadow"
+  },
+  "arctic": {
+   "summary": "Cold decides everything: heat is kept in and snow kept off.",
+   "building": "Thick walls, small shuttered openings, a porch before the door, steep or turfed roofs; big hearth and much firewood.",
+   "exterior": "Snow against the walls, trodden paths, dark pines.",
+   "plants": [
+    "tree",
+    "deadTree",
+    "bush",
+    "stump",
+    "fallenBranch",
+    "rockOutcrop"
+   ],
+   "ground": "meadow or earth under Snow weather (sky.weather), snowPath, iceSheet",
+   "add": [
+    "woodpile",
+    "furPelt",
+    "hearth",
+    "stormPorch",
+    "stormDoor",
+    "snowdrift",
+    "icicles",
+    "sled",
+    "skis",
+    "snowshoes",
+    "wayCairn"
+   ],
+   "options": {
+    "tree": {
+     "kind": "pine"
+    }
+   }
+  },
+  "desert": {
+   "summary": "Sun and little water: shade is the luxury.",
+   "building": "Thick mud brick or pale stone, few outward windows, flat roofs, an inner court; awnings.",
+   "exterior": "Sand, drifts against walls, wells and water jars.",
+   "plants": [
+    "rockOutcrop",
+    "deadTree"
+   ],
+   "ground": "drift sand",
+   "add": [
+    "ceramicJars",
+    "drawWell",
+    "shopAwning"
+   ],
+   "options": {
+    "looseGround": {
+     "variant": "drift sand"
+    },
+    "rockOutcrop": {
+     "tone": "sand"
+    },
+    "obelisk": {
+     "stone": "sand"
+    }
+   }
+  },
+  "tropical": {
+   "summary": "Heat and rain: air must move and floors stay dry.",
+   "building": "Raised floors, open sides, deep eaves, light wood and woven panels.",
+   "exterior": "Dense broad leaves, wet earth, vines on everything left alone.",
+   "plants": [
+    "fern",
+    "vines",
+    "flowers",
+    "bush"
+   ],
+   "ground": "wet earth"
+  },
+  "mountain": {
+   "summary": "Stone, wind and slope.",
+   "building": "Stone low down, terraces and retaining walls, small openings away from the wind.",
+   "exterior": "Rock outcrops, thin grass, pines, steps in the road.",
+   "plants": [
+    "tree",
+    "rockOutcrop",
+    "rock",
+    "boulders"
+   ],
+   "ground": "thin grass and rock",
+   "options": {
+    "tree": {
+     "kind": "pine"
+    }
+   }
+  },
+  "coastal": {
+   "summary": "Salt, wind and boats.",
+   "building": "Tarred or silvered timber, stone footings, shutters.",
+   "exterior": "Sand and shingle, nets drying, coils of rope, upturned boats.",
+   "plants": [
+    "reeds",
+    "tallGrass",
+    "rock"
+   ],
+   "ground": "sand and shingle",
+   "add": [
+    "fishingNet",
+    "hempCoil",
+    "mooringBitts"
+   ],
+   "options": {
+    "pierDeck": {
+     "variant": "silvered timber"
+    }
+   }
+  },
+  "swamp": {
+   "summary": "Nothing stays dry or level.",
+   "building": "Posts and boardwalks, plank walls black with damp, moss on the roof.",
+   "exterior": "Standing water, reeds, leaning trees.",
+   "plants": [
+    "willow",
+    "reeds",
+    "lilyPads",
+    "mossCarpet",
+    "fern",
+    "deadTree"
+   ],
+   "ground": "mud and dark water",
+   "add": [
+    "raft",
+    "pierDeck"
+   ]
+  },
+  "underdark": {
+   "summary": "No sun, no weather, no timber.",
+   "building": "Cut from the rock or built of it; fungus wood and bone for furniture; light is made and rationed.",
+   "exterior": "Cave floor, dripstone, glowing fungus, still pools.",
+   "plants": [
+    "giantMushroom",
+    "glowcaps",
+    "puffballs",
+    "shelfFungus",
+    "mossCarpet",
+    "stalagmite"
+   ],
+   "ground": "caveGround",
+   "avoid": [
+    "window",
+    "thatchRoof",
+    "meadow"
+   ]
+  },
+  "astral": {
+   "summary": "Violet and blue mist round islands of dead stone; no down but what is built.",
+   "building": "Jagged docks and salvaged hulls, anchored to rock.",
+   "exterior": "Drifting rocks, crystal, plants in pink and violet.",
+   "plants": [
+    "astralRock",
+    "tree",
+    "bush",
+    "flowers"
+   ],
+   "ground": "astral",
+   "add": [
+    "starLantern",
+    "colorPool"
+   ]
+  },
+  "volcanic": {
+   "summary": "Heat below, ash above.",
+   "building": "Black basalt, raised causeways, nothing that burns near the vents.",
+   "exterior": "Cooled lava, ash drifts, glowing cracks, dead trunks.",
+   "plants": [
+    "deadTree",
+    "rockOutcrop",
+    "boulders"
+   ],
+   "ground": "basalt and ash",
+   "avoid": [
+    "thatchRoof",
+    "meadow",
+    "gardenBed"
+   ],
+   "options": {
+    "rockOutcrop": {
+     "tone": "dark"
+    }
+   }
+  }
+ },
+ "contexts": {
+  "common": {
+   "kind": "rank",
+   "order": 1,
+   "summary": "Ordinary means.",
+   "craft": "Sound and plain; one good piece in the room.",
+   "layout": "Rooms do two jobs. Things are where they are used."
+  },
+  "impoverished": {
+   "kind": "rank",
+   "order": 0,
+   "summary": "Too little of everything, used to the end.",
+   "craft": "Mended, mismatched, makeshift.",
+   "layout": "One room for all: bed by the fire, table shared with the work. Bare floor. Few things, all in use, none for show.",
+   "prefer": [
+    "bedroll",
+    "stool",
+    "crate",
+    "sack",
+    "bench",
+    "chamberPot"
+   ]
+  },
+  "wealthy": {
+   "kind": "rank",
+   "order": 2,
+   "summary": "Space and good work, paid for.",
+   "craft": "Better wood, finer joints, matching sets.",
+   "layout": "Separate rooms for separate uses, wide clear ways, a place to receive guests, servants' ways and stores out of sight. More floor, not more furniture.",
+   "prefer": [
+    "ornateRug",
+    "armchair",
+    "displayCase",
+    "wallMirror",
+    "fourPosterBed"
+   ],
+   "options": {
+    "swingDoor": {
+     "variant": "noble walnut"
+    },
+    "shopCounter": {
+     "wood": "walnut"
+    }
+   }
+  },
+  "royal": {
+   "kind": "rank",
+   "order": 3,
+   "summary": "Rank made visible.",
+   "craft": "The best the culture can do.",
+   "layout": "An axis, a threshold before every important room, waiting rooms, guards' places; distance is part of the message.",
+   "prefer": [
+    "throne",
+    "dais",
+    "carpetRunner",
+    "royalBanner",
+    "veinedMarble"
+   ],
+   "options": {
+    "swingDoor": {
+     "variant": "noble walnut"
+    }
+   }
+  },
+  "military": {
+   "kind": "use",
+   "summary": "Made to be held and manned.",
+   "craft": "Standard, sturdy, replaceable.",
+   "layout": "Clear lines of sight, everything stowed in the same place, beds and racks in rows, room to form up; one way in that can be shut.",
+   "prefer": [
+    "weaponRack",
+    "armourStand",
+    "bunkBed",
+    "supplyCrate",
+    "trainingDummy"
+   ]
+  },
+  "ruined": {
+   "kind": "decay",
+   "summary": "Broken by force or time.",
+   "craft": "The structure itself has failed.",
+   "layout": "Build it whole first, then break it where a cause would: one direction of collapse, rubble lying below the gap it came from, a way through that people still use.",
+   "prefer": [
+    "rubble",
+    "brokenMasonry",
+    "collapsedStonework",
+    "damagedFloor",
+    "brokenFurniture",
+    "vines"
+   ]
+  },
+  "abandoned": {
+   "kind": "decay",
+   "summary": "Left behind, still standing.",
+   "craft": "Whole but neglected.",
+   "layout": "What was worth carrying is gone and what was heavy stays. Dust and webs where nobody walks, things left as on the last day.",
+   "prefer": [
+    "cobweb",
+    "abandonedGear",
+    "mossPatch",
+    "papers",
+    "bottleCluster"
+   ]
+  },
+  "occupied": {
+   "kind": "use",
+   "summary": "Taken over by someone who did not build it.",
+   "craft": "The builder's rooms, the holder's things.",
+   "layout": "Rooms used for what they were not made for: beds in the chapel, stores on the altar, doors barred from the new inside, the old owner's goods pushed aside. Give the holders as second culture.",
+   "prefer": [
+    "bedroll",
+    "supplyCrate",
+    "spikedBarricade",
+    "campRack",
+    "footprints"
+   ]
+  }
+ },
+ "ornaments": [
+  "royalBanner",
+  "templeBanner",
+  "tapestry",
+  "statue",
+  "gargoyle",
+  "runeStone",
+  "obelisk",
+  "furPelt",
+  "skull",
+  "bones",
+  "plaque",
+  "glyphInlay",
+  "globe",
+  "wallMirror",
+  "urn",
+  "treasurePile"
+ ],
+ "assets": {
+  "snowPath": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "snowdrift": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "icicles": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "sled": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "skis": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "snowshoes": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "stormPorch": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "stormDoor": {
+   "geographies": [
+    "arctic",
+    "mountain"
+   ]
+  },
+  "elvenWalls": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "livingRoots": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "scrollGrille": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "scrollRail": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "leafRunner": {
+   "cultures": [
+    "elf"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "leafDais": {
+   "cultures": [
+    "elf"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "rootThrone": {
+   "cultures": [
+    "elf"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "elvenStatue": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "edgePlanter": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenColumn": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "stemLamp": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenBench": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenTable": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenChair": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenBed": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenHarp": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "moonPool": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenDoor": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "anvil": {
+   "options": {
+    "make": {
+     "block": [
+      "dwarf"
+     ]
+    }
+   }
+  },
+  "forge": {
+   "options": {
+    "make": {
+     "monolith": [
+      "dwarf"
+     ]
+    }
+   }
+  },
+  "greatWalls": {
+   "cultures": [
+    "dwarf"
+   ]
+  },
+  "smithWorkbench": {
+   "options": {
+    "make": {
+     "stone": [
+      "dwarf"
+     ]
+    }
+   }
+  },
+  "stoneDoor": {
+   "cultures": [
+    "dwarf",
+    "dragonborn"
+   ]
+  },
+  "abandonedGear": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "altar": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "arcaneApparatus": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "arcaneConduit": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "arcanePillar": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "armchair": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "armourStand": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "astralRock": {
+   "geographies": [
+    "astral"
+   ]
+  },
+  "astralVessel": {
+   "geographies": [
+    "astral"
+   ]
+  },
+  "banquetTable": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "bathPool": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "bedroll": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "bench": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "birch": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "bookcase": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "bottleCluster": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "boulders": {
+   "geographies": [
+    "underdark",
+    "mountain"
+   ]
+  },
+  "brambles": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "brokenApparatus": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "brokenFurniture": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "brokenMasonry": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "brokenRowboat": {
+   "geographies": [
+    "coastal"
+   ]
+  },
+  "brokenTomb": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "bunkBed": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "bush": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "cabinet": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "campRack": {
+   "cultures": [
+    "human",
+    "orc",
+    "barbarian"
+   ],
+   "contexts": [
+    "military"
+   ]
+  },
+  "candelabra": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "carpetRunner": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "caveGround": {
+   "geographies": [
+    "underdark",
+    "mountain"
+   ]
+  },
+  "caveIn": {
+   "geographies": [
+    "underdark",
+    "mountain"
+   ]
+  },
+  "cavePillar": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "chaiseLongue": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "chamberPot": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "chimneyTop": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "cobweb": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "collapsedStonework": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "colorPool": {
+   "geographies": [
+    "astral"
+   ]
+  },
+  "conicalRoof": {
+   "cultures": [
+    "elf",
+    "drow"
+   ]
+  },
+  "copperTub": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "cosmatiPanel": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "cottageWalls": {
+   "cultures": [
+    "human",
+    "halfling"
+   ]
+  },
+  "couch": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "crownDisplay": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "crystalCluster": {
+   "geographies": [
+    "underdark",
+    "mountain"
+   ]
+  },
+  "dais": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "damagedFloor": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "deckBallista": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "displayCase": {
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "doubleBed": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "dressForm": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "dresser": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "elevationGauge": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ]
+  },
+  "elevatorPlatform": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ]
+  },
+  "energyReceptacle": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "exposedFoundation": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "fancyChair": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "fern": {
+   "geographies": [
+    "temperate",
+    "swamp"
+   ]
+  },
+  "fireBowl": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ]
+  },
+  "fishingNet": {
+   "geographies": [
+    "coastal"
+   ]
+  },
+  "floatingTome": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "floorCrack": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "flowerStand": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "flowers": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "flowstone": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "footprints": {
+   "contexts": [
+    "occupied"
+   ]
+  },
+  "fourPosterBed": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "furPelt": {
+   "cultures": [
+    "orc",
+    "barbarian"
+   ]
+  },
+  "gardenBed": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ],
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "garderobe": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "dragonborn",
+    "drow"
+   ]
+  },
+  "gargoyle": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "drow"
+   ]
+  },
+  "gear": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ]
+  },
+  "geode": {
+   "geographies": [
+    "underdark",
+    "mountain"
+   ]
+  },
+  "giantMushroom": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "globe": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "glowcaps": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "hempCoil": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "hippedRoof": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "ironCage": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "drow"
+   ]
+  },
+  "leafLitter": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "lectern": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "lilyPads": {
+   "geographies": [
+    "swamp",
+    "temperate",
+    "coastal"
+   ]
+  },
+  "log": {
+   "geographies": [
+    "temperate",
+    "swamp"
+   ]
+  },
+  "magicLamp": {
+   "cultures": [
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "mapTable": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "meadow": {
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "militaryTent": {
+   "cultures": [
+    "human",
+    "orc",
+    "barbarian"
+   ],
+   "contexts": [
+    "military"
+   ]
+  },
+  "mooringBitts": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "mossCarpet": {
+   "geographies": [
+    "swamp",
+    "underdark"
+   ]
+  },
+  "mossPatch": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "obelisk": {
+   "cultures": [
+    "elf",
+    "barbarian",
+    "drow"
+   ]
+  },
+  "ornateRug": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "orrery": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "ottoman": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "pew": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "pierDeck": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "pierEnd": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "pipe": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ]
+  },
+  "puffballs": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "reeds": {
+   "geographies": [
+    "swamp",
+    "temperate",
+    "coastal"
+   ]
+  },
+  "repairedWall": {
+   "contexts": [
+    "occupied"
+   ]
+  },
+  "rimstonePool": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "roomDivider": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "drow"
+   ]
+  },
+  "ropeBarrier": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "dragonborn",
+    "drow"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "royalBanner": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "royal"
+   ]
+  },
+  "rubble": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "runeStone": {
+   "cultures": [
+    "elf",
+    "barbarian",
+    "drow"
+   ]
+  },
+  "sack": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "sandbagWall": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "orc",
+    "barbarian"
+   ],
+   "contexts": [
+    "military"
+   ]
+  },
+  "sarcophagus": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "drow"
+   ]
+  },
+  "scrapMetal": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "scrollRack": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "shelfFungus": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "shipHelm": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "shopAwning": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "shopSign": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "spelljammingHelm": {
+   "geographies": [
+    "astral"
+   ]
+  },
+  "spikedBarricade": {
+   "cultures": [
+    "orc",
+    "barbarian"
+   ],
+   "contexts": [
+    "military"
+   ]
+  },
+  "splinteredBridge": {
+   "contexts": [
+    "ruined"
+   ]
+  },
+  "stalactites": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "stalagmite": {
+   "geographies": [
+    "underdark"
+   ]
+  },
+  "starLantern": {
+   "geographies": [
+    "astral"
+   ]
+  },
+  "statue": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "stockAnchor": {
+   "geographies": [
+    "coastal",
+    "astral"
+   ]
+  },
+  "stool": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "supplyCrate": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "tallGrass": {
+   "geographies": [
+    "temperate",
+    "swamp"
+   ]
+  },
+  "tavernSign": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "thatchRoof": {
+   "cultures": [
+    "human",
+    "halfling"
+   ],
+   "geographies": [
+    "temperate"
+   ]
+  },
+  "throne": {
+   "contexts": [
+    "royal"
+   ]
+  },
+  "timberDoorway": {
+   "cultures": [
+    "human",
+    "halfling"
+   ]
+  },
+  "timberWalls": {
+   "cultures": [
+    "human",
+    "halfling"
+   ]
+  },
+  "trainingDummy": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "treasurePile": {
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "valve": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "gnome"
+   ]
+  },
+  "veinedMarble": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "drow",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "vines": {
+   "contexts": [
+    "abandoned",
+    "ruined"
+   ]
+  },
+  "wallMirror": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ],
+   "contexts": [
+    "wealthy",
+    "royal"
+   ]
+  },
+  "wardrobe": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "washstand": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "weaponRack": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "weatheredBarrel": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "willow": {
+   "geographies": [
+    "temperate",
+    "swamp"
+   ]
+  },
+  "windowGlass": {
+   "cultures": [
+    "human",
+    "elf",
+    "gnome",
+    "halfling"
+   ]
+  },
+  "woodenStocks": {
+   "cultures": [
+    "human",
+    "dwarf",
+    "drow"
+   ]
+  },
+  "woodenTub": {
+   "contexts": [
+    "common",
+    "impoverished"
+   ]
+  },
+  "writingDesk": {
+   "cultures": [
+    "human",
+    "elf",
+    "dwarf",
+    "gnome",
+    "halfling",
+    "dragonborn"
+   ]
+  },
+  "cityGateDoor": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "guardBooth": {
+   "contexts": [
+    "military",
+    "common"
+   ]
+  },
+  "tollTable": {
+   "contexts": [
+    "military",
+    "common"
+   ]
+  },
+  "arrowSlit": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "timberHoarding": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "signalBeacon": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "alarmBell": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "spearRack": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "arrowBarrel": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "bannerPole": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "murderHole": {
+   "contexts": [
+    "military"
+   ]
+  },
+  "elvenWindow": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "elvenArch": {
+   "cultures": [
+    "elf"
+   ]
+  },
+  "treePlatform": {
+   "cultures": [
+    "elf"
+   ]
+  }
+ }
+}
